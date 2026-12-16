@@ -292,6 +292,15 @@
     ".gt-sec{margin-top:10px;padding-top:14px;border-top:1px solid var(--line,#ddd);display:flex;flex-direction:column;gap:8px}",
     ".gt-sec h4{margin:0;font-size:11px;font-weight:600;color:var(--muted,#888);letter-spacing:.04em}",
     ".gt-prog{font-size:12px;color:var(--muted,#888);white-space:pre-line;margin:0}",
+    ".gt-use{display:flex;flex-direction:column;gap:14px}",
+    ".gt-use-row{display:flex;flex-direction:column;gap:6px}",
+    ".gt-use-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px}",
+    ".gt-use-top b{font-weight:600}",
+    ".gt-use-say{font-size:12px;font-weight:500}.gt-use-say.ok{color:#2f7d4f}.gt-use-say.mid{color:#8a6a12}.gt-use-say.warn{color:#b3261e}",
+    ".gt-use-bar{height:8px;border-radius:999px;background:var(--fill,#eee);overflow:hidden}",
+    ".gt-use-bar i{display:block;height:100%;border-radius:999px;background:#5aa877}.gt-use-bar i.mid{background:#d6a72a}.gt-use-bar i.warn{background:#d0473c}",
+    ".gt-use-row small{font-size:11px;color:var(--muted,#888)}",
+    ".gt-use a{font-size:12px;color:var(--ink,#222);text-underline-offset:3px}",
     ".gt-notes{margin-top:0}",
     ".gt-notes .gt-empty{padding:20px 0}",
     ".gt-nick{display:flex;flex-direction:column;align-items:center;padding:6px 0 14px}",
@@ -637,6 +646,33 @@
       sb.from("profiles").select("*").order("created_at", { ascending:false }).then(function(q){
         if (q.error){ list.textContent = ""; list.appendChild(el("p", "gt-empty", "목록을 불러오지 못했어요")); return; }
         rows = q.data || []; draw();
+      });
+
+      /* 용량: how full the free plan is, in plain words */
+      var use = el("div", "gt-sec"); add(use, el("h4", "", "용량 (무료 플랜 기준)"));
+      var useBody = el("div", "gt-use"); use.appendChild(useBody); useBody.appendChild(el("p", "gt-prog", "불러오는 중…"));
+      body.appendChild(use);
+      sb.rpc("admin_usage").then(function(q){
+        useBody.textContent = "";
+        if (q.error || !q.data){ useBody.appendChild(el("p", "gt-prog", "용량을 불러오지 못했어요.\nSupabase에서 용량용 설정문(admin_usage)을 실행했는지 확인해 주세요.")); return; }
+        var d = q.data, MB = 1048576;
+        var fmt = function(b){ return b >= 1024 * MB ? (b / 1024 / MB).toFixed(2) + " GB" : (b / MB).toFixed(1) + " MB"; };
+        var say = function(p){ return p < .5 ? ["넉넉해요", "ok"] : p < .8 ? ["절반 넘었어요 · 아직 괜찮아요", "mid"] : p < .95 ? ["곧 차요 · 정리가 필요해요", "warn"] : ["거의 다 찼어요", "warn"]; };
+        var row = function(name, used, cap, extra){
+          var p = Math.min(1, used / cap), s = say(p), r = el("div", "gt-use-row");
+          var top = el("div", "gt-use-top"); add(top, el("b", "", name), el("span", "gt-use-say " + s[1], s[0]));
+          var bar = el("div", "gt-use-bar"), fill = el("i"); fill.style.width = Math.max(1.5, p * 100) + "%"; fill.className = s[1]; bar.appendChild(fill);
+          add(r, top, bar, el("small", "", fmt(used) + " / " + fmt(cap) + " 사용 (" + Math.round(p * 100) + "%)" + (extra ? " · " + extra : "")));
+          useBody.appendChild(r);
+        };
+        var avg = d.files ? d.storage_bytes / d.files : 150 * 1024, left = Math.max(0, 1024 * MB - d.storage_bytes);
+        row("사진 · 영상", d.storage_bytes, 1024 * MB, "지금 크기로 약 " + Math.floor(left / avg).toLocaleString() + "개 더 올릴 수 있어요");
+        row("글 · 대사 · 코멘트", d.db_bytes, 500 * MB, "기본 시스템 몫이 포함된 수치예요");
+        var note = el("p", "gt-prog");
+        note.textContent = "회원 " + d.members + "명 · 가입 대기 " + d.pending + "명 · 방명록 " + d.guestbook + "개\n" +
+          "이번 달 전송량(회원들이 사진을 볼 때 쓰는 양, 월 5GB)은 여기서 못 봐요. Supabase → Usage 페이지에서 확인할 수 있어요.";
+        var a = el("a", "", "Supabase Usage 열기"); a.href = "https://supabase.com/dashboard/org/_/usage"; a.target = "_blank"; a.rel = "noopener";
+        add(useBody, note, a);
       });
 
       /* 예전 홈 데이터 가져오기 */

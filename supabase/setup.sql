@@ -254,4 +254,21 @@ drop policy if exists "assets: 관리자만 지우기" on storage.objects;
 create policy "assets: 관리자만 지우기" on storage.objects
   for delete to authenticated using (bucket_id = 'assets' and public.is_admin());
 
+-- ---------- 주인용: 용량 보기 ----------
+create or replace function public.admin_usage() returns jsonb
+language plpgsql stable security definer set search_path = public, storage as $$
+begin
+  if not public.is_admin() then raise exception '관리자만 볼 수 있어요' using errcode = '42501'; end if;
+  return jsonb_build_object(
+    'db_bytes', pg_database_size(current_database()),
+    'storage_bytes', (select coalesce(sum((metadata->>'size')::bigint), 0) from storage.objects where bucket_id = 'assets'),
+    'files', (select count(*) from storage.objects where bucket_id = 'assets'),
+    'members', (select count(*) from public.profiles where status = 'approved' and not is_admin),
+    'pending', (select count(*) from public.profiles where status = 'pending'),
+    'guestbook', (select count(*) from public.guestbook)
+  );
+end $$;
+revoke all on function public.admin_usage() from public, anon;
+grant execute on function public.admin_usage() to authenticated;
+
 select '설정 완료!' as result;
