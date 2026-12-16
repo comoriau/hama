@@ -6,8 +6,8 @@
 <title>HAMA NICE TRIP!</title>
 <meta name="robots" content="noindex">
 <script src="lib/supabase.js"></script>
-<script src="config.js?v=202612162358"></script>
-<script src="gate.js?v=202612162358"></script>
+<script src="config.js?v=202612170010"></script>
+<script src="gate.js?v=202612170010"></script>
 <style>
 /* Layout idea: one quiet screen. Title top-left, framed picture dead centre,
    numbered menu right-centre, quote widget pinned top-right.
@@ -9306,12 +9306,12 @@ function connect(){
       mapDocV = d.v; mapData.parts = d.parts; mapLegacy = d.stories; mapDocIn = true;
       if (d.v === 3) mapPartsJ = JSON.stringify({ v:3, parts:d.parts });
       mpReady();
-    }, function(){ mapDocIn = true; mpReady(); });
+    }, function(){ toast("Map을 불러오지 못했어요. 새로고침해 주세요"); });   // never treat a failed load as an empty map: that would save over the parts
     mapStoriesRef.onSnapshot(function(snap){
       mapColStories = snap.docs.map(function(x){ var o = Object.assign({}, x.data() || {}); o.id = x.id; return normMap({ stories:[o] }).stories[0]; });   // the stored data is read-only: copy before adding the id
       mapSavedJ = {}; mapColStories.forEach(function(st){ mapSavedJ[st.id] = JSON.stringify(st); });
       mapColIn = true; mpReady();
-    }, function(){ mapColIn = true; mpReady(); });
+    }, function(){ toast("Map을 불러오지 못했어요. 새로고침해 주세요"); });
 
     charsRef = db.collection("characters");
     charsRef.onSnapshot(function(snap){

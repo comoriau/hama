@@ -97,6 +97,12 @@
     ps.forEach(function(p){ (docSubs[p] || []).forEach(function(s){ try{ s.cb(docSnap(p)); }catch(e){ console.error(e); } }); cols[parentOf(p)] = 1; });
     Object.keys(cols).forEach(function(c){ if (!loadedCols[c]) return; (colSubs[c] || []).forEach(function(s){ try{ s.cb(colSnap(c)); }catch(e){ console.error(e); } }); });
   }
+  /* a read that fails once (waking laptop, token refresh, a network blip) is tried again before the page is told */
+  function retry(job){
+    var waits = [400, 1200, 3000];
+    function attempt(i){ return job().catch(function(e){ if (i >= waits.length) throw e; return new Promise(function(r){ setTimeout(r, waits[i]); }).then(function(){ return attempt(i + 1); }); }); }
+    return attempt(0);
+  }
   function loadCol(c){
     if (loadedCols[c]) return Promise.resolve();
     if (loadingCols[c]) return loadingCols[c];
@@ -108,13 +114,14 @@
         if ((r.data || []).length === 1000) return page(from + 1000);
       });
     }
-    loadingCols[c] = page(0).then(function(){
+    loadingCols[c] = retry(function(){ rows = []; return page(0); }).then(function(){
       rows.forEach(function(r){ cache[r.path] = r.data; });
       loadedCols[c] = true; delete loadingCols[c];
     }, function(e){ delete loadingCols[c]; throw e; });
     return loadingCols[c];
   }
-  function loadDoc(p){
+  function loadDoc(p){ return retry(function(){ return loadDoc1(p); }); }
+  function loadDoc1(p){
     return sb.from("docs").select("path,data").eq("path", p).maybeSingle().then(function(r){
       if (r.error) throw r.error;
       if (r.data) cache[p] = r.data.data; else delete cache[p];
