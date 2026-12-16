@@ -1,0 +1,249 @@
+-- ============================================================
+--  comoriauhama 홈 설정문
+--  Supabase > SQL Editor > New query 에 전부 붙여넣고 Run.
+--  여러 번 실행해도 괜찮아요.
+-- ============================================================
+
+create extension if not exists pgcrypto with schema extensions;
+
+-- ---------- 회원 ----------
+create table if not exists public.profiles (
+  id         uuid primary key references auth.users on delete cascade,
+  username   text unique not null,
+  status     text not null default 'pending' check (status in ('pending','approved','rejected')),
+  is_admin   boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select is_admin from profiles where id = auth.uid()), false)
+$$;
+
+create or replace function public.is_member() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select is_admin or status = 'approved' from profiles where id = auth.uid()), false)
+$$;
+
+-- 가입하면 자동으로 '승인 대기' 회원이 됨. 맨 처음 가입한 사람(=홈 주인)은 바로 관리자.
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare first_user boolean;
+begin
+  select not exists (select 1 from profiles where is_admin) into first_user;
+  insert into profiles (id, username, status, is_admin)
+  values (new.id,
+          lower(coalesce(new.raw_user_meta_data->>'username', split_part(new.email, '@', 1))),
+          case when first_user then 'approved' else 'pending' end,
+          first_user);
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+drop policy if exists "profiles: 본인 또는 관리자" on public.profiles;
+create policy "profiles: 본인 또는 관리자" on public.profiles
+  for select to authenticated using (id = auth.uid() or public.is_admin());
+
+drop policy if exists "profiles: 관리자만 수정" on public.profiles;
+create policy "profiles: 관리자만 수정" on public.profiles
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- 관리자: 회원 비밀번호 초기화
+create or replace function public.admin_set_password(target uuid, new_password text) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not public.is_admin() then raise exception '관리자만 할 수 있어요' using errcode = '42501'; end if;
+  if char_length(new_password) < 6 then raise exception '비밀번호는 6자 이상이어야 해요'; end if;
+  update auth.users set encrypted_password = extensions.crypt(new_password, extensions.gen_salt('bf'))
+   where id = target;
+end $$;
+
+-- 관리자: 회원 내보내기(계정 삭제)
+create or replace function public.admin_delete_user(target uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception '관리자만 할 수 있어요' using errcode = '42501'; end if;
+  if target = auth.uid() then raise exception '자기 자신은 삭제할 수 없어요'; end if;
+  delete from auth.users where id = target;
+end $$;
+
+-- ---------- 홈 내용 (대사, 캐릭터, 로그 등) ----------
+create table if not exists public.docs (
+  path       text primary key,
+  coll       text not null,
+  data       jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now(),
+  updated_by uuid default auth.uid()
+);
+create index if not exists docs_coll_idx on public.docs (coll);
+alter table public.docs enable row level security;
+alter table public.docs replica identity full;
+
+-- 코멘트(notes)를 뺀 나머지 내용
+create or replace function public.strip_notes(j jsonb) returns jsonb
+language plpgsql immutable as $$
+declare r jsonb; k text; v jsonb;
+begin
+  if jsonb_typeof(j) = 'object' then
+    r := '{}'::jsonb;
+    for k, v in select * from jsonb_each(j) loop
+      if k <> 'notes' then r := r || jsonb_build_object(k, public.strip_notes(v)); end if;
+    end loop;
+    return r;
+  elsif jsonb_typeof(j) = 'array' then
+    select coalesce(jsonb_agg(public.strip_notes(e) order by o), '[]'::jsonb) into r
+      from jsonb_array_elements(j) with ordinality t(e, o);
+    return r;
+  end if;
+  return j;
+end $$;
+
+-- 다른 사람이 쓴 코멘트 모음
+create or replace function public.foreign_notes(j jsonb, me text) returns jsonb
+language plpgsql immutable as $$
+declare acc jsonb := '[]'::jsonb; k text; v jsonb; e jsonb;
+begin
+  if jsonb_typeof(j) = 'object' then
+    for k, v in select * from jsonb_each(j) loop
+      if k = 'notes' and jsonb_typeof(v) = 'array' then
+        for e in select * from jsonb_array_elements(v) loop
+          if coalesce(e->>'by', '') <> me then acc := acc || jsonb_build_array(e); end if;
+        end loop;
+      else
+        acc := acc || public.foreign_notes(v, me);
+      end if;
+    end loop;
+  elsif jsonb_typeof(j) = 'array' then
+    for e in select * from jsonb_array_elements(j) loop acc := acc || public.foreign_notes(e, me); end loop;
+  end if;
+  return acc;
+end $$;
+
+create or replace function public.sorted(j jsonb) returns jsonb
+language sql immutable as $$
+  select coalesce(jsonb_agg(x order by x::text), '[]'::jsonb) from jsonb_array_elements(j) x
+$$;
+
+-- 관리자가 아닌 회원은: 자기 닉네임 문서, 그리고 '자기 코멘트'만 바꿀 수 있음
+create or replace function public.guard_docs() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare me text := coalesce(auth.uid()::text, '');
+begin
+  if public.is_admin() or auth.uid() is null and current_user in ('postgres', 'service_role') then
+    if tg_op <> 'DELETE' then new.updated_at := now(); end if;
+    return case when tg_op = 'DELETE' then old else new end;
+  end if;
+  if not public.is_member() then raise exception '승인된 회원만 쓸 수 있어요' using errcode = '42501'; end if;
+
+  if tg_op = 'DELETE' then raise exception '삭제 권한이 없어요' using errcode = '42501'; end if;
+
+  if new.path = 'nicks/' || me and new.coll = 'nicks' then
+    if coalesce(new.data->>'owner', 'false') = 'true' then
+      raise exception '권한이 없어요' using errcode = '42501';
+    end if;
+    new.updated_at := now();
+    return new;
+  end if;
+
+  if tg_op = 'UPDATE' and new.path = old.path and old.coll in ('stories', 'pairs') then
+    if public.strip_notes(new.data) is distinct from public.strip_notes(old.data)
+       or public.sorted(public.foreign_notes(new.data, me)) is distinct from public.sorted(public.foreign_notes(old.data, me)) then
+      raise exception '내 코멘트만 쓰거나 고칠 수 있어요' using errcode = '42501';
+    end if;
+    new.updated_at := now();
+    return new;
+  end if;
+
+  raise exception '수정 권한이 없어요' using errcode = '42501';
+end $$;
+
+drop trigger if exists guard_docs on public.docs;
+create trigger guard_docs before insert or update or delete on public.docs
+  for each row execute function public.guard_docs();
+
+drop policy if exists "docs: 회원만 보기" on public.docs;
+create policy "docs: 회원만 보기" on public.docs
+  for select to authenticated using (public.is_member());
+drop policy if exists "docs: 회원 쓰기" on public.docs;
+create policy "docs: 회원 쓰기" on public.docs
+  for insert to authenticated with check (public.is_member());
+drop policy if exists "docs: 회원 고치기" on public.docs;
+create policy "docs: 회원 고치기" on public.docs
+  for update to authenticated using (public.is_member()) with check (public.is_member());
+drop policy if exists "docs: 관리자 삭제" on public.docs;
+create policy "docs: 관리자 삭제" on public.docs
+  for delete to authenticated using (public.is_admin());
+
+-- 문서 일부만 바꾸기 (코멘트 저장 등)
+create or replace function public.doc_merge(p_path text, p_patch jsonb) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare out jsonb;
+begin
+  update docs set data = data || p_patch where path = p_path returning data into out;
+  if out is null then raise exception '문서를 찾을 수 없어요' using errcode = 'P0002'; end if;
+  return out;
+end $$;
+
+-- ---------- 방명록 ----------
+create table if not exists public.guestbook (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  body       text not null check (char_length(body) between 1 and 1000),
+  created_at timestamptz not null default now()
+);
+alter table public.guestbook enable row level security;
+
+drop policy if exists "guestbook: 회원만 보기" on public.guestbook;
+create policy "guestbook: 회원만 보기" on public.guestbook
+  for select to authenticated using (public.is_member());
+drop policy if exists "guestbook: 회원만 쓰기" on public.guestbook;
+create policy "guestbook: 회원만 쓰기" on public.guestbook
+  for insert to authenticated with check (public.is_member() and user_id = auth.uid());
+drop policy if exists "guestbook: 본인 또는 관리자 삭제" on public.guestbook;
+create policy "guestbook: 본인 또는 관리자 삭제" on public.guestbook
+  for delete to authenticated using (user_id = auth.uid() or public.is_admin());
+
+-- ---------- 바깥에서 접근할 수 있는 범위 (로그인한 사람만, 그 안에서도 위 규칙대로) ----------
+revoke all on public.profiles, public.docs, public.guestbook from anon;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+grant select, insert, delete on public.guestbook to authenticated;
+revoke all on function public.admin_set_password(uuid, text) from public, anon;
+revoke all on function public.admin_delete_user(uuid) from public, anon;
+grant execute on function public.admin_set_password(uuid, text) to authenticated;
+grant execute on function public.admin_delete_user(uuid) to authenticated;
+grant execute on function public.doc_merge(text, jsonb) to authenticated;
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_member() to authenticated;
+
+-- 실시간 반영 (다른 회원이 단 코멘트가 바로 보이게)
+do $$ begin
+  alter publication supabase_realtime add table public.docs;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.guestbook;
+exception when duplicate_object then null; end $$;
+
+-- ---------- 사진·영상 보관함 (잠금) ----------
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('assets', 'assets', false, 52428800)
+on conflict (id) do update set public = false;
+
+drop policy if exists "assets: 회원만 보기" on storage.objects;
+create policy "assets: 회원만 보기" on storage.objects
+  for select to authenticated using (bucket_id = 'assets' and public.is_member());
+drop policy if exists "assets: 관리자만 올리기" on storage.objects;
+create policy "assets: 관리자만 올리기" on storage.objects
+  for insert to authenticated with check (bucket_id = 'assets' and public.is_admin());
+drop policy if exists "assets: 관리자만 고치기" on storage.objects;
+create policy "assets: 관리자만 고치기" on storage.objects
+  for update to authenticated using (bucket_id = 'assets' and public.is_admin());
+drop policy if exists "assets: 관리자만 지우기" on storage.objects;
+create policy "assets: 관리자만 지우기" on storage.objects
+  for delete to authenticated using (bucket_id = 'assets' and public.is_admin());
+
+select '설정 완료!' as result;
