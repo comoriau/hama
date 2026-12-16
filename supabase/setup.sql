@@ -111,7 +111,10 @@ begin
     for k, v in select * from jsonb_each(j) loop
       if k = 'notes' and jsonb_typeof(v) = 'array' then
         for e in select * from jsonb_array_elements(v) loop
-          if coalesce(e->>'by', '') <> me then acc := acc || jsonb_build_array(e); end if;
+          -- compared by id and text only: the page may tidy other fields (adds "hl", fills "by") when it saves
+          if coalesce(e->>'by', '') <> me then
+            acc := acc || jsonb_build_array(jsonb_build_object('id', coalesce(e->>'id', ''), 'text', btrim(coalesce(e->>'text', ''))));
+          end if;
         end loop;
       else
         acc := acc || public.foreign_notes(v, me);
