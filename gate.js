@@ -234,10 +234,18 @@
     "#gate[hidden]{display:none!important}",
     ".gt-card{width:min(340px,100%);background:var(--panel,#fff);border:1px solid var(--line,#e4e4e6);border-radius:18px;padding:30px 26px 24px;",
     "  box-shadow:0 24px 50px -34px rgba(30,30,40,.45);display:flex;flex-direction:column;gap:12px}",
-    ".gt-title{margin:0 0 2px;font-size:22px;font-weight:500;text-align:center;letter-spacing:normal}",
-    ".gt-sub{margin:0 0 10px;font-size:11.5px;color:var(--muted,#888);text-align:center;line-height:1.55;white-space:pre-line}",
+    ".gt-title{margin:0 0 -6px;font-size:20px;font-weight:700;text-align:center;letter-spacing:normal}",
+    ".gt-sub{margin:0 0 10px;font-size:11.5px;color:var(--muted,#888);text-align:center;line-height:1.45;white-space:pre-line}",
+    ".gt-pw{display:flex;align-items:center;gap:8px;border:1px solid var(--line,#e4e4e6);border-radius:10px;background:var(--bg-top,#fafafa);padding:4px 5px 4px 0}",
+    ".gt-pw:focus-within{border-color:var(--muted,#999)}",
+    ".gt-pw .gt-in{border:0;background:transparent;flex:1;min-width:0}",
+    ".gt-send{flex:none;width:34px;height:34px;border:0;border-radius:50%;background:var(--fill,#eee);color:var(--muted,#888);display:grid;place-items:center;cursor:pointer;transition:background .15s,color .15s}",
+    ".gt-send:hover,.gt-send:focus-visible{background:var(--ink,#222);color:var(--panel,#fff)}",
+    ".gt-send svg{width:15px;height:15px;transform:rotate(45deg)}",
+    ".gt-send:disabled{opacity:.5;cursor:default}",
     ".gt-in{width:100%;border:1px solid var(--line,#e4e4e6);border-radius:10px;background:var(--bg-top,#fafafa);padding:11px 13px;font:inherit;font-size:14px;color:inherit;outline:0}",
     ".gt-in:focus{border-color:var(--muted,#999)}",
+    ".gt-in:focus-visible{outline:none}",
     ".gt-btn{width:100%;padding:11px 0;border-radius:10px;border:1px solid var(--ink,#1c1c1e);background:var(--ink,#1c1c1e);color:var(--panel,#fff);font:inherit;font-size:13.5px;font-weight:500;cursor:pointer}",
     ".gt-btn.ghost{background:transparent;color:var(--muted,#777);border-color:transparent;font-size:12px;padding:6px 0}",
     ".gt-btn:disabled{opacity:.55;cursor:default}",
@@ -295,17 +303,18 @@
     var id = el("input", "gt-in"); id.placeholder = "아이디"; id.autocomplete = "username"; id.autocapitalize = "none"; id.spellcheck = false; id.maxLength = 20;
     var pw = el("input", "gt-in"); pw.type = "password"; pw.placeholder = "비밀번호"; pw.autocomplete = signup ? "new-password" : "current-password";
     var pw2 = null;
+    var go = el("button", "gt-send"); go.type = "button"; go.setAttribute("aria-label", signup ? "가입 신청" : "들어가기"); go.title = go.getAttribute("aria-label");
+    go.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.9 0 1.5 1.2 1.5 2.6v4.6l7.5 4.6v2l-7.5-2.3v4.3l2.2 1.6V21L12 20l-3.7 1v-1.6l2.2-1.6v-4.3L3 15.8v-2l7.5-4.6V4.6C10.5 3.2 11.1 2 12 2z"/></svg>';
+    var box = function(inp){ var w = el("div", "gt-pw"); add(w, inp, go); return w; };
     add(card, id);
     if (signup) add(card, el("p", "gt-hint", "영문 소문자 · 숫자 · _ 로 3~20자"));
-    add(card, pw);
     if (signup){
       pw2 = el("input", "gt-in"); pw2.type = "password"; pw2.placeholder = "비밀번호 확인"; pw2.autocomplete = "new-password";
-      add(card, pw2, el("p", "gt-hint", "6자 이상 · 비밀번호를 잊으면 주인에게 초기화를 부탁해야 해요"));
-    }
+      add(card, pw, box(pw2), el("p", "gt-hint", "6자 이상 · 비밀번호를 잊으면 주인에게 초기화를 부탁해야 해요"));
+    } else add(card, box(pw));
     var err = el("p", "gt-err", msg || "");
-    var go = el("button", "gt-btn", signup ? "가입 신청" : "들어가기");
-    var sw = el("button", "gt-btn ghost", signup ? "이미 아이디가 있어요 · 로그인" : "처음이에요 · 가입 신청");
-    add(card, err, go, sw);
+    var sw = el("button", "gt-btn ghost", signup ? "로그인" : "가입 신청");
+    add(card, err, sw);
     sw.addEventListener("click", function(){ showLogin(signup ? "login" : "signup"); });
     function submit(){
       var u = id.value.trim().toLowerCase(), p = pw.value;
@@ -313,7 +322,7 @@
       if (!ID_RE.test(u)){ err.textContent = "아이디는 영문 소문자, 숫자, _ 로 3~20자예요"; id.focus(); return; }
       if (p.length < 6){ err.textContent = "비밀번호는 6자 이상이에요"; pw.focus(); return; }
       if (signup && p !== pw2.value){ err.textContent = "비밀번호 확인이 달라요"; pw2.focus(); return; }
-      go.disabled = true; go.textContent = signup ? "신청하는 중…" : "확인하는 중…";
+      go.disabled = true;
       var job = signup
         ? sb.auth.signUp({ email:emailOf(u), password:p, options:{ data:{ username:u } } })
         : sb.auth.signInWithPassword({ email:emailOf(u), password:p });
@@ -322,7 +331,7 @@
         if (!r.data.session){ throw { message:"__confirm" }; }
         me = r.data.user; afterLogin();
       }).catch(function(e){
-        go.disabled = false; go.textContent = signup ? "가입 신청" : "들어가기";
+        go.disabled = false;
         var m = (e && e.message) || "";
         if (m === "__confirm") err.textContent = "Supabase에서 'Confirm email'이 켜져 있어요.\n주인에게 꺼 달라고 알려 주세요.";
         else if (/invalid login credentials/i.test(m)) err.textContent = "아이디 또는 비밀번호가 맞지 않아요";
