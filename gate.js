@@ -242,6 +242,10 @@
     ".gt-send:hover,.gt-send:focus-visible{background:var(--ink,#222);color:var(--panel,#fff)}",
     ".gt-send svg{width:15px;height:15px;transform:rotate(45deg)}",
     ".gt-send:disabled{opacity:.5;cursor:default}",
+    ".gt-foot{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}",
+    ".gt-foot .gt-back{width:auto;justify-self:start;padding:6px 2px;font-size:11px}",
+    ".gt-send.gt-send-row{position:static;transform:none;width:38px;height:38px;background:var(--fill,#eee)}",
+    ".gt-send.gt-send-row svg{width:16px;height:16px}",
     ".gt-in{width:100%;border:0;border-radius:10px;background:var(--fill,#f1f1f2);padding:11px 13px;font:inherit;font-size:14px;color:inherit;outline:0}",
     ".gt-in:focus{background:var(--shade,#ebebed)}",
     ".gt-in:-webkit-autofill,.gt-in:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 40px var(--fill,#f1f1f2) inset;-webkit-text-fill-color:var(--ink,#222)}",
@@ -319,11 +323,14 @@
     if (signup){
       pw2 = el("input", "gt-in"); pw2.type = "password"; pw2.placeholder = "비밀번호 확인"; pw2.autocomplete = "new-password";
       memo = el("input", "gt-in"); memo.type = "text"; memo.placeholder = "메모"; memo.maxLength = 200; memo.autocomplete = "off";
-      add(card, pw, pw2, el("p", "gt-hint", "6자 이상 · 비밀번호를 잊으면 주인에게 초기화를 부탁해야 해요"), box(memo));
+      add(card, pw, pw2, el("p", "gt-hint", "6자 이상 · 비밀번호를 잊으면 주인에게 초기화를 부탁해야 해요"), memo);
     } else add(card, box(pw));
     var err = el("p", "gt-err", msg || "");
-    var sw = el("button", "gt-btn ghost", signup ? "로그인" : "가입 신청");
-    add(card, err, sw);
+    var sw = el("button", "gt-btn ghost", signup ? "‹ 뒤로가기" : "가입 신청");
+    if (signup){   // sign-up: back link on the left, the round send button where the link used to be
+      sw.classList.add("gt-back"); go.classList.add("gt-send-row");
+      add(card, err, add(el("div", "gt-foot"), sw, go, el("span")));
+    } else add(card, err, sw);
     sw.addEventListener("click", function(){ showLogin(signup ? "login" : "signup"); });
     function submit(){
       var u = id.value.trim().toLowerCase(), p = pw.value;
