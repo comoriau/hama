@@ -469,7 +469,7 @@
       body.appendChild(sec);
       var grow = function(){ ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; };
       ta.addEventListener("input", grow);
-      var nicks = {};
+      var nicks = {}, rowsNow = [], ask = null, fix = null;
       function nameOf(uid){
         var n = nicks[uid];
         if (n && n.name) return n.name;
@@ -477,19 +477,46 @@
         if (profile && profile.is_admin && uid === me.id) return owner ? nicks[owner].name : "주인";
         return "익명";
       }
+      function btn2(text, cls, fn){ var b = el("button", "btn" + (cls ? " " + cls : ""), text); b.type = "button"; b.addEventListener("click", fn); return b; }
       function draw(rows){
+        if (rows) rowsNow = rows; rows = rowsNow;
         list.textContent = ""; lab.textContent = "Guestbook · " + rows.length;
         if (!rows.length){ list.appendChild(el("p", "gt-empty", "아직 방명록이 없어요. 첫 글을 남겨 주세요!")); return; }
         rows.forEach(function(r){
-          var row = el("div", "note"), p = el("p");
+          var row = el("div", "note"), p = el("p"), mine = r.user_id === me.id;
+          if (fix === r.id){   // rewriting it in place, like a comment
+            var et = el("textarea", "note-edit"); et.value = r.body; et.maxLength = 1000; et.rows = 1; et.setAttribute("aria-label", "방명록 고치기");
+            var eg = function(){ et.style.height = "auto"; et.style.height = et.scrollHeight + "px"; };
+            var keep = function(){
+              var t = et.value.trim(); if (!t){ et.focus(); return; }
+              if (t === r.body){ fix = null; draw(); return; }
+              sb.from("guestbook").update({ body:t }).eq("id", r.id).select("id").then(function(q){
+                if (q.error || !q.data || !q.data.length){ toast("고치지 못했어요. 다시 시도해 주세요"); return; }
+                fix = null; r.body = t; draw();
+              });
+            };
+            et.addEventListener("input", eg);
+            et.addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); keep(); } else if (e.key === "Escape"){ fix = null; draw(); } });
+            row.classList.add("fixing");
+            add(row, el("b", "note-nick", nameOf(r.user_id)), et, add(el("div", "note-acts"), btn2("저장", "solid", keep), btn2("취소", "", function(){ fix = null; draw(); })));
+            list.appendChild(row);
+            setTimeout(function(){ eg(); et.focus(); et.setSelectionRange(et.value.length, et.value.length); }, 0);
+            return;
+          }
           add(p, el("b", "note-nick", nameOf(r.user_id)), document.createTextNode("  "), el("span", "note-tx", r.body), el("small", "", ymd(r.created_at).replace(/\./g, "-")));
           row.appendChild(p);
-          if (r.user_id === me.id || (profile && profile.is_admin)){
-            var x = el("button", "icon-btn", "×"); x.type = "button"; x.title = "이 방명록 삭제"; x.setAttribute("aria-label", "이 방명록 삭제");
-            x.addEventListener("click", function(){
-              if (!confirm("이 방명록을 지울까요?")) return;
+          if (ask === r.id){   // × pressed: edit (own only) · delete · cancel
+            var acts = el("div", "note-acts");
+            if (mine) acts.appendChild(btn2("수정", "", function(){ ask = null; fix = r.id; draw(); }));
+            add(acts, btn2("삭제", "solid", function(){
+              ask = null;
               sb.from("guestbook").delete().eq("id", r.id).then(function(q){ if (q.error) toast("지우지 못했어요"); load(); });
-            });
+            }), btn2("취소", "", function(){ ask = null; draw(); }));
+            row.appendChild(acts);
+          } else if (mine || (profile && profile.is_admin)){
+            var x = el("button", "icon-btn", "×"); x.type = "button";
+            x.title = mine ? "이 방명록 수정 · 삭제" : "이 방명록 삭제"; x.setAttribute("aria-label", x.title);
+            x.addEventListener("click", function(){ ask = r.id; fix = null; draw(); });
             row.appendChild(x);
           }
           list.appendChild(row);

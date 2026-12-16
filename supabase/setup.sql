@@ -203,6 +203,9 @@ create policy "guestbook: 회원만 보기" on public.guestbook
 drop policy if exists "guestbook: 회원만 쓰기" on public.guestbook;
 create policy "guestbook: 회원만 쓰기" on public.guestbook
   for insert to authenticated with check (public.is_member() and user_id = auth.uid());
+drop policy if exists "guestbook: 본인만 고치기" on public.guestbook;
+create policy "guestbook: 본인만 고치기" on public.guestbook
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 drop policy if exists "guestbook: 본인 또는 관리자 삭제" on public.guestbook;
 create policy "guestbook: 본인 또는 관리자 삭제" on public.guestbook
   for delete to authenticated using (user_id = auth.uid() or public.is_admin());
@@ -211,7 +214,7 @@ create policy "guestbook: 본인 또는 관리자 삭제" on public.guestbook
 revoke all on public.profiles, public.docs, public.guestbook from anon;
 grant select, update on public.profiles to authenticated;
 grant select, insert, update, delete on public.docs to authenticated;
-grant select, insert, delete on public.guestbook to authenticated;
+grant select, insert, update (body), delete on public.guestbook to authenticated;
 revoke all on function public.admin_set_password(uuid, text) from public, anon;
 revoke all on function public.admin_delete_user(uuid) from public, anon;
 grant execute on function public.admin_set_password(uuid, text) to authenticated;
