@@ -3030,7 +3030,7 @@ function normPair(x){
   var photos = {}; if (x.photos && typeof x.photos === "object") Object.keys(x.photos).slice(0,4).forEach(function(k){ var p = x.photos[k]; if (p && typeof p.id === "string") photos[k.slice(0,60)] = { id:p.id }; });
   var noteTxt = str(x.note,8000), noteRuns = Array.isArray(x.noteRuns) ? normRuns({ runs:x.noteRuns }) : null;
   if (!noteRuns || noteRuns.map(function(r){ return r.t; }).join("") !== noteTxt) noteRuns = normRuns({ body:noteTxt });
-  return { lead:str(x.lead,40), photos:photos, noteRuns:noteRuns, tabName:str(x.tabName,20) || "Profile", noteName:str(x.noteName,30), infoName:str(x.infoName,30), rel:str(x.rel,40), ab:str(x.ab,300), ba:str(x.ba,300), info:rows(x.info, ["첫 만남", "관계", "서로를 부르는 말"]), note:str(x.note,8000), timelines:tls,
+  return { lead:str(x.lead,40), photos:photos, noteRuns:noteRuns, tabName:str(x.tabName,20) || "Profile", noteName:str(x.noteName,30), infoName:str(x.infoName,30), rel:str(x.rel,40), ab:str(x.ab,300), ba:str(x.ba,300), info:rows(x.info, []), note:str(x.note,8000), timelines:tls,
     bubFlip:x.bubFlip === true, scName:str(x.scName,30), scPhoto:(x.scPhoto && typeof x.scPhoto.id === "string") ? { id:x.scPhoto.id } : null, secret:normSecret(x.secret), gallery:Array.isArray(x.gallery) ? x.gallery.slice(0,200).filter(function(g){ return g && g.img && typeof g.img.id === "string"; }).map(function(g){
       var bub = [];
       if (Array.isArray(g.bub)) g.bub.slice(0,40).forEach(function(b){ if (!b || typeof b.c !== "string") return;
