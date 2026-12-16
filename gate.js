@@ -305,9 +305,12 @@
     ".gt-notes .gt-empty{padding:20px 0}",
     ".gt-nick{display:flex;flex-direction:column;align-items:center;padding:6px 0 14px}",
     ".gt-modal .note-send:disabled{opacity:.5}",
-    ".gt-modal .note-in .gt-lock{margin-right:-4px}",
-    ".gt-modal .gt-lock[aria-pressed=true]{background:var(--ink,#222);color:var(--panel,#fff)}",
-    ".gt-modal .gt-lock svg{transform:none;width:15px;height:15px}",
+    ".gt-modal .note-in .gt-lock{margin-right:-6px;background:transparent;color:var(--muted,#999)}",
+    ".gt-modal .note-in .gt-lock:hover{background:transparent;color:var(--ink,#222)}",
+    ".gt-modal .note-in .gt-lock[aria-pressed=true]{background:transparent;color:var(--ink,#222)}",
+    ".gt-modal .gt-lock svg{transform:none;width:17px;height:17px;display:block}",
+    ".gt-modal .gt-lock[aria-pressed=true] svg{stroke-width:2.6}",
+    ".gt-hidden{color:var(--muted,#999)}",
     ".gt-lk{display:inline-flex;vertical-align:-2px;margin-right:4px;color:var(--muted,#888)}",
     ".gt-lk svg{width:13px;height:13px}"
   ].join("\n");
@@ -515,6 +518,11 @@
         if (!rows.length){ list.appendChild(el("p", "gt-empty", "아직 방명록이 없어요. 첫 글을 남겨 주세요!")); return; }
         rows.forEach(function(r){
           var row = el("div", "note"), p = el("p"), mine = r.user_id === me.id;
+          if (r.hidden){   // someone else's secret post: only that it exists
+            var hl = el("span", "gt-lk"); hl.innerHTML = LOCK;
+            add(p, add(el("span", "gt-hidden"), hl, document.createTextNode("비밀글입니다")), el("small", "", ymd(r.created_at).replace(/\./g, "-")));
+            row.appendChild(p); list.appendChild(row); return;
+          }
           if (fix === r.id){   // rewriting it in place, like a comment
             var et = el("textarea", "note-edit"); et.value = r.body; et.maxLength = 1000; et.rows = 1; et.setAttribute("aria-label", "방명록 고치기");
             var eg = function(){ et.style.height = "auto"; et.style.height = et.scrollHeight + "px"; };
@@ -556,7 +564,7 @@
         });
       }
       function load(){
-        Promise.all([nickMap(), sb.from("guestbook").select("*").order("created_at", { ascending:true }).limit(300)]).then(function(r){
+        Promise.all([nickMap(), sb.rpc("guestbook_feed")]).then(function(r){
           nicks = r[0];
           if (r[1].error) throw r[1].error;
           draw(r[1].data || []);

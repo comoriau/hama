@@ -206,6 +206,23 @@ alter table public.guestbook add column if not exists secret boolean not null de
 drop policy if exists "guestbook: 회원만 보기" on public.guestbook;
 create policy "guestbook: 회원만 보기" on public.guestbook
   for select to authenticated using (public.is_member() and (not secret or user_id = auth.uid() or public.is_admin()));
+-- 목록: 모든 회원에게 모든 글을 보여 주되, 남의 비밀글은 내용과 작성자를 가림
+create or replace function public.guestbook_feed() returns table (id bigint, user_id uuid, body text, secret boolean, hidden boolean, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select g.id,
+         case when g.secret and g.user_id <> auth.uid() and not public.is_admin() then null else g.user_id end,
+         case when g.secret and g.user_id <> auth.uid() and not public.is_admin() then null else g.body end,
+         g.secret,
+         (g.secret and g.user_id <> auth.uid() and not public.is_admin()),
+         g.created_at
+    from public.guestbook g
+   where public.is_member()
+   order by g.created_at
+   limit 500
+$$;
+revoke all on function public.guestbook_feed() from public, anon;
+grant execute on function public.guestbook_feed() to authenticated;
+
 drop policy if exists "guestbook: 회원만 쓰기" on public.guestbook;
 create policy "guestbook: 회원만 쓰기" on public.guestbook
   for insert to authenticated with check (public.is_member() and user_id = auth.uid());
