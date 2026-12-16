@@ -475,8 +475,8 @@
       }
       function askNick(then){
         var box = el("div", "gt-sec"), inp = el("input", "gt-in"), ok = el("button", "gt-btn", "닉네임 정하기");
-        inp.maxLength = 20; inp.placeholder = "닉네임";
-        add(box, el("h4", "", "닉네임 정하기 (바꿀 수 없어요 · 방명록과 코멘트에 표시돼요)"), inp, ok);
+        inp.maxLength = 20; inp.placeholder = "닉네임 입력 (변경 불가)";
+        add(box, el("h4", "", "닉네임 정하기 · 코멘트와 방명록에 표시돼요"), inp, ok);
         body.insertBefore(box, form);
         inp.focus();
         ok.addEventListener("click", function(){
