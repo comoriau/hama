@@ -2769,12 +2769,11 @@ html:has(.modal-bg){overflow:hidden}
 
   <div class="pane" data-pane="theme">
     <div class="th-list" id="themeList">
-      <button type="button" class="th" data-theme="basic"><span class="th-prev basic" aria-hidden="true"></span><span><b>테마 1 · 기본</b><small>이름 · 대사 2개 · 메뉴</small></span></button>
       <button type="button" class="th" data-theme="glass"><span class="th-prev glass" aria-hidden="true"></span><span><b>테마 2 · 글래스</b><small>반투명 패널 · 대사 목록 · 달력</small></span></button>
     </div>
     <div class="row" style="margin-top:12px"><span class="lab">사진 확대</span><input type="range" id="gZoom" min="100" max="250" step="5" aria-label="테마 2 프로필 사진 확대"><span class="val" id="gZoomVal"></span></div>
     <p class="hint">사진 확대는 테마 2 홈의 동그란 프로필 사진에만 적용돼요.</p>
-    <p class="hint">고른 테마는 홈을 여는 모든 사람에게 똑같이 보여요. 이름 · 메뉴 · 색상 설정은 두 테마가 함께 써요.</p>
+    <p class="hint">고른 테마는 홈을 여는 모든 사람에게 똑같이 보여요.</p>
   </div>
 
   <div class="pane" data-pane="title">
@@ -2933,7 +2932,7 @@ function normalize(d){
     var sbk = d.trip.subs || {}; Object.keys(sbk).slice(0,2000).forEach(function(k){ if (k.length <= 130 && typeof sbk[k] === "string" && sbk[k]) s.trip.subs[k] = sbk[k].slice(0,80); });
   }
   if (isHex(d.tone)) s.tone = d.tone;
-  s.theme = d.theme === "glass" ? "glass" : "basic";
+  s.theme = "glass";   // theme 1 (basic) is retired: every home opens in theme 2
   s.glassZoom = Math.round(num(d.glassZoom, 100, 250, 130));
   if (typeof d.secretPin === "string" && /^\d{4}$/.test(d.secretPin)) s.secretPin = d.secretPin;   // one 4-digit lock for every pair's Secret
   if (Array.isArray(d.events)) s.events = d.events.slice(0,20).filter(function(e){ return e && typeof e === "object"; }).map(function(e){
@@ -9154,7 +9153,7 @@ document.querySelectorAll("#themeList .th").forEach(function(b){
   b.addEventListener("click", function(){
     if (state.theme === b.dataset.theme) return;
     state.theme = b.dataset.theme; changed();
-    toast(state.theme === "glass" ? "테마 2 · 글래스로 바꿨어요" : "테마 1 · 기본으로 바꿨어요");
+    toast("테마 2 · 글래스로 바꿨어요");
   });
 });
 document.querySelectorAll(".tabs button").forEach(function(b){
