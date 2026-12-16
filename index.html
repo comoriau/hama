@@ -3013,7 +3013,7 @@ function normPair(x){
   var photos = {}; if (x.photos && typeof x.photos === "object") Object.keys(x.photos).slice(0,4).forEach(function(k){ var p = x.photos[k]; if (p && typeof p.id === "string") photos[k.slice(0,60)] = { id:p.id }; });
   var noteTxt = str(x.note,8000), noteRuns = Array.isArray(x.noteRuns) ? normRuns({ runs:x.noteRuns }) : null;
   if (!noteRuns || noteRuns.map(function(r){ return r.t; }).join("") !== noteTxt) noteRuns = normRuns({ body:noteTxt });
-  return { photos:photos, noteRuns:noteRuns, tabName:str(x.tabName,20) || "Profile", noteName:str(x.noteName,30), infoName:str(x.infoName,30), rel:str(x.rel,40), ab:str(x.ab,300), ba:str(x.ba,300), info:rows(x.info, ["첫 만남", "관계", "서로를 부르는 말"]), note:str(x.note,8000), timelines:tls,
+  return { lead:str(x.lead,40), photos:photos, noteRuns:noteRuns, tabName:str(x.tabName,20) || "Profile", noteName:str(x.noteName,30), infoName:str(x.infoName,30), rel:str(x.rel,40), ab:str(x.ab,300), ba:str(x.ba,300), info:rows(x.info, ["첫 만남", "관계", "서로를 부르는 말"]), note:str(x.note,8000), timelines:tls,
     bubFlip:x.bubFlip === true, scName:str(x.scName,30), scPhoto:(x.scPhoto && typeof x.scPhoto.id === "string") ? { id:x.scPhoto.id } : null, secret:normSecret(x.secret), gallery:Array.isArray(x.gallery) ? x.gallery.slice(0,200).filter(function(g){ return g && g.img && typeof g.img.id === "string"; }).map(function(g){
       var bub = [];
       if (Array.isArray(g.bub)) g.bub.slice(0,40).forEach(function(b){ if (!b || typeof b.c !== "string") return;
@@ -3696,6 +3696,8 @@ function renderPair(){
   if (cs.length < 2){ root.append(el("p", "d-load", (db && !charsLoaded) ? "불러오는 중…" : "페어를 찾을 수 없어요. Trip에서 좌석 두 개를 다시 골라 주세요.")); return; }
   if (!pd || pd._id !== pairDocId(cs[0].id, cs[1].id)){ loadPd(); pairTab = "profile"; tlSet = null; tlOpen = {}; scDraft = ""; scReply = scEdit = scDel = null; scPage = 0; scQ = ""; scMenu = "all"; scImgs = []; scReplyImgs = []; }
   if (pairTab === "story") pairTab = "profile";   // the pair Story tab is gone
+  var onlyProfile = !!pd.lead && pd.lead !== cs[0].id && !editing;   // this pair is read one way round: from the other side only the profile shows
+  if (onlyProfile) pairTab = "profile";
   var A = cs[0], B = cs[1], nameOf = function(c){ return c.name || "이름 없음"; }, colorOf = function(c){ return c.versions[0].data.color || ""; };
   var nm = state.trip.pairs[pairKey(A.id, B.id)] || "", head = el("div", "pair-head");
   var sbv2 = (state.trip.subs || {})[pairKey(A.id, B.id)] || "";
@@ -3718,6 +3720,12 @@ function renderPair(){
     if (editing){
       var tr0 = el("div", "ep-row"), tl0 = el("label", "", "탭 이름"), ti = edit(pd, "tabName", opt({ ph:"Profile", max:20, on:function(){ var b = root.querySelector('.ptabs button[data-t="profile"]'); if (b) b.textContent = pd.tabName || "Profile"; } }));
       ti.id = "pairTabName"; tl0.htmlFor = "pairTabName"; ti.style.maxWidth = "200px"; root.append(add(tr0, tl0, ti));
+      var tr1 = el("div", "ep-row"), tl1 = el("label", "", "전체 탭 공개"), ls = el("select", "kind-sel");
+      ls.id = "pairLead"; tl1.htmlFor = "pairLead"; ls.style.maxWidth = "320px";
+      [["", "좌우 상관없이 전부 보이기"], [A.id, nameOf(A) + " 왼쪽일 때만 전부 (반대는 프로필만)"], [B.id, nameOf(B) + " 왼쪽일 때만 전부 (반대는 프로필만)"]].forEach(function(o){
+        var op = el("option", "", o[1]); op.value = o[0]; if ((pd.lead || "") === o[0]) op.selected = true; ls.append(op); });
+      ls.addEventListener("change", function(){ pd.lead = ls.value; touchPair(); toast(ls.value ? "반대쪽에서 들어오면 프로필만 보여요" : "좌우 상관없이 전부 보여요"); });
+      root.append(add(tr1, tl1, ls));
     }
     var side = function(c){
       var d = el("div", "pp-side"), own = pd.photos[c.id], m = own || c.image, ov = el("span", "char-oval pp-oval"), inner = el("span", "inner");
@@ -4353,7 +4361,7 @@ function renderPair(){
   }
 
   var tabs = el("div", "ptabs"); tabs.setAttribute("role", "tablist");
-  [["profile", pd.tabName || "Profile"], ["timeline", "Timeline"], ["gallery", "Gallery"], ["secret", "Secret"]].forEach(function(t){
+  [["profile", pd.tabName || "Profile"], ["timeline", "Timeline"], ["gallery", "Gallery"], ["secret", "Secret"]].filter(function(t){ return !onlyProfile || t[0] === "profile"; }).forEach(function(t){
     var b = el("button", "", t[1]); b.dataset.t = t[0]; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(pairTab === t[0]));
     b.addEventListener("click", function(){ pairTab = t[0]; renderPair(); window.scrollTo(0,0); }); tabs.append(b);
   });
