@@ -304,7 +304,12 @@
     ".gt-notes{margin-top:0}",
     ".gt-notes .gt-empty{padding:20px 0}",
     ".gt-nick{display:flex;flex-direction:column;align-items:center;padding:6px 0 14px}",
-    ".gt-modal .note-send:disabled{opacity:.5}"
+    ".gt-modal .note-send:disabled{opacity:.5}",
+    ".gt-modal .note-in .gt-lock{margin-right:-4px}",
+    ".gt-modal .gt-lock[aria-pressed=true]{background:var(--ink,#222);color:var(--panel,#fff)}",
+    ".gt-modal .gt-lock svg{transform:none;width:15px;height:15px}",
+    ".gt-lk{display:inline-flex;vertical-align:-2px;margin-right:4px;color:var(--muted,#888)}",
+    ".gt-lk svg{width:13px;height:13px}"
   ].join("\n");
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
@@ -484,7 +489,13 @@
       var form = el("div", "note-in"), ta = el("textarea"), send = el("button", "note-send");
       ta.rows = 1; ta.maxLength = 1000; ta.placeholder = "hama nice trip!"; ta.setAttribute("aria-label", "방명록");
       send.type = "button"; send.title = "방명록 남기기"; send.setAttribute("aria-label", "방명록 남기기"); send.innerHTML = PLANE;
-      add(form, ta, send);
+      var LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>';
+      var lock = el("button", "note-send gt-lock"), secret = false;
+      lock.type = "button"; lock.innerHTML = LOCK;
+      var paintLock = function(){ lock.setAttribute("aria-pressed", String(secret)); lock.title = secret ? "비밀글 (주인만 봐요) · 끄기" : "비밀글로 쓰기"; lock.setAttribute("aria-label", lock.title); };
+      lock.addEventListener("click", function(){ secret = !secret; paintLock(); toast(secret ? "비밀글: 나와 주인만 볼 수 있어요" : "모든 회원이 볼 수 있어요"); ta.focus(); });
+      paintLock();
+      add(form, ta, lock, send);
       add(sec, lab, list, form);
       body.appendChild(sec);
       var grow = function(){ ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; };
@@ -523,7 +534,9 @@
             setTimeout(function(){ eg(); et.focus(); et.setSelectionRange(et.value.length, et.value.length); }, 0);
             return;
           }
-          add(p, el("b", "note-nick", nameOf(r.user_id)), document.createTextNode("  "), el("span", "note-tx", r.body), el("small", "", ymd(r.created_at).replace(/\./g, "-")));
+          var nk = el("b", "note-nick", nameOf(r.user_id));
+          if (r.secret){ var lk = el("span", "gt-lk"); lk.innerHTML = LOCK; lk.title = "비밀글"; nk.prepend(lk); }
+          add(p, nk, document.createTextNode("  "), el("span", "note-tx", r.body), el("small", "", ymd(r.created_at).replace(/\./g, "-")));
           row.appendChild(p);
           if (ask === r.id){   // × pressed: edit (own only) · delete · cancel
             var acts = el("div", "note-acts");
@@ -543,7 +556,7 @@
         });
       }
       function load(){
-        Promise.all([nickMap(), sb.from("guestbook").select("id,user_id,body,created_at").order("created_at", { ascending:true }).limit(300)]).then(function(r){
+        Promise.all([nickMap(), sb.from("guestbook").select("*").order("created_at", { ascending:true }).limit(300)]).then(function(r){
           nicks = r[0];
           if (r[1].error) throw r[1].error;
           draw(r[1].data || []);
@@ -554,10 +567,10 @@
         var mine = nicks[me.id];
         if (!(profile && profile.is_admin) && !(mine && mine.name)){ askNick(function(){ post(); }); return; }
         send.disabled = true;
-        sb.from("guestbook").insert({ body:t }).then(function(r){
+        sb.from("guestbook").insert(secret ? { body:t, secret:true } : { body:t }).then(function(r){
           send.disabled = false;
           if (r.error){ toast("남기지 못했어요. 다시 시도해 주세요"); return; }
-          ta.value = ""; grow(); ta.focus(); load();
+          ta.value = ""; grow(); ta.focus(); secret = false; paintLock(); load();
         });
       }
       function askNick(then){

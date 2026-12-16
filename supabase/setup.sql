@@ -201,10 +201,11 @@ create table if not exists public.guestbook (
   created_at timestamptz not null default now()
 );
 alter table public.guestbook enable row level security;
+alter table public.guestbook add column if not exists secret boolean not null default false;   -- 비밀글: 쓴 사람과 주인만 봄
 
 drop policy if exists "guestbook: 회원만 보기" on public.guestbook;
 create policy "guestbook: 회원만 보기" on public.guestbook
-  for select to authenticated using (public.is_member());
+  for select to authenticated using (public.is_member() and (not secret or user_id = auth.uid() or public.is_admin()));
 drop policy if exists "guestbook: 회원만 쓰기" on public.guestbook;
 create policy "guestbook: 회원만 쓰기" on public.guestbook
   for insert to authenticated with check (public.is_member() and user_id = auth.uid());
