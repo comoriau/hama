@@ -284,6 +284,7 @@
     ".gt-mem small{font-size:10.5px;color:var(--muted,#999);margin-right:4px}",
     ".gt-mem .gt-btn{width:auto;padding:6px 11px;font-size:11.5px;border-radius:8px}",
     ".gt-mem .gt-btn.line{background:transparent;color:var(--ink,#222);border-color:var(--line,#ddd)}",
+    ".gt-memo{order:9;flex-basis:100%;margin:0;padding:8px 12px;border-radius:10px;background:var(--fill,#f3f3f4);font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}",
     ".gt-sec{margin-top:10px;padding-top:14px;border-top:1px solid var(--line,#ddd);display:flex;flex-direction:column;gap:8px}",
     ".gt-sec h4{margin:0;font-size:11px;font-weight:600;color:var(--muted,#888);letter-spacing:.04em}",
     ".gt-prog{font-size:12px;color:var(--muted,#888);white-space:pre-line;margin:0}",
@@ -314,9 +315,11 @@
     var box = function(inp){ var w = el("div", "gt-pw"); add(w, inp, go); return w; };
     add(card, id);
     if (signup) add(card, el("p", "gt-hint", "영문 소문자 · 숫자 · _ 로 3~20자"));
+    var memo = null;
     if (signup){
       pw2 = el("input", "gt-in"); pw2.type = "password"; pw2.placeholder = "비밀번호 확인"; pw2.autocomplete = "new-password";
-      add(card, pw, box(pw2), el("p", "gt-hint", "6자 이상 · 비밀번호를 잊으면 주인에게 초기화를 부탁해야 해요"));
+      memo = el("input", "gt-in"); memo.type = "text"; memo.placeholder = "메모"; memo.maxLength = 200; memo.autocomplete = "off";
+      add(card, pw, pw2, el("p", "gt-hint", "6자 이상 · 비밀번호를 잊으면 주인에게 초기화를 부탁해야 해요"), box(memo));
     } else add(card, box(pw));
     var err = el("p", "gt-err", msg || "");
     var sw = el("button", "gt-btn ghost", signup ? "로그인" : "가입 신청");
@@ -328,9 +331,10 @@
       if (!ID_RE.test(u)){ err.textContent = "아이디는 영문 소문자, 숫자, _ 로 3~20자예요"; id.focus(); return; }
       if (p.length < 6){ err.textContent = "비밀번호는 6자 이상이에요"; pw.focus(); return; }
       if (signup && p !== pw2.value){ err.textContent = "비밀번호 확인이 달라요"; pw2.focus(); return; }
+      if (signup && !memo.value.trim()){ err.textContent = "메모를 써 주세요"; memo.focus(); return; }
       go.disabled = true;
       var job = signup
-        ? sb.auth.signUp({ email:emailOf(u), password:p, options:{ data:{ username:u } } })
+        ? sb.auth.signUp({ email:emailOf(u), password:p, options:{ data:{ username:u, memo:memo.value.trim().slice(0, 200) } } })
         : sb.auth.signInWithPassword({ email:emailOf(u), password:p });
       job.then(function(r){
         if (r.error) throw r.error;
@@ -347,7 +351,7 @@
       });
     }
     go.addEventListener("click", submit);
-    [id, pw, pw2].forEach(function(i){ if (i) i.addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.isComposing){ e.preventDefault(); submit(); } }); });
+    [id, pw, pw2, memo].forEach(function(i){ if (i) i.addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.isComposing){ e.preventDefault(); submit(); } }); });
     setTimeout(function(){ id.focus(); }, 50);
   }
 
@@ -615,6 +619,7 @@
         show.forEach(function(r){
           var row = el("div", "gt-mem");
           add(row, el("strong", "", r.username), el("small", "", ymd(r.created_at)));
+          if (r.memo) row.appendChild(el("p", "gt-memo", r.memo));
           if (r.status === "pending") add(row, btn("수락", "", function(){ setStatus(r, "approved"); }), btn("거절", "line", function(){ setStatus(r, "rejected"); }));
           if (r.status === "approved") add(row, btn("비번 초기화", "line", function(){ resetPw(r); }), btn("내보내기", "line", function(){ if (confirm(r.username + " 님을 거절 목록으로 옮길까요? 더 이상 홈을 볼 수 없어요.")) setStatus(r, "rejected"); }));
           if (r.status === "rejected") add(row, btn("수락", "", function(){ setStatus(r, "approved"); }), btn("계정 삭제", "line", function(){ remove(r); }));
@@ -622,7 +627,7 @@
         });
       }
       list.appendChild(el("p", "gt-empty", "불러오는 중…"));
-      sb.from("profiles").select("id,username,status,is_admin,created_at").order("created_at", { ascending:false }).then(function(q){
+      sb.from("profiles").select("*").order("created_at", { ascending:false }).then(function(q){
         if (q.error){ list.textContent = ""; list.appendChild(el("p", "gt-empty", "목록을 불러오지 못했어요")); return; }
         rows = q.data || []; draw();
       });

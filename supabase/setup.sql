@@ -15,6 +15,7 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 alter table public.profiles enable row level security;
+alter table public.profiles add column if not exists memo text;
 
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -32,11 +33,12 @@ language plpgsql security definer set search_path = public as $$
 declare first_user boolean;
 begin
   select not exists (select 1 from profiles where is_admin) into first_user;
-  insert into profiles (id, username, status, is_admin)
+  insert into profiles (id, username, status, is_admin, memo)
   values (new.id,
           lower(coalesce(new.raw_user_meta_data->>'username', split_part(new.email, '@', 1))),
           case when first_user then 'approved' else 'pending' end,
-          first_user);
+          first_user,
+          left(nullif(btrim(new.raw_user_meta_data->>'memo'), ''), 200));
   return new;
 end $$;
 
