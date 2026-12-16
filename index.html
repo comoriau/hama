@@ -2657,11 +2657,11 @@ mark.uhl{--hlc:color-mix(in srgb,var(--hl) 72%,transparent);background:linear-gr
 /* smoother scrolling: the frosted-glass blur stays on pop-ups and floating bars only.
    Cards in the scrolling pages keep their see-through colour; the soft background behind them is already blurred. */
 :is(.g-stage,.chars,.story,.cat,.entry,.trip,.mapv,.pair,.detail) :not(.ptabs){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-/* Map: the character filter sits in the middle; on phones the faces line up six to a row */
+/* Map: the character filter sits in the middle; on phones the faces line up five to a row */
 .mp-bar{justify-content:center}
 @media (max-width:820px){
   .mp-bar>.mp-faces:first-child{width:100%;justify-content:center;gap:8px 6px}
-  .mp-bar>.mp-faces:first-child .mp-face{width:calc((100% - 30px) / 6);height:auto;aspect-ratio:1}
+  .mp-bar>.mp-faces:first-child .mp-face{width:calc((100% - 24px) / 5);height:auto;aspect-ratio:1}
   .mp-bar>.mp-sep{display:none}
 }
 /* messages show above pop-ups (they were hidden under the blurred backdrop) */
