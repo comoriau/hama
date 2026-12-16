@@ -5336,7 +5336,8 @@ function drawDomText(x, root, org, k){ // paints every letter exactly where the 
       var cp = t.codePointAt(i), len = cp > 0xffff ? 2 : 1, ch = t.substr(i, len);
       if (!/\s/.test(ch)){
         rg.setStart(node, i); rg.setEnd(node, i + len);
-        var rs = rg.getClientRects(), r = rs && rs[0];
+        var rs = rg.getClientRects(), r = null;   // a letter right after a line break can also report an empty box at the end of the line above: use its real (widest) box
+        for (var ri = 0; rs && ri < rs.length; ri++) if (!r || rs[ri].width > r.width) r = rs[ri];
         if (r && r.width + r.height > 0 && !(st.clip && (r.right > st.clip.right + 1 || r.left < st.clip.left - 1))){
           x.font = st.f; x.fillStyle = st.c; x.globalAlpha = st.o;
           var m = x.measureText(ch), asc = m.fontBoundingBoxAscent, dsc = m.fontBoundingBoxDescent;
