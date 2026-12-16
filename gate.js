@@ -360,6 +360,7 @@
     }).catch(function(e){ showLogin("login", "연결하지 못했어요: " + ((e && e.message) || "")); });
   }
 
+  window.__openGuestbook = function(){ if (entered) openGuestbook(); };
   function enter(){
     if (entered) return; entered = true;
     if (gate){ var c = gate.querySelector(".gt-card"); if (c){ c.textContent = ""; add(c, el("h1", "gt-title", titleOf()), el("p", "gt-sub", "불러오는 중…")); } }
@@ -378,7 +379,6 @@
   var bar = null, pendBadge = null;
   function buildBar(){
     bar = el("nav"); bar.id = "gtBar"; bar.setAttribute("aria-label", "회원 메뉴");
-    var gb = el("button", "", "Guestbook"); gb.addEventListener("click", openGuestbook); add(bar, gb);
     if (profile && profile.is_admin){
       var mb = el("button", "", "Members"); pendBadge = el("span", "dot"); pendBadge.hidden = true; mb.appendChild(pendBadge);
       mb.addEventListener("click", openMembers); add(bar, mb);
