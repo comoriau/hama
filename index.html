@@ -3200,7 +3200,7 @@ function galFlow(A, B, nameOf){ // theme 2: a centred carousel - the current pho
   return wrap;
 }
 /* ---------- pair Secret: my own threads, behind one 4-digit lock; unlocked once, it stays open until the page is reloaded or closed ---------- */
-var secretOK = false, scSetPin = false, scDraft = "", scReply = null, scReplyTx = "", scEdit = null, scEditTx = "", scDel = null, scKey = null;
+var secretOK = true, scSetPin = false, scDraft = "", scReply = null, scReplyTx = "", scEdit = null, scEditTx = "", scDel = null, scKey = null;
 var SC_LOCK = "M6.5 10.5h11a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3";
 function normSecret(a){
   return Array.isArray(a) ? a.slice(0,300).filter(function(t){ return t && Array.isArray(t.posts); }).map(function(t){
@@ -3386,7 +3386,7 @@ function scProfPick(){   // the Secret profile photo, fitted in the crop editor
   inp.click();
 }
 function secretView(root, A, B, nm, nameOf){
-  if (!secretOK || scSetPin){ scLock(root); return; }
+  /* Secret opens straight away: the 4-digit PIN was removed */
   scKey = null;
   var can = scCanWrite(), list = pd.secret, wrap = el("div", "sc");
   var whoName = function(){ return (pd.scName || "").trim() || nm || "Secret"; };
@@ -3469,7 +3469,7 @@ function secretView(root, A, B, nm, nameOf){
   soPaint(); so.addEventListener("click", function(){ scSort = scSort === "new" ? "old" : "new"; scPage = 0; soPaint(); drawFeed(); });
   var lk = el("button", "sc-round"); lk.type = "button"; lk.title = "다시 잠그기"; lk.setAttribute("aria-label", "다시 잠그기"); lk.innerHTML = scIco(SC_LOCK, 16);
   lk.addEventListener("click", function(){ secretOK = false; scReply = scEdit = scDel = null; renderPair(); });
-  add(top, sb, ttl, add(tools, so, lk));
+  add(top, sb, ttl, add(tools, so));
 
   /* EDIT: profile photo, name, password */
   var prof = null;
@@ -3621,7 +3621,7 @@ function secretView(root, A, B, nm, nameOf){
   drawFeed();
 }
 function secretViewOld(root, A, B, nm, nameOf){   // replaced by secretView above; kept only so nothing else breaks
-  if (!secretOK || scSetPin){ scLock(root); return; }
+  /* Secret opens straight away: the 4-digit PIN was removed */
   scKey = null;
   var can = scCanWrite(), list = pd.secret, who = nm || "Secret", wrap = el("div", "sc");
   var face = function(){ var av = el("span", "sc-av"); [A, B].forEach(function(c){ var m = pd.photos[c.id] || c.image, ph = el("span", "sc-ph");
@@ -3631,8 +3631,7 @@ function secretViewOld(root, A, B, nm, nameOf){   // replaced by secretView abov
   ttl.innerHTML = scIco(SC_LOCK, 15); add(ttl, el("b", "", "Secret"), el("small", "", String(list.length)));
   var lk = el("button", "sc-round"); lk.type = "button"; lk.title = "다시 잠그기"; lk.setAttribute("aria-label", "다시 잠그기"); lk.innerHTML = scIco(SC_LOCK, 16);
   lk.addEventListener("click", function(){ secretOK = false; scReply = scEdit = scDel = null; renderPair(); });
-  if (editing){ var cp = el("button", "sc-pill", "비밀번호 바꾸기"); cp.type = "button"; cp.addEventListener("click", function(){ scSetPin = true; renderPair(); }); tools.append(cp); }
-  tools.append(lk);
+
   add(top, el("span"), ttl, tools);
   var panel = el("div", "sc-panel");
   if (can){
@@ -3926,7 +3925,7 @@ function renderPair(){
     var railTimeline = function(){   // theme 2: the Ocamba-style rail of glass cards
       var wrap = el("div", "tlr"), main = el("div", "tlr-main");
       if (!set.events.length){
-        add(main, el("div", "tl-empty", editing ? "아래 버튼으로 첫 사건을 추가해 주세요." : "아직 사건이 없어요. EDIT를 눌러 추가해 보세요."));
+        add(main, el("div", "tl-empty", editing ? "아래 버튼으로 첫 사건을 추가해 주세요." : (meOwner ? "아직 사건이 없어요. EDIT를 눌러 추가해 보세요." : "아직 기록된 사건이 없어요.")));
         root.append(add(wrap, main)); tlJust = null; return;
       }
       var vp = el("div", "tlr-vp"), track = el("div", "tlr-track"), editLab = null, editIdx = -1, editEv = null, justCol = null, justOpen = !!(tlJust && tlJust.open);
@@ -4096,7 +4095,7 @@ function renderPair(){
       }
       var list = el("div", "tls-list"), just = tlJust, rows = {};
       list.setAttribute("aria-label", "타임라인");
-      if (!n) list.append(el("div", "tls-empty", editing ? "아래 버튼으로 첫 장면을 추가해 주세요." : "아직 장면이 없어요. EDIT를 눌러 추가해 보세요."));
+      if (!n) list.append(el("div", "tls-empty", editing ? "아래 버튼으로 첫 장면을 추가해 주세요." : (meOwner ? "아직 장면이 없어요. EDIT를 눌러 추가해 보세요." : "아직 기록된 장면이 없어요.")));
       set.events.forEach(function(e, i){
         var on = shown(e), ls = linked(e), oRv = otherRes(e.lines), lines = (e.lines || []).map(function(l){ return lineView(l, oRv); }).filter(Boolean), can = editing || !!e.desc || lines.length > 0 || ls.length > 0 || hasNotes(e);
         var ic = TL_ICONS[e.icon];
@@ -4284,7 +4283,7 @@ function renderPair(){
       tlJust = null;
     };
     if (glTl) stackTimeline();
-    else if (!set.events.length) root.append(el("div", "tl-empty", editing ? "아래 버튼으로 첫 사건을 추가해 주세요." : "아직 사건이 없어요. EDIT를 눌러 추가해 보세요."));
+    else if (!set.events.length) root.append(el("div", "tl-empty", editing ? "아래 버튼으로 첫 사건을 추가해 주세요." : (meOwner ? "아직 사건이 없어요. EDIT를 눌러 추가해 보세요." : "아직 기록된 사건이 없어요.")));
     else {
       var tv = el("div", "tv"), e1 = el("span", "tl-end"), e2 = el("span", "tl-end"); e1.style.top = "-4px"; e2.style.top = "auto"; e2.style.bottom = "-4px"; add(tv, e1, e2);
       set.events.forEach(function(e, i){
@@ -4342,7 +4341,7 @@ function renderPair(){
       var bar = el("div", "row"); bar.style.marginTop = "28px"; bar.style.flexWrap = "wrap";
       add(bar, ab2, fi, el("span", "hint", "사진을 눌러 말풍선을 넣고 위치를 옮길 수 있어요." + (pd.gallery.length > 1 ? " 사진을 꾹 누른 채 끌면 순서를 바꿀 수 있어요." : ""))); root.append(bar);
     }
-    if (!pd.gallery.length) root.append(el("div", "tl-empty", editing ? "위 버튼으로 사진을 추가해 주세요." : "아직 사진이 없어요. EDIT를 눌러 추가해 보세요."));
+    if (!pd.gallery.length) root.append(el("div", "tl-empty", editing ? "위 버튼으로 사진을 추가해 주세요." : (meOwner ? "아직 사진이 없어요. EDIT를 눌러 추가해 보세요." : "아직 올라온 사진이 없어요.")));
     else if (state.theme === "glass" && !editing) root.append(galFlow(A, B, nameOf));
     else {
       var gal = el("div", "gal" + (editing ? " sorting" : ""));
@@ -6904,7 +6903,7 @@ function renderStory(){
         var inp = $("sName-" + it.id); if (inp){ inp.focus(); inp.select(); }
       });
       ap.append(addB); root.append(ap);
-    } else if (!items.length) root.append(el("p", "hint", "메뉴가 없어요. EDIT를 눌러 추가해 보세요."));
+    } else if (!items.length) root.append(el("p", "hint", (meOwner ? "메뉴가 없어요. EDIT를 눌러 추가해 보세요." : "아직 메뉴가 없어요.")));
     return;
   }
   items.forEach(function(it, i){
@@ -6944,7 +6943,7 @@ function renderStory(){
       var inp = $("sName-" + it.id); if (inp){ inp.focus(); inp.select(); }
     });
     c2.append(add(el("div", "s-head"), addB)); root.append(c2);
-  } else if (!items.length) root.append(el("p", "hint", "메뉴가 없어요. EDIT를 눌러 추가해 보세요."));
+  } else if (!items.length) root.append(el("p", "hint", (meOwner ? "메뉴가 없어요. EDIT를 눌러 추가해 보세요." : "아직 메뉴가 없어요.")));
 }
 /* ---------- story entry: write a quote / read it ---------- */
 function initDraft(){
@@ -8858,6 +8857,7 @@ function renderChars(){
     m2.append(s2, t2); li2.append(a, m2); ul.append(li2);
   }
   $("charEmpty").hidden = editing || chars.length > 0;
+  $("charEmpty").textContent = meOwner ? "아직 캐릭터가 없어요. 오른쪽 아래 EDIT를 누르면 추가할 수 있어요." : "아직 캐릭터가 없어요.";
   var oh = $("charHint"); if (oh) oh.hidden = !(editing && chars.length > 1);
 }
 function addChar(){
