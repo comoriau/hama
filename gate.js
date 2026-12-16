@@ -91,8 +91,10 @@
     return { docs:docs, size:docs.length, empty:!docs.length, metadata:META, forEach:function(f){ docs.forEach(f); } };
   }
   function touch(p){ dirtyPaths[p] = 1; clearTimeout(flushT); flushT = setTimeout(flush, 20); }
+  var changeHooks = [];
   function flush(){
     var ps = Object.keys(dirtyPaths); dirtyPaths = {};
+    changeHooks.forEach(function(h){ try{ h(ps); }catch(e){} });
     var cols = {};
     ps.forEach(function(p){ (docSubs[p] || []).forEach(function(s){ try{ s.cb(docSnap(p)); }catch(e){ console.error(e); } }); cols[parentOf(p)] = 1; });
     Object.keys(cols).forEach(function(c){ if (!loadedCols[c]) return; (colSubs[c] || []).forEach(function(s){ try{ s.cb(colSnap(c)); }catch(e){ console.error(e); } }); });
@@ -311,6 +313,9 @@
     ".gt-modal .gt-lock svg{transform:none;width:17px;height:17px;display:block}",
     ".gt-modal .gt-lock[aria-pressed=true] svg{stroke-width:2.6}",
     ".gt-hidden{color:var(--muted,#999)}",
+    ".gt-modal .gt-inbox{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px dotted var(--line,#ddd);padding:12px 2px;cursor:pointer;font:inherit;color:inherit}",
+    ".gt-modal .gt-inbox:hover{background:color-mix(in oklab,var(--fill,#eee) 60%,transparent)}",
+    ".gt-where{display:block;margin-bottom:3px;font-size:10.5px;color:var(--muted,#999);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".gt-lk{display:inline-flex;vertical-align:-2px;margin-right:4px;color:var(--muted,#888)}",
     ".gt-lk svg{width:13px;height:13px}"
   ].join("\n");
@@ -445,6 +450,11 @@
       var mb = el("button", "", "Members"); pendBadge = el("span", "dot"); pendBadge.hidden = true; mb.appendChild(pendBadge);
       mb.addEventListener("click", openMembers); add(bar, mb);
       refreshPending();
+      var cb = el("button", "", "Comments"); newBadge = el("span", "dot"); newBadge.hidden = true; cb.appendChild(newBadge);
+      cb.addEventListener("click", openInbox); add(bar, cb);
+      refreshInbox();
+      var inboxT = null;
+      changeHooks.push(function(ps){ if (ps.some(function(p){ return /^(stories|pairs)\//.test(p); })){ clearTimeout(inboxT); inboxT = setTimeout(refreshInbox, 800); } });
     }
     var lo = el("button", "", "Logout"); lo.addEventListener("click", function(){ if (confirm("로그아웃할까요?")) logout(); }); add(bar, lo);
     document.body.appendChild(bar);
@@ -453,6 +463,85 @@
     if (!pendBadge) return;
     sb.from("profiles").select("id", { count:"exact", head:true }).eq("status", "pending").eq("is_admin", false).then(function(r){
       var n = r.count || 0; pendBadge.hidden = !n; pendBadge.textContent = n;
+    });
+  }
+
+  /* ============================================================
+     새 코멘트 모아보기 (주인만)
+     ============================================================ */
+  var newBadge = null, inboxSeen = 0;
+  function ownerIdSet(){
+    var s = {}; s[me.id] = 1;
+    Object.keys(cache).forEach(function(p){ if (parentOf(p) === "nicks" && cache[p] && cache[p].owner === true) s[idOf(p)] = 1; });
+    return s;
+  }
+  function collectComments(){
+    return Promise.all([loadCol("stories"), loadCol("pairs"), loadCol("nicks"), loadCol("site")]).then(function(){
+      var home = cache["site/home"] || {}, pairNames = (home.trip && home.trip.pairs) || {}, mine = ownerIdSet(), out = [];
+      inboxSeen = Number((cache["site/inbox"] || {}).seen) || 0;
+      var push = function(n, where, go){
+        if (!n || typeof n.text !== "string" || !n.text.trim() || mine[n.by || ""] || !n.by) return;
+        out.push({ at:Number(n.at) || 0, by:n.by, text:n.text, where:where, go:go });
+      };
+      Object.keys(cache).forEach(function(p){
+        var d = cache[p] || {}, c = parentOf(p), id = idOf(p);
+        if (c === "stories" && Array.isArray(d.notes)){
+          var log = d.type === "log";
+          var what = log ? (d.title || "로그") : (d.translation || d.original || "대사");
+          d.notes.forEach(function(n){ push(n, (log ? "로그 · " : "대사 · ") + String(what).replace(/\s+/g, " ").slice(0, 60), (log ? "l-" : "r-") + id); });
+        }
+        if (c === "pairs" && Array.isArray(d.timelines)){
+          var ab = id.split("~"); if (d.lead && ab[1] === d.lead) ab.reverse();
+          var pname = pairNames[ab.slice().sort().join("|")] || "페어";
+          d.timelines.forEach(function(t){ (t.events || []).forEach(function(e){
+            (e.notes || []).forEach(function(n){ push(n, "페어 · " + pname + (e.title ? " · " + e.title : ""), "p-" + ab[0] + "-" + ab[1]); });
+          }); });
+        }
+      });
+      out.sort(function(a, b){ return b.at - a.at; });
+      return out;
+    });
+  }
+  function refreshInbox(){
+    if (!newBadge) return;
+    collectComments().then(function(list){
+      var n = list.filter(function(x){ return x.at > inboxSeen; }).length;
+      newBadge.hidden = !n; newBadge.textContent = n > 99 ? "99+" : n;
+    }, function(){});
+  }
+  function openInbox(){
+    modal("Comments", function(body, close){
+      var sec = el("section", "notes gt-notes"), lab = el("p", "notes-lab", "New comments"), list = el("div");
+      add(sec, lab, list); body.appendChild(sec);
+      list.appendChild(el("p", "gt-empty", "불러오는 중…"));
+      collectComments().then(function(items){
+        var seenBefore = inboxSeen, fresh = items.filter(function(x){ return x.at > seenBefore; }).length;
+        var showAll = false;
+        function draw(){
+          list.textContent = "";
+          var shown = showAll ? items.slice(0, 200) : items.filter(function(x){ return x.at > seenBefore; });
+          lab.textContent = showAll ? "All comments · " + items.length : "New comments · " + fresh;
+          if (!shown.length) list.appendChild(el("p", "gt-empty", showAll ? "아직 회원 코멘트가 없어요" : "새 코멘트가 없어요"));
+          shown.forEach(function(x){
+            var row = el("button", "note gt-inbox"), p = el("p");
+            row.type = "button";
+            var nk = (cache["nicks/" + x.by] || {}).name || "익명";
+            add(p, el("span", "gt-where", x.where), el("b", "note-nick", nk), document.createTextNode("\u00a0\u00a0"), el("span", "note-tx", x.text),
+              el("small", "", (x.at ? ymd(x.at).replace(/\./g, "-") : "") + (x.at > seenBefore ? "  ·  NEW" : "")));
+            row.appendChild(p);
+            row.addEventListener("click", function(){ close(); location.hash = x.go; });
+            list.appendChild(row);
+          });
+          var more = el("button", "gt-btn ghost", showAll ? "새 코멘트만 보기" : "지난 코멘트도 보기");
+          more.addEventListener("click", function(){ showAll = !showAll; draw(); });
+          list.appendChild(more);
+        }
+        draw();
+        var top = items.length ? items[0].at : 0;
+        if (top > seenBefore){
+          docRef("site/inbox").set({ seen:Math.max(top, Date.now()) }).then(function(){ inboxSeen = top; if (newBadge){ newBadge.hidden = true; } }, function(){});
+        }
+      }, function(){ list.textContent = ""; list.appendChild(el("p", "gt-empty", "코멘트를 불러오지 못했어요")); });
     });
   }
 
