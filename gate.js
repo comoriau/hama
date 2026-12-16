@@ -284,7 +284,11 @@
     ".gt-mem .gt-btn.line{background:transparent;color:var(--ink,#222);border-color:var(--line,#ddd)}",
     ".gt-sec{margin-top:10px;padding-top:14px;border-top:1px solid var(--line,#ddd);display:flex;flex-direction:column;gap:8px}",
     ".gt-sec h4{margin:0;font-size:11px;font-weight:600;color:var(--muted,#888);letter-spacing:.04em}",
-    ".gt-prog{font-size:12px;color:var(--muted,#888);white-space:pre-line;margin:0}"
+    ".gt-prog{font-size:12px;color:var(--muted,#888);white-space:pre-line;margin:0}",
+    ".gt-notes{margin-top:0}",
+    ".gt-notes .gt-empty{padding:20px 0}",
+    ".gt-nick{display:flex;flex-direction:column;align-items:center;padding:6px 0 14px}",
+    ".gt-modal .note-send:disabled{opacity:.5}"
   ].join("\n");
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
@@ -452,10 +456,17 @@
      ============================================================ */
   function openGuestbook(){
     modal("Guestbook", function(body){
-      var list = el("div", "gt-list"), form = el("div", "gt-form"), ta = el("textarea"), send = el("button", "gt-btn", "남기기");
-      ta.maxLength = 1000; ta.placeholder = "방명록 남기기"; ta.rows = 2;
+      /* same look as the comments under a story: nickname · text · date rows, then the round send box */
+      var PLANE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.9 0 1.5 1.2 1.5 2.6v4.6l7.5 4.6v2l-7.5-2.3v4.3l2.2 1.6V21L12 20l-3.7 1v-1.6l2.2-1.6v-4.3L3 15.8v-2l7.5-4.6V4.6C10.5 3.2 11.1 2 12 2z"/></svg>';
+      var sec = el("section", "notes gt-notes"), lab = el("p", "notes-lab", "Guestbook"), list = el("div");
+      var form = el("div", "note-in"), ta = el("textarea"), send = el("button", "note-send");
+      ta.rows = 1; ta.maxLength = 1000; ta.placeholder = "hama nice trip!"; ta.setAttribute("aria-label", "방명록");
+      send.type = "button"; send.title = "방명록 남기기"; send.setAttribute("aria-label", "방명록 남기기"); send.innerHTML = PLANE;
       add(form, ta, send);
-      add(body, form, list);
+      add(sec, lab, list, form);
+      body.appendChild(sec);
+      var grow = function(){ ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; };
+      ta.addEventListener("input", grow);
       var nicks = {};
       function nameOf(uid){
         var n = nicks[uid];
@@ -465,14 +476,14 @@
         return "익명";
       }
       function draw(rows){
-        list.textContent = "";
+        list.textContent = ""; lab.textContent = "Guestbook · " + rows.length;
         if (!rows.length){ list.appendChild(el("p", "gt-empty", "아직 방명록이 없어요. 첫 글을 남겨 주세요!")); return; }
         rows.forEach(function(r){
-          var row = el("div", "gt-row"), p = el("p");
-          add(p, el("b", "", nameOf(r.user_id)), document.createTextNode(r.body), el("small", "", ymd(r.created_at)));
+          var row = el("div", "note"), p = el("p");
+          add(p, el("b", "note-nick", nameOf(r.user_id)), document.createTextNode("  "), el("span", "note-tx", r.body), el("small", "", ymd(r.created_at).replace(/\./g, "-")));
           row.appendChild(p);
           if (r.user_id === me.id || (profile && profile.is_admin)){
-            var x = el("button", "gt-x", "×"); x.title = "삭제"; x.setAttribute("aria-label", "이 글 삭제");
+            var x = el("button", "icon-btn", "×"); x.type = "button"; x.title = "이 방명록 삭제"; x.setAttribute("aria-label", "이 방명록 삭제");
             x.addEventListener("click", function(){
               if (!confirm("이 방명록을 지울까요?")) return;
               sb.from("guestbook").delete().eq("id", r.id).then(function(q){ if (q.error) toast("지우지 못했어요"); load(); });
@@ -483,8 +494,7 @@
         });
       }
       function load(){
-        list.textContent = ""; list.appendChild(el("p", "gt-empty", "불러오는 중…"));
-        Promise.all([nickMap(), sb.from("guestbook").select("id,user_id,body,created_at").order("created_at", { ascending:false }).limit(300)]).then(function(r){
+        Promise.all([nickMap(), sb.from("guestbook").select("id,user_id,body,created_at").order("created_at", { ascending:true }).limit(300)]).then(function(r){
           nicks = r[0];
           if (r[1].error) throw r[1].error;
           draw(r[1].data || []);
@@ -498,26 +508,32 @@
         sb.from("guestbook").insert({ body:t }).then(function(r){
           send.disabled = false;
           if (r.error){ toast("남기지 못했어요. 다시 시도해 주세요"); return; }
-          ta.value = ""; load();
+          ta.value = ""; grow(); ta.focus(); load();
         });
       }
       function askNick(then){
-        var box = el("div", "gt-sec"), inp = el("input", "gt-in"), ok = el("button", "gt-btn", "닉네임 정하기");
-        inp.maxLength = 20; inp.placeholder = "hama nice trip!";
-        add(box, el("h4", "", "닉네임 입력 (변경 불가)"), inp, ok);
-        body.insertBefore(box, form);
+        if (body.querySelector(".gt-nick")) return;
+        var box = el("div", "gt-nick"), f = el("div", "note-in nick-in"), inp = el("input"), ok = el("button", "note-send");
+        inp.type = "text"; inp.maxLength = 20; inp.placeholder = "hama nice trip!"; inp.setAttribute("aria-label", "닉네임");
+        ok.type = "button"; ok.title = "닉네임 정하기"; ok.setAttribute("aria-label", "닉네임 정하기"); ok.innerHTML = PLANE;
+        add(box, el("p", "nick-lab", "닉네임 입력 (변경 불가)"), add(f, inp, ok));
+        body.insertBefore(box, sec);
         inp.focus();
-        ok.addEventListener("click", function(){
+        var save = function(){
           var n = inp.value.trim(); if (!n){ inp.focus(); return; }
-          if (Object.keys(nicks).some(function(k){ return k !== me.id && nicks[k].name === n; })){ toast("이미 있는 닉네임이에요"); return; }
+          if (Object.keys(nicks).some(function(k){ return k !== me.id && nicks[k].name === n; })){ toast("이미 있는 닉네임이에요. 다른 닉네임을 써 주세요"); return; }
           ok.disabled = true;
           docRef("nicks/" + me.id).set({ name:n, at:Date.now() }).then(function(){
             nicks[me.id] = { name:n, owner:false }; box.remove(); then();
           }, function(){ ok.disabled = false; toast("닉네임을 저장하지 못했어요"); });
-        });
+        };
+        ok.addEventListener("click", save);
+        inp.addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); save(); } });
       }
       send.addEventListener("click", post);
+      ta.addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); post(); } });   // Enter sends, Shift+Enter breaks the line
       load();
+      setTimeout(function(){ ta.focus(); }, 50);
     });
   }
 
