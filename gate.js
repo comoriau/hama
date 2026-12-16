@@ -368,10 +368,22 @@
   }
 
   window.__openGuestbook = function(){ if (entered) openGuestbook(); };
+
+  /* members (not the owner) can't right-click, drag or long-press pictures to save them.
+     The page's own "이미지 저장" pop-up (.gc-shot) is left alone. This only slows people down: screenshots still work. */
+  function guardImages(){
+    var st2 = document.createElement("style");
+    st2.textContent = "img:not(.gc-shot),video{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}";
+    document.head.appendChild(st2);
+    var mine = function(t){ return t && t.closest && !t.closest(".gc-shot") && (t.tagName === "IMG" || t.tagName === "VIDEO" || t.tagName === "CANVAS" || t.closest(".gc-fr,.ph,.frame-inner,.char-oval,.lg-av,.face,.sd-in,.pp-oval")); };
+    document.addEventListener("contextmenu", function(e){ if (mine(e.target)) e.preventDefault(); }, true);
+    document.addEventListener("dragstart", function(e){ if (mine(e.target)) e.preventDefault(); }, true);
+  }
   function enter(){
     if (entered) return; entered = true;
     if (gate){ var c = gate.querySelector(".gt-card"); if (c){ c.textContent = ""; add(c, el("h1", "gt-title", titleOf()), el("p", "gt-sub", "불러오는 중…")); } }
     window.__canNote = true;
+    if (!(profile && profile.is_admin)) guardImages();
     preloadUrls().then(function(){
       startRealtime();
       openGate();
