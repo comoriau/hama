@@ -236,7 +236,7 @@
     ".gt-btn:disabled{opacity:.55;cursor:default}",
     ".gt-err{margin:0;font-size:12px;color:#b3261e;text-align:center;min-height:1em;white-space:pre-line}",
     ".gt-hint{margin:-4px 2px 0;font-size:10.5px;color:var(--muted,#999);line-height:1.5}",
-    ".gt-toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);opacity:0;z-index:80;background:var(--ink,#222);color:var(--panel,#fff);",
+    ".gt-toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);opacity:0;z-index:210;background:var(--ink,#222);color:var(--panel,#fff);",
     "  font-size:12px;padding:9px 16px;border-radius:999px;transition:all .25s;pointer-events:none;max-width:calc(100% - 32px);text-align:center;font-family:var(--font,sans-serif)}",
     ".gt-toast.on{opacity:1;transform:translate(-50%,0)}",
     /* member bar */
@@ -475,8 +475,8 @@
       }
       function askNick(then){
         var box = el("div", "gt-sec"), inp = el("input", "gt-in"), ok = el("button", "gt-btn", "닉네임 정하기");
-        inp.maxLength = 20; inp.placeholder = "닉네임 입력 (변경 불가)";
-        add(box, el("h4", "", "닉네임 정하기 · 코멘트와 방명록에 표시돼요"), inp, ok);
+        inp.maxLength = 20; inp.placeholder = "hama nice trip!";
+        add(box, el("h4", "", "닉네임 입력 (변경 불가)"), inp, ok);
         body.insertBefore(box, form);
         inp.focus();
         ok.addEventListener("click", function(){

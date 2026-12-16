@@ -2657,8 +2657,10 @@ mark.uhl{--hlc:color-mix(in srgb,var(--hl) 72%,transparent);background:linear-gr
 /* smoother scrolling: the frosted-glass blur stays on pop-ups and floating bars only.
    Cards in the scrolling pages keep their see-through colour; the soft background behind them is already blurred. */
 :is(.g-stage,.chars,.story,.cat,.entry,.trip,.mapv,.pair,.detail) :not(.ptabs){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-/* the nickname box hint is Korean now: normal letter spacing */
-body .note-in.nick-in input::placeholder{letter-spacing:normal!important}
+/* messages show above pop-ups (they were hidden under the blurred backdrop) */
+.toast{z-index:200!important}
+/* while a pop-up is open the page behind it stays still, so the blurred backdrop is not redrawn on every scroll */
+html:has(.modal-bg){overflow:hidden}
 </style>
 </head>
 <body data-view="home">
@@ -5959,7 +5961,7 @@ function askNick(then){
   openModal("Nickname", function(body){
     body.classList.add("nick-body");
     var form = el("div", "note-in nick-in"), inp = el("input"), ok = el("button", "note-send"), busy = false;
-    inp.type = "text"; inp.maxLength = 20; inp.placeholder = "닉네임 입력 (변경 불가)"; inp.setAttribute("aria-label", "닉네임");
+    inp.type = "text"; inp.maxLength = 20; inp.placeholder = "hama nice trip!"; inp.setAttribute("aria-label", "닉네임");
     ok.title = "닉네임 정하기"; ok.setAttribute("aria-label", "닉네임 정하기");
     ok.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.9 0 1.5 1.2 1.5 2.6v4.6l7.5 4.6v2l-7.5-2.3v4.3l2.2 1.6V21L12 20l-3.7 1v-1.6l2.2-1.6v-4.3L3 15.8v-2l7.5-4.6V4.6C10.5 3.2 11.1 2 12 2z"/></svg>';
     var save = function(){
@@ -5971,7 +5973,7 @@ function askNick(then){
     };
     ok.addEventListener("click", save);
     inp.addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); save(); } });
-    body.append(el("p", "nick-lab", "코멘트 · 방명록 작성 시 표기됩니다"), add(form, inp, ok));
+    body.append(el("p", "nick-lab", "닉네임 입력 (변경 불가)"), add(form, inp, ok));
     setTimeout(function(){ inp.focus(); }, 0);
   });
 }
