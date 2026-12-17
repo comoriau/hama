@@ -3073,6 +3073,8 @@ function normPair(x){
 }
 /* groups (the 그룹 set on characters) travel as one: the row numbers 1-4 on the Trip cabin pick them, and they get a page like a pair */
 var pairGroup = null, pairMem = [], tripGrp = null;
+var TRIP_GROUPS = ["R1ze", "Day2", "Ev3ns", "L4mps"];   // row 1 → R1ze, 2 → Day2, 3 → Ev3ns, 4 → L4mps (other groups are left out)
+function tripGroups(){ var have = groupList(); return TRIP_GROUPS.map(function(g){ return have.indexOf(g) >= 0 ? g : null; }); }
 function grpCode(name){ return Array.from(name).map(function(c){ return c.codePointAt(0).toString(36); }).join("_"); }
 function grpMembers(name){ return chars.filter(function(c){ return (c.no || "").trim() === name; }); }
 function grpKey(name){ return pairKey("grp", grpCode(name)); }   // where its title lives in state.trip.pairs / subs
@@ -3080,7 +3082,7 @@ function curPairId(cs){ return pairGroup ? "grp~" + grpCode(pairGroup) : pairDoc
 function resolvePair(){ // "p-<idA>-<idB>" -> the two characters; "p-grp-<code>" -> a group
   pairView = null; pairGroup = null;
   if (pairHash.indexOf("grp-") === 0){
-    var code = pairHash.slice(4); pairGroup = groupList().find(function(g){ return grpCode(g) === code; }) || null;
+    var code = pairHash.slice(4); pairGroup = TRIP_GROUPS.find(function(g){ return grpCode(g) === code; }) || null;
     if (pairGroup) pairView = grpMembers(pairGroup).map(function(c){ return c.id; });
     return;
   }
@@ -3770,7 +3772,7 @@ function renderPair(){
   var hk = pairGroup ? grpKey(pairGroup) : pairKey(A.id, B.id);
   var nm = state.trip.pairs[hk] || (pairGroup || ""), head = el("div", "pair-head");
   var sbv2 = (state.trip.subs || {})[hk] || "";
-  add(head, el("h1", nm ? "" : "dim", nm || "이름 없는 페어"), sbv2 ? el("p", "pair-tr", sbv2) : null, el("p", "", pairMem.map(nameOf).join("  ×  "))); root.append(head);
+  add(head, el("h1", nm ? "" : "dim", nm || "이름 없는 페어"), sbv2 ? el("p", "pair-tr", sbv2) : null, (pairGroup ? null : el("p", "", pairMem.map(nameOf).join("  ×  ")))); root.append(head);
   if (editing){
     var cRow = function(lab, key, tip){
       var r = el("div", "row"), ci = el("input"), ca = el("button", "btn ghost", "홈 색상에 맞추기"), lb = el("span", "lab", lab);
@@ -4618,7 +4620,7 @@ function renderTrip(){
   paint();
   root.append(backBtn("HOME", "home"));
   tripSel = tripSel.filter(function(x){ return seatChar(x); }).slice(0,2);
-  var gl = groupList().slice(0,4); if (tripGrp && gl.indexOf(tripGrp) < 0) tripGrp = null;
+  var gl = tripGroups(); if (tripGrp && gl.indexOf(tripGrp) < 0) tripGrp = null;
   var gm = tripGrp ? grpMembers(tripGrp) : null, gIds = gm ? gm.map(function(c){ return c.id; }) : [];
   if (gm) tripSel = [];
   var gSeat = function(c){ return Object.keys(state.trip.seats).find(function(k){ return state.trip.seats[k] === c.id; }) || ""; };
@@ -4758,7 +4760,7 @@ function renderTrip(){
   var goB = el("div", "trip-go" + (ready ? " on" : ""));   // one boarding pass holding everything; lights up and opens the pair page once the pair is complete
   goB.setAttribute("role", "button"); goB.tabIndex = ready ? 0 : -1; goB.setAttribute("aria-disabled", String(!ready));
   var tkCell = function(label, id, val){ var c = el("span", "tk-cell"), v = el("b", "", val || ""); if (id) v.id = id; return add(c, el("small", "", label), v); };
-  var tkPass = add(el("span", "tk-pass"), el("small", "", "PASSENGERS"), el("b", "", gm ? gm.map(function(c){ return c.name || "이름 없음"; }).join(", ") : picked.length ? picked.map(function(p){ return p.c.name || "이름 없음"; }).join(", ") : "—"));
+  var tkPass = add(el("span", "tk-pass"), el("small", "", "PASSENGERS"), el("b", "", gm ? (state.trip.pairs[grpKey(tripGrp)] || tripGrp) : picked.length ? picked.map(function(p){ return p.c.name || "이름 없음"; }).join(", ") : "—"));
   var bpTop = el("span", "bp-top", "BOARDING PASS"), bpRoute = el("span", "bp-route"); goB.setAttribute("aria-label", "HAMA NICE TRIP!");
   bpTop.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.9 0 1.5 1.2 1.5 2.6v4.6l7.5 4.6v2l-7.5-2.3v4.3l2.2 1.6V21L12 20l-3.7 1v-1.6l2.2-1.6v-4.3L3 15.8v-2l7.5-4.6V4.6C10.5 3.2 11.1 2 12 2z"/></svg>');
   add(bpRoute, document.createTextNode("HOME"), el("i"), document.createTextNode("HAMA"));
