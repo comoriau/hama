@@ -684,6 +684,12 @@ body[data-view="trip"] .stage,body[data-view="trip"] .editor{display:none}
 .cab-row{display:flex;align-items:center;justify-content:center;gap:var(--g);margin-top:var(--g)}
 .cab-row .sp{width:var(--aisle);flex:none}
 .rn{width:18px;flex:none;text-align:center;font-size:calc(9px + var(--k1,1px));color:var(--muted);font-variant-numeric:tabular-nums}
+button.rn{padding:0;border:0;background:none;font-family:inherit;line-height:inherit;cursor:pointer}
+button.rn.on{color:var(--trip,var(--trip-def,var(--ink)));font-weight:700}
+.sd-in.grp .sd-one{flex:1 1 0}
+.pp.grp{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:clamp(10px,2vw,24px);justify-content:stretch}
+.pp.grp .pp-side .pp-oval{width:100%}
+@media (max-width:820px){.pp.grp{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .cl{width:var(--seat);flex:none;text-align:center;font-size:calc(9px + var(--k1,1px));font-weight:500;letter-spacing:normal;color:var(--muted)}
 .seat{width:var(--seat);height:calc(var(--seat) * .9);flex:none;border-radius:8px 8px 5px 5px;border:1px solid var(--line);background:transparent;font-size:calc(10px + var(--k1,1px));font-weight:500;color:var(--muted);display:grid;place-items:center;transition:transform .15s}
 .seat.has{background:var(--fill);border-color:transparent;color:var(--ink)}
@@ -3065,14 +3071,25 @@ function normPair(x){
       else if (g.say && typeof g.say === "object") Object.keys(g.say).slice(0,2).forEach(function(k){ if (typeof g.say[k] === "string" && g.say[k]) bub.push({ id:uid(), c:k.slice(0,60), t:g.say[k].slice(0,300), x:null, y:null }); });   // older one-line-per-character comments become bubbles
       return { id:str(g.id,20) || uid(), img:{ id:g.img.id }, thumb:(g.thumb && typeof g.thumb.id === "string") ? { id:g.thumb.id } : null, tf:g.tf === true, title:str(g.title,60), desc:str(g.desc,600), bub:bub }; }) : [] };
 }
-function resolvePair(){ // "p-<idA>-<idB>" -> the two characters
-  pairView = null;
+/* groups (the 그룹 set on characters) travel as one: the row numbers 1-4 on the Trip cabin pick them, and they get a page like a pair */
+var pairGroup = null, pairMem = [], tripGrp = null;
+function grpCode(name){ return Array.from(name).map(function(c){ return c.codePointAt(0).toString(36); }).join("_"); }
+function grpMembers(name){ return chars.filter(function(c){ return (c.no || "").trim() === name; }); }
+function grpKey(name){ return pairKey("grp", grpCode(name)); }   // where its title lives in state.trip.pairs / subs
+function curPairId(cs){ return pairGroup ? "grp~" + grpCode(pairGroup) : pairDocId(cs[0].id, cs[1].id); }
+function resolvePair(){ // "p-<idA>-<idB>" -> the two characters; "p-grp-<code>" -> a group
+  pairView = null; pairGroup = null;
+  if (pairHash.indexOf("grp-") === 0){
+    var code = pairHash.slice(4); pairGroup = groupList().find(function(g){ return grpCode(g) === code; }) || null;
+    if (pairGroup) pairView = grpMembers(pairGroup).map(function(c){ return c.id; });
+    return;
+  }
   var all = tchars();
   for (var i = 0; i < all.length && !pairView; i++) for (var j = 0; j < all.length; j++){
     if (i !== j && all[i].id + "-" + all[j].id === pairHash){ pairView = [all[i].id, all[j].id]; break; } }
 }
 window.addEventListener("pairjump", function(){ if (view === "pair") renderPair(); });
-function loadPd(){ if (!pairView){ pd = null; return; } var id = pairDocId(pairView[0], pairView[1]); pd = normPair(pairs[id]); pd._id = id; }
+function loadPd(){ if (!pairView){ pd = null; return; } var id = pairGroup ? "grp~" + grpCode(pairGroup) : pairDocId(pairView[0], pairView[1]); pd = normPair(pairs[id]); pd._id = id; }
 function touchPair(){
   if (!pd) return;
   var data = clone(pd); delete data._id; pairs[pd._id] = data;
@@ -3356,7 +3373,7 @@ function scPickQuote(A, B, done){   // pick a line saved in Story › Main / Eve
       var lq = q.trim().toLowerCase();
       var items = stories.filter(function(st){ return st.cat === scQTab && String(gText(st) || "").trim(); })
         .filter(function(st){ return !lq || ((st.translation || "") + " " + (st.original || "") + " " + (st.title || "")).toLowerCase().indexOf(lq) >= 0; })
-        .map(function(st){ var ours = (st.chars || []).indexOf(A.id) >= 0 || (st.chars || []).indexOf(B.id) >= 0; return { st:st, k:ours ? 0 : 1 }; })
+        .map(function(st){ var ours = pairMem.some(function(c){ return (st.chars || []).indexOf(c.id) >= 0; }); return { st:st, k:ours ? 0 : 1 }; })
         .sort(function(a, b){ return a.k - b.k || (b.st.createdAt || 0) - (a.st.createdAt || 0); });
       if (!items.length){ list.append(el("p", "hint", lq ? "찾는 대사가 없어요." : "이 메뉴에 저장된 글이 아직 없어요.")); return; }
       items.slice(0, 300).forEach(function(o){
@@ -3737,10 +3754,10 @@ function renderPair(){
   root.append(add(el("div", "g-bg gs-bg"))); root.firstChild.setAttribute("aria-hidden", "true");
   root.append(backBtn("TRIP", "trip"));
   var cs = (pairView || []).map(function(id){ return tchars().find(function(c){ return c.id === id; }); }).filter(Boolean);
-  if (cs.length < 2){ root.append(el("p", "d-load", (db && !charsLoaded) ? "불러오는 중…" : "페어를 찾을 수 없어요. Trip에서 좌석 두 개를 다시 골라 주세요.")); return; }
-  if (!pd || pd._id !== pairDocId(cs[0].id, cs[1].id)){ loadPd(); pairTab = "profile"; tlSet = null; tlOpen = {}; scDraft = ""; scReply = scEdit = scDel = null; scPage = 0; scQ = ""; scMenu = "all"; scImgs = []; scReplyImgs = []; }
+  if (cs.length < (pairGroup ? 1 : 2)){ root.append(el("p", "d-load", (db && !charsLoaded) ? "불러오는 중…" : pairGroup ? "이 그룹에 캐릭터가 없어요." : "페어를 찾을 수 없어요. Trip에서 좌석 두 개를 다시 골라 주세요.")); return; }
+  if (!pd || pd._id !== curPairId(cs)){ loadPd(); pairTab = "profile"; tlSet = null; tlOpen = {}; scDraft = ""; scReply = scEdit = scDel = null; scPage = 0; scQ = ""; scMenu = "all"; scImgs = []; scReplyImgs = []; }
   if (pairTab === "story") pairTab = "profile";   // the pair Story tab is gone
-  var onlyProfile = !!pd.lead && pd.lead !== cs[0].id && !editing;   // this pair is read one way round: from the other side only the profile shows
+  var onlyProfile = !pairGroup && !!pd.lead && pd.lead !== cs[0].id && !editing;   // this pair is read one way round: from the other side only the profile shows
   if (onlyProfile) pairTab = "profile";
   var pj = window.__pairJump;   // from the owner's COMMENTS list: open that timeline and scene, comments shown
   if (pj && (Date.now() - pj.at > 15000 || onlyProfile)) pj = window.__pairJump = null;
@@ -3748,10 +3765,12 @@ function renderPair(){
     if (pjt){ window.__pairJump = null; pairTab = "timeline"; tlSet = pjt.id; tlOpen = {}; tlEdit = null;
       if (pjt.events.some(function(e){ return e.id === pj.ev; })){ tlOpen[pj.ev] = true; tlNoteOpen[pj.ev] = true; tlJust = null;
         setTimeout(function(){ var r = $("pair").querySelector('[data-ev="' + pj.ev + '"]'); if (r) r.scrollIntoView({ block:"center", inline:"center", behavior:"smooth" }); }, 80); } } }
-  var A = cs[0], B = cs[1], nameOf = function(c){ return c.name || "이름 없음"; }, colorOf = function(c){ return c.versions[0].data.color || ""; };
-  var nm = state.trip.pairs[pairKey(A.id, B.id)] || "", head = el("div", "pair-head");
-  var sbv2 = (state.trip.subs || {})[pairKey(A.id, B.id)] || "";
-  add(head, el("h1", nm ? "" : "dim", nm || "이름 없는 페어"), sbv2 ? el("p", "pair-tr", sbv2) : null, el("p", "", nameOf(A) + "  ×  " + nameOf(B))); root.append(head);
+  var A = cs[0], B = cs[1] || cs[0], nameOf = function(c){ return c.name || "이름 없음"; }, colorOf = function(c){ return c.versions[0].data.color || ""; };
+  pairMem = pairGroup ? cs : [A, B];
+  var hk = pairGroup ? grpKey(pairGroup) : pairKey(A.id, B.id);
+  var nm = state.trip.pairs[hk] || (pairGroup || ""), head = el("div", "pair-head");
+  var sbv2 = (state.trip.subs || {})[hk] || "";
+  add(head, el("h1", nm ? "" : "dim", nm || "이름 없는 페어"), sbv2 ? el("p", "pair-tr", sbv2) : null, el("p", "", pairMem.map(nameOf).join("  ×  "))); root.append(head);
   if (editing){
     var cRow = function(lab, key, tip){
       var r = el("div", "row"), ci = el("input"), ca = el("button", "btn ghost", "홈 색상에 맞추기"), lb = el("span", "lab", lab);
@@ -3775,7 +3794,7 @@ function renderPair(){
       [["", "좌우 상관없이 전부 보이기"], [A.id, nameOf(A) + " 왼쪽일 때만 전부 (반대는 프로필만)"], [B.id, nameOf(B) + " 왼쪽일 때만 전부 (반대는 프로필만)"]].forEach(function(o){
         var op = el("option", "", o[1]); op.value = o[0]; if ((pd.lead || "") === o[0]) op.selected = true; ls.append(op); });
       ls.addEventListener("change", function(){ pd.lead = ls.value; touchPair(); toast(ls.value ? "반대쪽에서 들어오면 프로필만 보여요" : "좌우 상관없이 전부 보여요"); });
-      root.append(add(tr1, tl1, ls));
+      if (!pairGroup) root.append(add(tr1, tl1, ls));
     }
     var side = function(c){
       var d = el("div", "pp-side"), own = pd.photos[c.id], m = own || c.image, ov = el("span", "char-oval pp-oval"), inner = el("span", "inner");
@@ -3806,7 +3825,8 @@ function renderPair(){
       sw.addEventListener("click", function(){ pd.bubFlip = !pd.bubFlip; touchPair(); renderPair(); });
     }
     var topIsA = pd.bubFlip ? !aFirst : aFirst;   // who speaks first is stored per character, so swapping the seats left/right keeps the same order
-    root.append(add(el("div", "pp"), side(A), add(el("div", "pp-mid"), topIsA ? bL : bR, sw, topIsA ? bR : bL), side(B)));
+    if (pairGroup){ var gpp = el("div", "pp grp"); gpp.style.setProperty("--n", Math.min(cs.length, 5)); cs.forEach(function(c){ gpp.append(side(c)); }); root.append(gpp); }   // a group: everyone's photo in one row, no speech bubbles
+    else root.append(add(el("div", "pp"), side(A), add(el("div", "pp-mid"), topIsA ? bL : bR, sw, topIsA ? bR : bL), side(B)));
 
     var list = el("ul", "info ck-list"), canTick = scCanWrite();
     var ckBox = function(row){   // checklist box; ticking saves right away without redrawing the page
@@ -3891,7 +3911,7 @@ function renderPair(){
     var linkedCh = function(e){ var c = e.cid && catOf(e.ccat); return c ? c.chapters.find(function(x){ return x.id === e.cid; }) || null : null; };
     var linked = function(e){ // quotes and logs from the linked chapter that either of the pair is in
       if (!e.cid) return [];
-      return stories.filter(function(st){ return st.type && st.cat === e.ccat && st.chapter === e.cid && (st.chars.indexOf(A.id) >= 0 || st.chars.indexOf(B.id) >= 0); })
+      return stories.filter(function(st){ return st.type && st.cat === e.ccat && st.chapter === e.cid && pairMem.some(function(c){ return st.chars.indexOf(c.id) >= 0; }); })
         .sort(function(a, b){ var x = epNum(a), y = epNum(b); return (x == null ? 1e9 : x) - (y == null ? 1e9 : y) || a.createdAt - b.createdAt; });
     };
     var evTitle = function(e){ var c = linkedCh(e); return e.title || (c && c.name) || "사건 이름"; };
@@ -4068,7 +4088,7 @@ function renderPair(){
         return add(box, add(el("div", "note-tool"), bb, el("span", "hint", "굵게 할 글자를 드래그한 뒤 B를 눌러 주세요. Ctrl+B도 돼요.")), ed);
       };
       var setCh = tlChap(set);
-      var chapQuotes = setCh ? stories.filter(function(st){ return st.type === "quote" && st.cat === set.ccat && st.chapter === set.cid && (st.chars.indexOf(A.id) >= 0 || st.chars.indexOf(B.id) >= 0); })
+      var chapQuotes = setCh ? stories.filter(function(st){ return st.type === "quote" && st.cat === set.ccat && st.chapter === set.cid && pairMem.some(function(c){ return st.chars.indexOf(c.id) >= 0; }); })
         .sort(function(a, b){ var x = epNum(a), y = epNum(b); return (x == null ? 1e9 : x) - (y == null ? 1e9 : y) || a.createdAt - b.createdAt; }) : [];
       var qText = function(st){ return st.translation || st.original || ""; };
       var narrRuns = function(l){ var r = l.runs; return (r && r.map(function(x){ return x.t; }).join("") === l.t) ? r : [{ t:l.t || "", b:false }]; };
@@ -4085,9 +4105,9 @@ function renderPair(){
         if (l.k === "n") return (l.t || "").trim() ? { n:true, t:l.t, runs:narrRuns(l), al:l.al, src:l } : null;
         if (l.q){ var st = stories.find(function(x){ return x.id === l.q; }); if (!st || !qText(st).trim()) return null;
           var sid = mainId(st), sc = chars.find(function(c){ return c.id === sid; });
-          return { b:sid === B.id, who:sc ? nameOf(sc) : "", t:qText(st), st:st }; }
+          return { b:pairGroup ? sid !== A.id : sid === B.id, who:sc ? nameOf(sc) : "", t:qText(st), st:st }; }
         if (!(l.t || "").trim()) return null;
-        var isB = l.c === B.id; return { b:isB, who:nameOf(isB ? B : A), t:l.t, st:null, src:l };
+        var lw = pairMem.find(function(c){ return c.id === l.c; }) || A, isB = pairGroup ? lw !== A : l.c === B.id; return { b:isB, who:nameOf(pairGroup ? lw : isB ? B : A), t:l.t, st:null, src:l };
       };
       var n = set.events.length, pad = function(x){ return String(x).padStart(2, "0"); };
       var wrap = el("div", "tls"), sideB = el("div", "tls-side");
@@ -4213,9 +4233,10 @@ function renderPair(){
                 wb = el("span", "tls-who-btn" + (lv && lv.b ? " b" : ""), lv ? (lv.who || "?") : "?");
                 mid = el("span", "tls-qtx" + (lv ? "" : " dim"), lv ? lv.t : "지워진 대사예요"); mid.prepend(el("i", "", "챕터 대사"));
               } else {
-                var isB = l.c === B.id; wb = el("button", "tls-who-btn" + (isB ? " b" : ""), nameOf(isB ? B : A));
+                var wi = Math.max(0, pairMem.findIndex(function(c){ return c.id === l.c; })), isB = pairGroup ? wi > 0 : l.c === B.id;
+                wb = el("button", "tls-who-btn" + (isB ? " b" : ""), nameOf(pairGroup ? pairMem[wi] : isB ? B : A));
                 wb.type = "button"; wb.title = "누르면 말하는 사람이 바뀌어요";
-                wb.addEventListener("click", function(){ l.c = isB ? A.id : B.id; touchPair(); renderPair(); });
+                wb.addEventListener("click", function(){ l.c = pairGroup ? pairMem[(wi + 1) % pairMem.length].id : isB ? A.id : B.id; touchPair(); renderPair(); });
                 mid = edit(l, "t", opt({ ph:"대사", max:500 }));
               }
               add(r, wb, sb, mid,
@@ -4226,7 +4247,7 @@ function renderPair(){
             });
             refreshO();
             var la = el("div", "tls-ladd");
-            [A, B].forEach(function(c){ var b = el("button", "btn ghost", "+ " + nameOf(c) + " 대사"); b.type = "button";
+            pairMem.forEach(function(c){ var b = el("button", "btn ghost", "+ " + nameOf(c) + " 대사"); b.type = "button";
               b.addEventListener("click", function(){ if (e.lines.length >= 40){ toast("대사는 한 장면에 40개까지 넣을 수 있어요"); return; }
                 e.lines.push({ id:uid(), c:c.id, t:"" }); tlJust = null; touchPair(); renderPair();
                 var f = root.querySelectorAll('[data-ev="' + e.id + '"] .tls-lrow input'); if (f.length) f[f.length - 1].focus(); });
@@ -4597,12 +4618,22 @@ function renderTrip(){
   paint();
   root.append(backBtn("HOME", "home"));
   tripSel = tripSel.filter(function(x){ return seatChar(x); }).slice(0,2);
+  var gl = groupList().slice(0,4); if (tripGrp && gl.indexOf(tripGrp) < 0) tripGrp = null;
+  var gm = tripGrp ? grpMembers(tripGrp) : null, gIds = gm ? gm.map(function(c){ return c.id; }) : [];
+  if (gm) tripSel = [];
+  var gSeat = function(c){ return Object.keys(state.trip.seats).find(function(k){ return state.trip.seats[k] === c.id; }) || ""; };
+  var gSeats = gm ? gm.map(gSeat).filter(Boolean) : [];
   var picked = tripSel.map(function(x){ return { seat:x, c:seatChar(x) }; });
   var grid = el("div", "trip-grid"), left = el("div", "trip-side left"), mid = el("div"), right = el("div", "trip-side");
 
   /* left: SD illustrations + the two tickets */
-  var frame = el("div", "sd-frame"), fin = el("div", "sd-in" + (picked.length ? "" : " none"));
-  if (!picked.length) fin.append(el("span", "frame-empty", "Select seats"));
+  var frame = el("div", "sd-frame"), fin = el("div", "sd-in" + (gm ? " grp" : picked.length ? "" : " none"));
+  if (gm) gm.forEach(function(c){
+    var one = el("div", "sd-one"), sd = c.versions[0].data.sd || c.image;
+    if (sd){ var im = el("img"); im.alt = (c.name || "캐릭터") + " SD"; im.src = imgSrc(sd.id); one.append(im); } else one.append(el("span", "ph", c.name || "이름 없음"));
+    fin.append(one);
+  });
+  else if (!picked.length) fin.append(el("span", "frame-empty", "Select seats"));
   picked.forEach(function(p){
     var one = el("div", "sd-one"), sd = p.c.versions[0].data.sd || p.c.image;
     if (sd){ var im = el("img"); im.alt = (p.c.name || "캐릭터") + " SD"; im.src = imgSrc(sd.id); one.append(im); }
@@ -4610,7 +4641,11 @@ function renderTrip(){
     fin.append(one);
   });
   left.append(add(frame, fin));
-  [0, 1].forEach(function(i){
+  if (gm){   // a group rides on one ticket
+    left.append(add(el("div", "tk"), el("small", "", "GROUP"), el("span", "", tripGrp + " · " + gm.length + "명"), el("strong", "", gSeats.length ? gSeats.length + "석" : "—"),
+      xBtn("그룹 선택 해제", function(){ tripGrp = null; renderTrip(); })));
+  }
+  else [0, 1].forEach(function(i){
     var p = picked[i], tk = el("div", "tk" + (p ? "" : " empty"));
     if (p){
       add(tk, el("small", "", "SEAT"), el("span", "", p.c.name || "이름 없음"), el("strong", "", p.seat),
@@ -4634,7 +4669,22 @@ function renderTrip(){
 
   /* centre: pair name + cabin */
   var head = el("div", "trip-head");
-  if (picked.length === 2){
+  if (gm){
+    var gk = grpKey(tripGrp), gnm = state.trip.pairs[gk] || "", gh = el("h1", "trip-name");
+    if (editing){
+      var gpi = el("input", "ed"); gpi.value = gnm; gpi.placeholder = tripGrp; gpi.maxLength = 60; gpi.setAttribute("aria-label", "그룹 이름 (비우면 그룹명)");
+      gpi.addEventListener("input", function(){ if (gpi.value.trim()) state.trip.pairs[gk] = gpi.value; else delete state.trip.pairs[gk]; save(); });
+      gh.append(gpi);
+    } else gh.textContent = gnm || tripGrp;
+    var gsb = (state.trip.subs || {})[gk] || "", gsl = null;
+    if (editing){
+      var gsi = el("input", "ed"); gsi.value = gsb; gsi.placeholder = "번역 (선택)"; gsi.maxLength = 80; gsi.setAttribute("aria-label", "그룹 이름 번역");
+      gsi.addEventListener("input", function(){ if (!state.trip.subs) state.trip.subs = {}; if (gsi.value.trim()) state.trip.subs[gk] = gsi.value; else delete state.trip.subs[gk]; save(); });
+      gsl = add(el("p", "trip-sub trip-tr"), gsi);
+    } else if (gsb) gsl = el("p", "trip-sub trip-tr", gsb);
+    add(head, gh, gsl, el("p", "trip-sub", gm.map(function(c){ return c.name || "이름 없음"; }).join("  ×  ")));
+  }
+  else if (picked.length === 2){
     var key = pairKey(picked[0].c.id, picked[1].c.id), nm = state.trip.pairs[key] || "", h = el("h1", "trip-name" + (nm || editing ? "" : " dim"));
     if (editing){
       var pi = el("input", "ed"); pi.value = nm; pi.placeholder = "페어명"; pi.maxLength = 60; pi.id = "pairName"; pi.setAttribute("aria-label", "페어명");
@@ -4663,11 +4713,17 @@ function renderTrip(){
   var gap = el("div"); gap.style.height = "14px"; add(cabin, gap, letters);
   for (var r = 1; r <= TRIP_ROWS; r++){
     if (r === TRIP_ROWS / 2 + 1) cabin.append(exitRow());
-    var row = el("div", "cab-row"); row.append(el("span", "rn", String(r)));
+    var row = el("div", "cab-row");
+    if (gl[r - 1]) (function(g, n){   // the row number quietly picks a group (1 = first group, …)
+      var rb = el("button", "rn" + (tripGrp === g ? " on" : ""), String(n)); rb.type = "button"; rb.title = String(n); rb.setAttribute("aria-label", n + "번 줄 · " + g); rb.setAttribute("aria-pressed", String(tripGrp === g));
+      rb.addEventListener("click", function(){ tripGrp = tripGrp === g ? null : g; tripSel = []; renderTrip(); });
+      row.append(rb);
+    })(gl[r - 1], r);
+    else row.append(el("span", "rn", String(r)));
     TRIP_COLS.forEach(function(g, gi){
       if (gi) row.append(el("span", "sp"));
       g.forEach(function(l){
-        var id = r + l, c = seatChar(id), on = tripSel.indexOf(id) >= 0, ccol = c && c.versions[0].data.color, b = el("button", "seat" + (c ? " has" : "") + (c && !ccol ? " none" : "") + (on ? " sel" : "")); if (on) b.textContent = id;
+        var id = r + l, c = seatChar(id), on = tripSel.indexOf(id) >= 0 || (!!c && gIds.indexOf(c.id) >= 0), ccol = c && c.versions[0].data.color, b = el("button", "seat" + (c ? " has" : "") + (c && !ccol ? " none" : "") + (on ? " sel" : "")); if (on) b.textContent = id;
         b.title = id + (c ? " · " + (c.name || "이름 없음") : " · 빈 좌석"); b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", String(on));
         if (ccol) b.style.background = "color-mix(in srgb," + ccol + " 45%,var(--panel))";   // a seated character shows as a soft tint of their name colour
         if (!c && !editing) b.disabled = true;
@@ -4675,6 +4731,7 @@ function renderTrip(){
         if (one && c && c.id !== one.id && !tripOk(one.id, c.id)){ b.classList.add("lock"); b.title += " · 같이 갈 수 없어요"; b.setAttribute("aria-label", b.title); }   // seats the picked character can't travel with fade out
         b.addEventListener("click", function(){
           if (editing){ assignSeat(id); return; }
+          if (tripGrp){ tripGrp = null; on = false; }
           if (on) tripSel = tripSel.filter(function(x){ return x !== id; });
           else {
             var keep = tripSel.length >= 2 ? tripSel.slice(1) : tripSel.slice(), mate = keep.length ? seatChar(keep[keep.length - 1]) : null;
@@ -4696,21 +4753,22 @@ function renderTrip(){
 
   /* right: passengers, live date and time, country */
   var box = function(label, id, val){ var b = el("div", "tbox"), v = el("strong", "", val || ""); if (id) v.id = id; return add(b, el("small", "", label), v); };
-  var ready = picked.length === 2;
-  if (ready){ var pdoc = pairs[pairDocId(picked[0].c.id, picked[1].c.id)]; if (pdoc && pdoc.photos) Object.keys(pdoc.photos).forEach(function(k){ var p = pdoc.photos[k]; if (p && p.id) preloadImg(p.id); }); picked.forEach(function(p){ if (p.c.image) preloadImg(p.c.image.id); }); }   // start fetching the pair page photos while the boarding pass is still on screen
+  var ready = picked.length === 2 || !!(gm && gm.length);
+  if (ready && !gm){ var pdoc = pairs[pairDocId(picked[0].c.id, picked[1].c.id)]; if (pdoc && pdoc.photos) Object.keys(pdoc.photos).forEach(function(k){ var p = pdoc.photos[k]; if (p && p.id) preloadImg(p.id); }); picked.forEach(function(p){ if (p.c.image) preloadImg(p.c.image.id); }); }   // start fetching the pair page photos while the boarding pass is still on screen
   var goB = el("div", "trip-go" + (ready ? " on" : ""));   // one boarding pass holding everything; lights up and opens the pair page once the pair is complete
   goB.setAttribute("role", "button"); goB.tabIndex = ready ? 0 : -1; goB.setAttribute("aria-disabled", String(!ready));
   var tkCell = function(label, id, val){ var c = el("span", "tk-cell"), v = el("b", "", val || ""); if (id) v.id = id; return add(c, el("small", "", label), v); };
-  var tkPass = add(el("span", "tk-pass"), el("small", "", "PASSENGERS"), el("b", "", picked.length ? picked.map(function(p){ return p.c.name || "이름 없음"; }).join(", ") : "—"));
+  var tkPass = add(el("span", "tk-pass"), el("small", "", "PASSENGERS"), el("b", "", gm ? gm.map(function(c){ return c.name || "이름 없음"; }).join(", ") : picked.length ? picked.map(function(p){ return p.c.name || "이름 없음"; }).join(", ") : "—"));
   var bpTop = el("span", "bp-top", "BOARDING PASS"), bpRoute = el("span", "bp-route"); goB.setAttribute("aria-label", "HAMA NICE TRIP!");
   bpTop.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.9 0 1.5 1.2 1.5 2.6v4.6l7.5 4.6v2l-7.5-2.3v4.3l2.2 1.6V21L12 20l-3.7 1v-1.6l2.2-1.6v-4.3L3 15.8v-2l7.5-4.6V4.6C10.5 3.2 11.1 2 12 2z"/></svg>');
   add(bpRoute, document.createTextNode("HOME"), el("i"), document.createTextNode("HAMA"));
   add(goB, add(el("span", "bp-main"), bpTop, el("span", "bp-title", "HAMA NICE TRIP!"), bpRoute, tkPass,
       add(el("span", "tk-cells"), tkCell("DATE", "tripDate"), tkCell("TIME", "tripTime"), tkCell("COUNTRY", null, ready ? "HAMA" : "—"))),
-    add(el("span", "bp-stub"), el("span", "bp-code"), el("span", "bp-seat", picked.length === 2 ? picked[0].seat + " · " + picked[1].seat : "— · —")));
+    add(el("span", "bp-stub"), el("span", "bp-code"), el("span", "bp-seat", gm ? (gSeats.join(" · ") || tripGrp) : picked.length === 2 ? picked[0].seat + " · " + picked[1].seat : "— · —")));
   if (!ready) goB.title = "좌석 두 개를 고르면 눌러져요";
-  goB.addEventListener("keydown", function(e){ if (ready && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); go("p-" + picked[0].c.id + "-" + picked[1].c.id); } });
-  goB.addEventListener("click", function(){ if (picked.length === 2) go("p-" + picked[0].c.id + "-" + picked[1].c.id); });   // order kept: first picked stays on the left
+  var goTo = function(){ if (gm && gm.length) go("p-grp-" + grpCode(tripGrp)); else if (picked.length === 2) go("p-" + picked[0].c.id + "-" + picked[1].c.id); };
+  goB.addEventListener("keydown", function(e){ if (ready && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); goTo(); } });
+  goB.addEventListener("click", goTo);   // order kept: first picked stays on the left
   if (ready) goB.prepend(add(el("span", "bp-wave"), el("i"), el("i")));   // pastel wave rising from the barcode once both seats are picked
   passSlot.append(goB);
   root.append(add(grid, left, mid)); tripClock();
@@ -5341,7 +5399,7 @@ function gbLayer(gi, A, B, o){ // bubbles of the two characters; ones never move
   var layer = el("div", "gb-layer" + (o.edit ? " edit" : "")), colL = el("div", "gb-col l"), colR = el("div", "gb-col r");
   layer.append(colL, colR);
   (gi.bub || []).forEach(function(b){
-    var right = b.c === B.id; if (b.c !== A.id && !right) return;
+    var right = pairGroup ? b.c !== A.id : b.c === B.id; if (pairGroup ? !pairMem.some(function(c){ return c.id === b.c; }) : (b.c !== A.id && !right)) return;
     if (!b.t && !o.edit) return;
     var d = el("div", "gb" + (right ? " r" : "") + (b.t ? "" : " ph"), b.t || "말풍선"); d.dataset.id = b.id; gbPaint(d, b);
     if (b.x !== null && b.x !== undefined){ d.classList.add("abs"); d.style.left = b.x + "%"; d.style.top = b.y + "%"; layer.append(d); }
@@ -5410,7 +5468,8 @@ function openGal(gi, A, B, nameOf, low){
     var drawPanel = function(){
       if (!editing) return;
       panel.textContent = ""; rows = {};
-      [A, B].forEach(function(c, side){
+      pairMem.forEach(function(c, side){
+        side = side ? 1 : 0;
         var mine = gi.bub.filter(function(b){ return b.c === c.id; }), col = el("div", "gb-side" + (side ? " r" : ""));
         col.append(el("h4", "", nameOf(c) + "의 말풍선 · " + mine.length + "/" + GB_MAX));
         mine.forEach(function(b){
@@ -5443,7 +5502,7 @@ function openGal(gi, A, B, nameOf, low){
       body.append(meta); drawPanel(); body.append(panel);
     }
     var sb = el("button", "btn solid", "이미지로 저장"); sb.addEventListener("click", function(){ galExport(gi, stage, sb); });
-    w.append(add(el("div", "modal-foot"), el("span", "hint", nameOf(A) + " × " + nameOf(B)), sb));
+    w.append(add(el("div", "modal-foot"), el("span", "hint", pairMem.map(nameOf).join(" × ")), sb));
   }, true);
 }
 function domOpacity(n, stop){ var o = 1; while (n && n.nodeType === 1){ o *= +getComputedStyle(n).opacity || 0; if (n === stop) break; n = n.parentElement; } return o; }
