@@ -689,7 +689,8 @@ button.rn.on{color:var(--trip,var(--trip-def,var(--ink)));font-weight:700}
 .sd-in.grp .sd-one{flex:1 1 0}
 .pp.grp{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:clamp(10px,2vw,24px);justify-content:stretch}
 .pp.grp .pp-side .pp-oval{width:100%}
-@media (max-width:820px){.pp.grp{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:820px){.pp.grp{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 12px}.pp.grp>.pp-side{flex:0 0 calc((100% - 24px) / 3)}}   /* phone: 3 on top, the rest centred below */
+.trip-side.left .bp-seat.many{white-space:normal;text-align:center;max-width:100%;padding:0 6px;box-sizing:border-box;font-size:calc(10px + var(--k1,1px));line-height:1.5}
 .cl{width:var(--seat);flex:none;text-align:center;font-size:calc(9px + var(--k1,1px));font-weight:500;letter-spacing:normal;color:var(--muted)}
 .seat{width:var(--seat);height:calc(var(--seat) * .9);flex:none;border-radius:8px 8px 5px 5px;border:1px solid var(--line);background:transparent;font-size:calc(10px + var(--k1,1px));font-weight:500;color:var(--muted);display:grid;place-items:center;transition:transform .15s}
 .seat.has{background:var(--fill);border-color:transparent;color:var(--ink)}
@@ -4684,7 +4685,7 @@ function renderTrip(){
       gsi.addEventListener("input", function(){ if (!state.trip.subs) state.trip.subs = {}; if (gsi.value.trim()) state.trip.subs[gk] = gsi.value; else delete state.trip.subs[gk]; save(); });
       gsl = add(el("p", "trip-sub trip-tr"), gsi);
     } else if (gsb) gsl = el("p", "trip-sub trip-tr", gsb);
-    add(head, gh, gsl, el("p", "trip-sub", gm.map(function(c){ return c.name || "이름 없음"; }).join("  ×  ")));
+    add(head, gh, gsl);
   }
   else if (picked.length === 2){
     var key = pairKey(picked[0].c.id, picked[1].c.id), nm = state.trip.pairs[key] || "", h = el("h1", "trip-name" + (nm || editing ? "" : " dim"));
@@ -4766,7 +4767,7 @@ function renderTrip(){
   add(bpRoute, document.createTextNode("HOME"), el("i"), document.createTextNode("HAMA"));
   add(goB, add(el("span", "bp-main"), bpTop, el("span", "bp-title", "HAMA NICE TRIP!"), bpRoute, tkPass,
       add(el("span", "tk-cells"), tkCell("DATE", "tripDate"), tkCell("TIME", "tripTime"), tkCell("COUNTRY", null, ready ? "HAMA" : "—"))),
-    add(el("span", "bp-stub"), el("span", "bp-code"), el("span", "bp-seat", gm ? (gSeats.join(" · ") || tripGrp) : picked.length === 2 ? picked[0].seat + " · " + picked[1].seat : "— · —")));
+    add(el("span", "bp-stub"), el("span", "bp-code"), el("span", "bp-seat" + (gm ? " many" : ""), gm ? (gSeats.join(" · ") || tripGrp) : picked.length === 2 ? picked[0].seat + " · " + picked[1].seat : "— · —")));
   if (!ready) goB.title = "좌석 두 개를 고르면 눌러져요";
   var goTo = function(){ if (gm && gm.length) go("p-grp-" + grpCode(tripGrp)); else if (picked.length === 2) go("p-" + picked[0].c.id + "-" + picked[1].c.id); };
   goB.addEventListener("keydown", function(e){ if (ready && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); goTo(); } });
