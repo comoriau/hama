@@ -479,9 +479,9 @@
     return Promise.all([loadCol("stories"), loadCol("pairs"), loadCol("nicks"), loadCol("site")]).then(function(){
       var home = cache["site/home"] || {}, pairNames = (home.trip && home.trip.pairs) || {}, mine = ownerIdSet(), out = [];
       inboxSeen = Number((cache["site/inbox"] || {}).seen) || 0;
-      var push = function(n, where, go){
+      var push = function(n, where, go, jump){
         if (!n || typeof n.text !== "string" || !n.text.trim() || mine[n.by || ""] || !n.by) return;
-        out.push({ at:Number(n.at) || 0, by:n.by, text:n.text, where:where, go:go });
+        out.push({ at:Number(n.at) || 0, by:n.by, text:n.text, where:where, go:go, jump:jump || null });
       };
       Object.keys(cache).forEach(function(p){
         var d = cache[p] || {}, c = parentOf(p), id = idOf(p);
@@ -494,7 +494,7 @@
           var ab = id.split("~"); if (d.lead && ab[1] === d.lead) ab.reverse();
           var pname = pairNames[ab.slice().sort().join("|")] || "페어";
           d.timelines.forEach(function(t){ (t.events || []).forEach(function(e){
-            (e.notes || []).forEach(function(n){ push(n, "페어 · " + pname + (e.title ? " · " + e.title : ""), "p-" + ab[0] + "-" + ab[1]); });
+            (e.notes || []).forEach(function(n){ push(n, "페어 · " + pname + (e.title ? " · " + e.title : ""), "p-" + ab[0] + "-" + ab[1], { tl:t.id, ev:e.id }); });
           }); });
         }
       });
@@ -529,7 +529,12 @@
             add(p, el("span", "gt-where", x.where), el("b", "note-nick", nk), document.createTextNode("\u00a0\u00a0"), el("span", "note-tx", x.text),
               el("small", "", (x.at ? ymd(x.at).replace(/\./g, "-") : "") + (x.at > seenBefore ? "  ·  NEW" : "")));
             row.appendChild(p);
-            row.addEventListener("click", function(){ close(); location.hash = x.go; });
+            row.addEventListener("click", function(){
+              close();
+              if (x.jump) window.__pairJump = { tl:x.jump.tl, ev:x.jump.ev, at:Date.now() };   // index.html opens that timeline + scene
+              if (location.hash.replace(/^#/, "") === x.go){ if (x.jump) window.dispatchEvent(new Event("pairjump")); }
+              else location.hash = x.go;
+            });
             list.appendChild(row);
           });
           var more = el("button", "gt-btn ghost", showAll ? "새 코멘트만 보기" : "지난 코멘트도 보기");

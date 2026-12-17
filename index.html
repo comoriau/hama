@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <script src="lib/supabase.js"></script>
 <script src="config.js?v=202612170119"></script>
-<script src="gate.js?v=202612170119"></script>
+<script src="gate.js?v=202612171631"></script>
 <style>
 /* Layout idea: one quiet screen. Title top-left, framed picture dead centre,
    numbered menu right-centre, quote widget pinned top-right.
@@ -3051,6 +3051,7 @@ function resolvePair(){ // "p-<idA>-<idB>" -> the two characters
   for (var i = 0; i < chars.length && !pairView; i++) for (var j = 0; j < chars.length; j++){
     if (i !== j && chars[i].id + "-" + chars[j].id === pairHash){ pairView = [chars[i].id, chars[j].id]; break; } }
 }
+window.addEventListener("pairjump", function(){ if (view === "pair") renderPair(); });
 function loadPd(){ if (!pairView){ pd = null; return; } var id = pairDocId(pairView[0], pairView[1]); pd = normPair(pairs[id]); pd._id = id; }
 function touchPair(){
   if (!pd) return;
@@ -3721,6 +3722,12 @@ function renderPair(){
   if (pairTab === "story") pairTab = "profile";   // the pair Story tab is gone
   var onlyProfile = !!pd.lead && pd.lead !== cs[0].id && !editing;   // this pair is read one way round: from the other side only the profile shows
   if (onlyProfile) pairTab = "profile";
+  var pj = window.__pairJump;   // from the owner's COMMENTS list: open that timeline and scene, comments shown
+  if (pj && (Date.now() - pj.at > 15000 || onlyProfile)) pj = window.__pairJump = null;
+  if (pj && pd.timelines){ var pjt = pd.timelines.find(function(t){ return t.id === pj.tl; });
+    if (pjt){ window.__pairJump = null; pairTab = "timeline"; tlSet = pjt.id; tlOpen = {}; tlEdit = null;
+      if (pjt.events.some(function(e){ return e.id === pj.ev; })){ tlOpen[pj.ev] = true; tlNoteOpen[pj.ev] = true; tlJust = null;
+        setTimeout(function(){ var r = $("pair").querySelector('[data-ev="' + pj.ev + '"]'); if (r) r.scrollIntoView({ block:"center", inline:"center", behavior:"smooth" }); }, 80); } } }
   var A = cs[0], B = cs[1], nameOf = function(c){ return c.name || "이름 없음"; }, colorOf = function(c){ return c.versions[0].data.color || ""; };
   var nm = state.trip.pairs[pairKey(A.id, B.id)] || "", head = el("div", "pair-head");
   var sbv2 = (state.trip.subs || {})[pairKey(A.id, B.id)] || "";
