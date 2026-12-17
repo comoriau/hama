@@ -2366,6 +2366,11 @@ html:has(body[data-theme="glass"][data-view="pair"]){overflow-x:clip}
 .tls-set:hover{color:var(--tls-ink)}
 .tls-set[aria-current="true"]{color:var(--tls-ink);font-weight:500}
 .tls-set[aria-current="true"] i{background:color-mix(in oklab,var(--tone) 70%,#5a6064)}
+.tls-set.empty{opacity:.5}   /* a timeline with no events yet: hollow dot, faded */
+.tls-set.empty i{background:none;border:1px solid var(--tls-faint);box-sizing:border-box}
+.tls-set.empty[aria-current="true"]{opacity:1}
+.tls-set:disabled{cursor:default}
+.tls-set:disabled:hover{color:var(--tls-soft)}
 .tls-set.add{color:var(--tls-soft);opacity:.75;font-size:calc(12px + var(--k1,1px))}
 .tls-set.add i{background:none;border:1px dashed var(--tls-faint);box-sizing:border-box}
 .tls-sets.sorting .tls-set[data-id]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -3839,7 +3844,8 @@ function renderPair(){
   }
 
   if (pairTab === "timeline"){
-    var set = pd.timelines.find(function(t){ return t.id === tlSet; }) || pd.timelines[0]; tlSet = set.id;
+    var tlFull = function(t){ return !!(t.events && t.events.length); }, tlAny = meOwner || meCanEdit || !window.claude;   // members can open only timelines that have events
+    var set = pd.timelines.find(function(t){ return t.id === tlSet && (tlAny || tlFull(t)); }) || (!tlAny && pd.timelines.find(tlFull)) || pd.timelines[0]; tlSet = set.id;
     var tlChap = function(t){ var c = t.cid && catOf(t.ccat); return c ? c.chapters.find(function(x){ return x.id === t.cid; }) || null : null; };   // a timeline made from an Event chapter
     var tlLabel = function(t){ var c = tlChap(t); return c ? (c.name || "이름 없음") : (t.name || "이름 없음"); };
     var chips = el("div", "chips"); chips.style.marginTop = "28px";
@@ -4062,9 +4068,10 @@ function renderPair(){
       var canSort = editing && pd.timelines.length > 1;
       var sets = el("nav", "tls-sets" + (canSort ? " sorting" : "")); sets.setAttribute("aria-label", "타임라인 목록"); sets.append(el("span", "", "Timeline"));
       pd.timelines.forEach(function(t){
-        var b = el("button", "tls-set"); b.type = "button"; b.setAttribute("aria-current", String(t === set));
+        var b = el("button", "tls-set" + (tlFull(t) ? "" : " empty")); b.type = "button"; b.setAttribute("aria-current", String(t === set));
+        if (!tlFull(t) && !tlAny && t !== set){ b.disabled = true; b.title = "아직 사건이 없어요"; }
         add(b, el("i"), el("span", "", tlLabel(t)));
-        b.addEventListener("click", function(){ if (sortDragged || t === set) return; tlSet = t.id; tlOpen = {}; renderPair(); }); sets.append(b);
+        b.addEventListener("click", function(){ if (sortDragged || t === set || b.disabled) return; tlSet = t.id; tlOpen = {}; renderPair(); }); sets.append(b);
         if (canSort){ b.dataset.id = t.id; b.title = "꾹 누른 채 끌면 순서를 바꿀 수 있어요";
           dragSort(b, sets, ".tls-set[data-id]", function(){ var ids = [].map.call(sets.querySelectorAll(".tls-set[data-id]"), function(n){ return n.dataset.id; }); pd.timelines.sort(function(a, b){ return ids.indexOf(a.id) - ids.indexOf(b.id); }); touchPair(); renderPair(); }); }
       });
