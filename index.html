@@ -500,6 +500,12 @@ button.lg-av:hover{border-color:var(--ink)}
 .who-list{display:grid;gap:8px}
 .who-list button{display:flex;align-items:center;gap:12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;text-align:left;font-size:calc(13px + var(--k1,1px));font-weight:500}
 .who-list button:hover{border-color:var(--ink)}
+.who-col{display:flex;align-items:center;gap:12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:calc(13px + var(--k1,1px));font-weight:500;cursor:pointer}
+.who-col:hover{border-color:var(--ink)}
+.who-col input{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.who-col input::-webkit-color-swatch-wrapper{padding:0}
+.who-col input::-webkit-color-swatch{border:1px solid var(--line);border-radius:50%}
+.who-col input::-moz-color-swatch{border:1px solid var(--line);border-radius:50%}
 
 /* ---------- novel page: the supplied paper image, text placed where the game puts it ---------- */
 .paper{position:relative;container-type:inline-size;width:100%;border-radius:4px;overflow:hidden;color:#151515;
@@ -5127,12 +5133,12 @@ function richBox(b, cls, ph, single, key){
 function normBlocks(a){
   return Array.isArray(a) ? a.slice(0,600).map(function(b){
     b = b || {}; var t = ["say","desc","loc","img","div"].indexOf(b.t) >= 0 ? b.t : "desc";
-    return { id:str(b.id,20) || uid(), t:t, c:str(b.c,60), name:str(b.name,40), runs:normRich(b), oruns:normRich({ runs:Array.isArray(b.oruns) ? b.oruns : [] }), img:(b.img && typeof b.img.id === "string") ? { id:b.img.id } : null };
+    return { id:str(b.id,20) || uid(), t:t, c:str(b.c,60), name:str(b.name,40), runs:normRich(b), oruns:normRich({ runs:Array.isArray(b.oruns) ? b.oruns : [] }), img:(b.img && typeof b.img.id === "string") ? { id:b.img.id } : null, col:gcHex(b.col) };
   }) : [];
 }
 function speakerOf(b){
   var c = b.c && chars.find(function(x){ return x.id === b.c; });
-  return c ? { key:"c:" + c.id, name:c.name || "이름 없음", img:c.image, color:c.versions[0].data.color } : { key:"n:" + (b.name || ""), name:b.name || "", img:b.img || null, color:null };
+  return c ? { key:"c:" + c.id, name:c.name || "이름 없음", img:c.image, color:c.versions[0].data.color } : { key:"n:" + (b.name || ""), name:b.name || "", img:b.img || null, color:gcHex(b.col) || null };
 }
 function avatarEl(sp, tag){
   var a = el(tag || "span", "lg-av");
@@ -5971,7 +5977,7 @@ function storyImages(st){ return (st.blocks || []).map(function(b){ return b.img
 function storyPayload(st){ var d = storyPayload0(st); d.by = st.by || ""; if (st.ord != null) d.ord = st.ord; return d; }   // ord: the place set by hand in a card list   // who made it; empty = the owner (made before authors were kept)
 function storyPayload0(st){
   if (st.type === "log") return { cat:st.cat, type:"log", chapter:st.chapter, episode:st.episode || "", date:st.date || "", chars:st.chars.slice(), main:mainId(st),
-    title:st.title || "", blocks:st.blocks.map(function(b){ var o = { id:b.id, t:b.t }; if (b.t === "say"){ o.c = b.c || ""; o.name = b.name || ""; if (!o.c && b.img) o.img = b.img; } if (b.t === "img") o.img = b.img; else { o.runs = packRuns(b.runs || []); if (b.oruns && b.oruns.length) o.oruns = packRuns(b.oruns); } return o; }), size:st.size || 14, notes:clone(st.notes || []), createdAt:st.createdAt };
+    title:st.title || "", blocks:st.blocks.map(function(b){ var o = { id:b.id, t:b.t }; if (b.t === "say"){ o.c = b.c || ""; o.name = b.name || ""; if (!o.c && b.img) o.img = b.img; if (!o.c && gcHex(b.col)) o.col = gcHex(b.col); } if (b.t === "img") o.img = b.img; else { o.runs = packRuns(b.runs || []); if (b.oruns && b.oruns.length) o.oruns = packRuns(b.oruns); } return o; }), size:st.size || 14, notes:clone(st.notes || []), createdAt:st.createdAt };
   if (st.type === "quote"){
     var q = { cat:st.cat, type:"quote", chapter:st.chapter, episode:st.episode || "", date:st.date || "", chars:st.chars.slice(), main:mainId(st), original:st.original, translation:st.translation, notes:clone(st.notes || []), createdAt:st.createdAt };
     [["trRuns", "translation"], ["orRuns", "original"]].forEach(function(k){ // keep formatting only while it still matches the text
@@ -7206,7 +7212,7 @@ function chooseSpeaker(b){
     draft.chars.forEach(function(id){
       var c = chars.find(function(x){ return x.id === id; }); if (!c) return;
       var sp = speakerOf({ c:id }), btn = add(el("button"), avatarEl(sp), el("span", "", sp.name));
-      btn.addEventListener("click", function(){ b.c = id; b.name = ""; b.img = null; closeModal(); renderBlocks(b.id); }); list.append(btn);
+      btn.addEventListener("click", function(){ b.c = id; b.name = ""; b.img = null; b.col = ""; closeModal(); renderBlocks(b.id); }); list.append(btn);
     });
     var other = add(el("button"), avatarEl({ name:"…" }), el("span", "", "이름 직접 입력 (등록 안 된 인물)"));
     other.addEventListener("click", function(){ b.c = ""; closeModal(); renderBlocks(b.id, true); }); list.append(other);
@@ -7217,6 +7223,13 @@ function chooseSpeaker(b){
         var rm = add(el("button"), avatarEl({ name:b.name || "?" }), el("span", "", "프로필 사진 빼기"));
         rm.addEventListener("click", function(){ setNamedPhoto(b, null); closeModal(); }); list.append(rm);
       }
+      var cb = el("label", "who-col"), ci = el("input"), cs = el("span", "", b.col ? "말풍선 색 바꾸기" : "말풍선 색 정하기 (등록 안 된 인물)");
+      ci.type = "color"; ci.value = gcHex(b.col) || "#8a8f98"; ci.setAttribute("aria-label", "말풍선 색");
+      ci.addEventListener("input", function(){ setNamedCol(b, ci.value); }); add(cb, ci, cs); list.append(cb);
+      if (b.col){
+        var cx = add(el("button"), avatarEl({ name:"×" }), el("span", "", "말풍선 색 빼기 (기본 색으로)"));
+        cx.addEventListener("click", function(){ setNamedCol(b, ""); closeModal(); }); list.append(cx);
+      }
     }
     body.append(list);
   });
@@ -7226,6 +7239,11 @@ function setNamedPhoto(b, id){   // the photo goes to every line of the same unr
   var img = id ? { id:id } : null; b.img = img;
   draft.blocks.forEach(function(x){ if (sameNamed(b, x)) x.img = img; });
   renderBlocks(b.id);
+}
+function setNamedCol(b, c){   // same for the bubble colour
+  c = gcHex(c); b.col = c;
+  draft.blocks.forEach(function(x){ if (sameNamed(b, x)) x.col = c; });
+  renderBlocks();
 }
 function pickLogPhoto(done, btn){
   var fi = el("input"); fi.type = "file"; fi.accept = "image/*";
@@ -7251,9 +7269,10 @@ function renderBlocks(focusId, focusName){
       av.addEventListener("click", function(){ chooseSpeaker(b); });
       var nm = el("span", "lg-name");
       if (b.c && sp.key.indexOf("c:") === 0){ nm.textContent = sp.name; if (sp.color) nm.style.color = sp.color; }
-      else { var ni = el("input"); ni.value = b.name || ""; ni.placeholder = "이름 (예: 어나운스)"; ni.maxLength = 40; ni.setAttribute("aria-label", "말하는 인물 이름");
+      else { var ni = el("input"); ni.value = b.name || ""; if (sp.color) ni.style.color = sp.color; ni.placeholder = "이름 (예: 어나운스)"; ni.maxLength = 40; ni.setAttribute("aria-label", "말하는 인물 이름");
         ni.addEventListener("input", function(){ b.name = ni.value; if (!b.img) av.textContent = (ni.value.trim().slice(0,1) || "?"); });
-        ni.addEventListener("change", function(){ if (b.img) return; var o = draft.blocks.find(function(x){ return sameNamed(b, x) && x.img; }); if (o){ b.img = o.img; renderBlocks(); } });
+        ni.addEventListener("change", function(){ var o = draft.blocks.find(function(x){ return sameNamed(b, x) && (x.img || x.col); }); if (!o) return; var ch = false;
+          if (!b.img && o.img){ b.img = o.img; ch = true; } if (!b.col && o.col){ b.col = o.col; ch = true; } if (ch) renderBlocks(); });
         nm.append(ni); }
       var o1 = richBox(b, "lg-in lg-orig", "원문 · 日本語 (비워도 돼요)", false, "oruns"); o1.lang = "ja";
       main = add(el("div", "lg-say"), av, add(el("div"), nm, richBox(b, "lg-in", "대사 (번역)"), o1));
