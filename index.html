@@ -502,6 +502,16 @@ button.lg-av:hover{border-color:var(--ink)}
 .who-list button:hover{border-color:var(--ink)}
 .who-col{display:flex;align-items:center;gap:12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:calc(13px + var(--k1,1px));font-weight:500;cursor:pointer}
 .who-col:hover{border-color:var(--ink)}
+.gst-line{display:flex;gap:8px}
+.gst-ed{padding:0 14px;border:1px solid var(--line);border-radius:10px;font-size:calc(12px + var(--k1,1px));color:var(--muted)}
+.gst-ed:hover{border-color:var(--ink);color:var(--ink)}
+.gst{display:grid;gap:14px}
+.gst-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.gst-row .lab,.gst-only .lab{min-width:72px;font-size:calc(11px + var(--k1,1px));font-weight:600;color:var(--muted)}
+.gst-row input.ed{flex:1;min-width:160px}
+.gst-row input[type=color]{width:40px;height:32px;padding:0;border:0;background:none}
+.gst-only{display:grid;gap:8px}
+.gst-only .who-list{max-height:260px;overflow:auto}
 .who-col input{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
 .who-col input::-webkit-color-swatch-wrapper{padding:0}
 .who-col input::-webkit-color-swatch{border:1px solid var(--line);border-radius:50%}
@@ -2877,7 +2887,7 @@ var DEFAULT = {   // what shows before (or without) the saved home: the current 
     {id:"xgeplib3",sub:"2026-11-22~",text:"The Oracle",url:"https://x.com/18trip_official/status/2124065285413937320"} ],
   cal:{ bdays:[], evs:[ {id:"xqacnjdd",name:"監獄島(モンキー・ケイジ)の看守共",start:"2026-11-24",end:"2026-12-03"} ] },
   image:{ id:MAIN_IMG },
-  trip:{ seats:{}, pairs:{}, subs:{}, color:null, text:null },
+  trip:{ seats:{}, pairs:{}, subs:{}, color:null, text:null, guests:[] },
   groups:["other"],
   story:{ items:[ {id:"main",name:"Main",kind:"story",bubble:15,chapters:[]},{id:"event",name:"Event",kind:"story",bubble:15,chapters:[]},{id:"novel",name:"Novel",kind:"novel",bubble:15,chapters:[]},{id:"card",name:"Card",kind:"card",bubble:14,chapters:[]},{id:"smwg69k6x",name:"Voice",kind:"voice",bubble:15,chapters:[]} ], v:2 }
 };
@@ -2959,6 +2969,9 @@ function normalize(d){
     var sk = d.trip.seats || {}, pk = d.trip.pairs || {};
     Object.keys(sk).slice(0,200).forEach(function(k){ if (/^\d{1,2}[A-K]$/.test(k) && typeof sk[k] === "string" && sk[k]) s.trip.seats[k] = sk[k].slice(0,60); });
     Object.keys(pk).slice(0,2000).forEach(function(k){ if (k.length <= 130 && typeof pk[k] === "string" && pk[k]) s.trip.pairs[k] = pk[k].slice(0,60); });
+    if (Array.isArray(d.trip.guests)) s.trip.guests = d.trip.guests.slice(0,30).filter(function(g){ return g && typeof g.id === "string" && /^g[a-z0-9]{2,24}$/.test(g.id); }).map(function(g){
+      var im = function(x){ return (x && typeof x.id === "string") ? { id:x.id } : null; };
+      return { id:g.id, name:str(g.name,40), thumb:im(g.thumb), sd:im(g.sd), color:isHex(g.color) ? g.color : null, only:Array.isArray(g.only) ? g.only.filter(function(x){ return typeof x === "string"; }).slice(0,20).map(function(x){ return x.slice(0,60); }) : [] }; });
     var sbk = d.trip.subs || {}; Object.keys(sbk).slice(0,2000).forEach(function(k){ if (k.length <= 130 && typeof sbk[k] === "string" && sbk[k]) s.trip.subs[k] = sbk[k].slice(0,80); });
   }
   if (isHex(d.tone)) s.tone = d.tone;
@@ -3054,8 +3067,9 @@ function normPair(x){
 }
 function resolvePair(){ // "p-<idA>-<idB>" -> the two characters
   pairView = null;
-  for (var i = 0; i < chars.length && !pairView; i++) for (var j = 0; j < chars.length; j++){
-    if (i !== j && chars[i].id + "-" + chars[j].id === pairHash){ pairView = [chars[i].id, chars[j].id]; break; } }
+  var all = tchars();
+  for (var i = 0; i < all.length && !pairView; i++) for (var j = 0; j < all.length; j++){
+    if (i !== j && all[i].id + "-" + all[j].id === pairHash){ pairView = [all[i].id, all[j].id]; break; } }
 }
 window.addEventListener("pairjump", function(){ if (view === "pair") renderPair(); });
 function loadPd(){ if (!pairView){ pd = null; return; } var id = pairDocId(pairView[0], pairView[1]); pd = normPair(pairs[id]); pd._id = id; }
@@ -3722,7 +3736,7 @@ function renderPair(){
   root.classList.toggle("glass", state.theme === "glass");
   root.append(add(el("div", "g-bg gs-bg"))); root.firstChild.setAttribute("aria-hidden", "true");
   root.append(backBtn("TRIP", "trip"));
-  var cs = (pairView || []).map(function(id){ return chars.find(function(c){ return c.id === id; }); }).filter(Boolean);
+  var cs = (pairView || []).map(function(id){ return tchars().find(function(c){ return c.id === id; }); }).filter(Boolean);
   if (cs.length < 2){ root.append(el("p", "d-load", (db && !charsLoaded) ? "불러오는 중…" : "페어를 찾을 수 없어요. Trip에서 좌석 두 개를 다시 골라 주세요.")); return; }
   if (!pd || pd._id !== pairDocId(cs[0].id, cs[1].id)){ loadPd(); pairTab = "profile"; tlSet = null; tlOpen = {}; scDraft = ""; scReply = scEdit = scDel = null; scPage = 0; scQ = ""; scMenu = "all"; scImgs = []; scReplyImgs = []; }
   if (pairTab === "story") pairTab = "profile";   // the pair Story tab is gone
@@ -4408,11 +4422,88 @@ function renderPair(){
 var TRIP_ROWS = 8, TRIP_COLS = [["A","B","C"],["D","E","F","G"],["H","J","K"]], tripSel = [];
 /* characters who may only travel with certain others: character id -> the only partners allowed (키바 -> 니시조노 렌가) */
 var TRIP_ONLY = { "qfmfikc6116ryibqyw0w":["hzjd8jc9ja1k4dfpqyrg"] };
-function tripOk(a, b){ return (!TRIP_ONLY[a] || TRIP_ONLY[a].indexOf(b) >= 0) && (!TRIP_ONLY[b] || TRIP_ONLY[b].indexOf(a) >= 0); }
+function tripOnly(id){   // fixed rules above, or the partners set on a Trip-only person
+  if (TRIP_ONLY[id]) return TRIP_ONLY[id];
+  var g = (state.trip.guests || []).find(function(x){ return x.id === id; });
+  return g && g.only.length ? g.only : null;
+}
+function tripOk(a, b){ var oa = tripOnly(a), ob = tripOnly(b); return (!oa || oa.indexOf(b) >= 0) && (!ob || ob.indexOf(a) >= 0); }
+/* Trip-only people: not in Character, kept in the home's trip settings, shaped like a character for the seat map and the pair page */
+var gcCache = { key:"", list:[] };
+function tripGuestChars(){
+  var gs = state.trip.guests || [], key = JSON.stringify(gs);
+  if (gcCache.key !== key) gcCache = { key:key, list:gs.map(function(g){
+    var c = normalizeChar(g.id, { versions:[{ id:"base", label:"기본", data:{ name:g.name, thumb:g.thumb, image:g.thumb, sd:g.sd, color:g.color } }] }); c.guest = true; return c; }) };
+  return gcCache.list;
+}
+function tchars(){ return chars.concat(tripGuestChars()); }
+function guestPhoto(done){ pickLogPhoto(done); }
+function editGuest(g0, seatId){
+  var isNew = !g0, g = g0 ? clone(g0) : { id:"g" + Math.random().toString(36).slice(2,12), name:"", thumb:null, sd:null, color:null, only:[] };
+  var olds = [];
+  openModal(isNew ? "등록 안 된 인물 추가 (Trip 전용)" : "Trip 전용 인물 수정", function(body){
+    var draw = function(){
+      body.textContent = "";
+      var w = el("div", "gst");
+      var ni = el("input", "ed"); ni.value = g.name; ni.placeholder = "이름 (예: 우나이 하루마)"; ni.maxLength = 40; ni.setAttribute("aria-label", "이름");
+      ni.addEventListener("input", function(){ g.name = ni.value; });
+      w.append(add(el("label", "gst-row"), el("span", "lab", "이름"), ni));
+      [["thumb", "프로필 사진"], ["sd", "SD 그림"]].forEach(function(t){
+        var r = el("div", "gst-row"), pv = avatarEl({ name:t[0] === "sd" ? "SD" : (g.name || "?"), img:g[t[0]] }), b = el("button", "btn", g[t[0]] ? "바꾸기" : "넣기");
+        b.addEventListener("click", function(){ guestPhoto(function(id){ if (g[t[0]]) olds.push(g[t[0]].id); g[t[0]] = { id:id }; draw(); }); });
+        add(r, el("span", "lab", t[1]), pv, b);
+        if (g[t[0]]){ var x = el("button", "btn ghost", "빼기"); x.addEventListener("click", function(){ olds.push(g[t[0]].id); g[t[0]] = null; draw(); }); r.append(x); }
+        w.append(r);
+      });
+      var cr = el("div", "gst-row"), ci = el("input"), cx = el("button", "btn ghost", "색 없음"); ci.type = "color"; ci.value = g.color || "#8a8f98"; ci.setAttribute("aria-label", "좌석 색");
+      ci.addEventListener("input", function(){ g.color = ci.value; }); cx.addEventListener("click", function(){ g.color = null; draw(); });
+      w.append(add(cr, el("span", "lab", "좌석 색"), ci, g.color ? cx : null));
+      var ob = el("div", "gst-only"); ob.append(el("span", "lab", "이 캐릭터하고만 페어 (안 고르면 누구하고나)"));
+      var ol = el("div", "who-list");
+      chars.forEach(function(c){
+        var on = g.only.indexOf(c.id) >= 0, b = add(el("button"), avatarEl({ name:c.name || "?", img:c.image }), el("span", "", (on ? "✓  " : "") + (c.name || "이름 없음")));
+        if (on) b.style.borderColor = "var(--ink)";
+        b.addEventListener("click", function(){ if (on) g.only = g.only.filter(function(x){ return x !== c.id; }); else g.only.push(c.id); draw(); });
+        ol.append(b);
+      });
+      if (!chars.length) ol.append(el("p", "hint", "등록된 캐릭터가 없어요."));
+      w.append(add(ob, ol));
+      var acts = el("div", "row"), ok = el("button", "btn solid", isNew ? (seatId ? "추가하고 " + seatId + "에 앉히기" : "추가") : "저장"), no = el("button", "btn", "취소");
+      ok.addEventListener("click", function(){
+        g.name = g.name.trim(); if (!g.name){ toast("이름을 적어 주세요"); ni.focus(); return; }
+        var gs = state.trip.guests || (state.trip.guests = []), i = gs.findIndex(function(x){ return x.id === g.id; });
+        if (i >= 0) gs[i] = g; else { if (gs.length >= 30){ toast("30명까지 추가할 수 있어요"); return; } gs.push(g); }
+        if (seatId){ Object.keys(state.trip.seats).forEach(function(k){ if (state.trip.seats[k] === g.id) delete state.trip.seats[k]; }); state.trip.seats[seatId] = g.id; }
+        guestDrop(olds); save(); closeModal(); renderTrip();
+      });
+      no.addEventListener("click", closeModal);
+      add(acts, ok, no);
+      if (!isNew){
+        var del = el("button", "btn ghost", "이 인물 삭제");
+        del.addEventListener("click", function(){
+          if (!confirm(g.name + "을(를) Trip에서 지울까요? 앉아 있던 좌석도 비워져요.")) return;
+          state.trip.guests = state.trip.guests.filter(function(x){ return x.id !== g.id; });
+          Object.keys(state.trip.seats).forEach(function(k){ if (state.trip.seats[k] === g.id) delete state.trip.seats[k]; });
+          tripSel = []; guestDrop(olds.concat([g0.thumb && g0.thumb.id, g0.sd && g0.sd.id])); save(); closeModal(); renderTrip();
+        });
+        acts.append(del);
+      }
+      w.append(acts); body.append(w);
+    };
+    draw();
+  });
+}
+function guestDrop(ids){   // photos no Trip-only person uses any more
+  if (!assets) return;
+  ids.filter(Boolean).forEach(function(id){
+    if (/^local/.test(id) || (state.trip.guests || []).some(function(x){ return (x.thumb && x.thumb.id === id) || (x.sd && x.sd.id === id); })) return;
+    assets.delete(id).catch(function(){});
+  });
+}
 var tgEl = null, tgTimer = 0, tgEnd = 0;
 function tripGlitch(x, y){   // only "<name>는" at the start and the first letter of the allowed partner stay readable; the rest keeps corrupting
-  var who = TRIP_ONLY[x.id] && TRIP_ONLY[x.id].indexOf(y.id) < 0 ? x : y;
-  var mate = chars.find(function(k){ return k.id === TRIP_ONLY[who.id][0]; }), mateCh = mate && mate.name ? Array.from(mate.name.split(" ").pop())[0] : "?";
+  var who = tripOnly(x.id) && tripOnly(x.id).indexOf(y.id) < 0 ? x : y;
+  var mate = tchars().find(function(k){ return k.id === tripOnly(who.id)[0]; }), mateCh = mate && mate.name ? Array.from(mate.name.split(" ").pop())[0] : "?";
   var lead = (who.name || "?") + "는";
   if (/리광/.test(((who === x ? y : x).name) || "")) tripBolt();   // 키바 × 루리광 only: lightning on top of the usual warning
   var JUNK = Array.from("@%!#$&*?¿※▒▓░█ㅁㄹㅇㅎㄱㅂㅅㅜㅓ뷁똠꿀햏챍ⓧ¤§¶╳┼▚▞⌂Ø∅☠Жцஇ฿"), MARK = ["̶", "̷", "̸", "̴", "̵", "͙", "͜", "͡", "҉", "̧"];
@@ -4444,12 +4535,12 @@ function tripBolt(){   // a jagged white bolt and a cold flash over the whole sc
   document.body.classList.remove("tg-quake"); void document.body.offsetWidth; document.body.classList.add("tg-quake"); setTimeout(function(){ document.body.classList.remove("tg-quake"); }, 700);
 }
 function tripNo(x, y){
-  var who = TRIP_ONLY[x.id] && TRIP_ONLY[x.id].indexOf(y.id) < 0 ? x : y;
-  var mates = TRIP_ONLY[who.id].map(function(id){ var c = chars.find(function(k){ return k.id === id; }); return c ? (c.name || "이름 없음") : null; }).filter(Boolean);
+  var who = tripOnly(x.id) && tripOnly(x.id).indexOf(y.id) < 0 ? x : y;
+  var mates = tripOnly(who.id).map(function(id){ var c = tchars().find(function(k){ return k.id === id; }); return c ? (c.name || "이름 없음") : null; }).filter(Boolean);
   return (who.name || "이 캐릭터") + "는 " + (mates.join(", ") || "정해진 캐릭터") + "하고만 여행할 수 있어요";
 }
 function tripTyping(){ var a = document.activeElement; return !!(a && a.closest && a.closest("#trip") && a.tagName === "INPUT"); }
-function seatChar(id){ var cid = state.trip.seats[id]; return cid ? (chars.find(function(c){ return c.id === cid; }) || null) : null; }
+function seatChar(id){ var cid = state.trip.seats[id]; return cid ? (tchars().find(function(c){ return c.id === cid; }) || null) : null; }
 function pairKey(a, b){ return [a, b].sort().join("|"); }
 function tripClock(){
   var d = $("tripDate"), t = $("tripTime"); if (!d || !t) return;
@@ -4461,7 +4552,6 @@ setInterval(tripClock, 15000);
 function assignSeat(id){
   openModal("좌석 " + id + " · 누구를 앉힐까요?", function(body){
     var list = el("div", "who-list"), curId2 = state.trip.seats[id];
-    if (!chars.length) body.append(el("p", "hint", "등록된 캐릭터가 없어요. Character 메뉴에서 먼저 추가해 주세요."));
     chars.forEach(function(c){
       var at = Object.keys(state.trip.seats).find(function(k){ return state.trip.seats[k] === c.id; });
       var b = add(el("button"), avatarEl({ name:c.name || "?", img:c.image }), el("span", "", (c.name || "이름 없음") + (at ? "  ·  " + at : "")));
@@ -4472,6 +4562,22 @@ function assignSeat(id){
       });
       list.append(b);
     });
+    var gl = tripGuestChars();
+    if (gl.length) list.append(el("p", "hint", "Trip 전용 인물 (Character에 없음)"));
+    gl.forEach(function(c){
+      var at = Object.keys(state.trip.seats).find(function(k){ return state.trip.seats[k] === c.id; });
+      var b = add(el("button"), avatarEl({ name:c.name || "?", img:c.image }), el("span", "", (c.name || "이름 없음") + (at ? "  ·  " + at : "")));
+      b.style.flex = "1"; if (c.id === curId2) b.style.borderColor = "var(--ink)";
+      b.addEventListener("click", function(){
+        Object.keys(state.trip.seats).forEach(function(k){ if (state.trip.seats[k] === c.id) delete state.trip.seats[k]; });
+        state.trip.seats[id] = c.id; tripSel = tripSel.filter(function(x){ return seatChar(x); }); save(); closeModal(); renderTrip();
+      });
+      var eb = el("button", "gst-ed", "수정"); eb.title = (c.name || "") + " 수정"; eb.setAttribute("aria-label", eb.title);
+      eb.addEventListener("click", function(){ closeModal(); editGuest((state.trip.guests || []).find(function(x){ return x.id === c.id; })); });
+      list.append(add(el("div", "gst-line"), b, eb));
+    });
+    var ng = add(el("button"), avatarEl({ name:"+" }), el("span", "", "등록 안 된 인물 추가 (Trip 전용)"));
+    ng.addEventListener("click", function(){ closeModal(); editGuest(null, id); }); list.append(ng);
     if (curId2){ var clr = el("button"); clr.append(el("span", "", "이 좌석 비우기")); clr.style.justifyContent = "center"; clr.style.color = "var(--muted)";
       clr.addEventListener("click", function(){ delete state.trip.seats[id]; tripSel = tripSel.filter(function(x){ return x !== id; }); save(); closeModal(); renderTrip(); }); list.append(clr); }
     body.append(list);
@@ -6315,7 +6421,7 @@ function gPairs(){ // pairs that were given a name on the Trip page, both charac
   var P = state.trip.pairs || {};
   return Object.keys(P).map(function(k){
     var ids = k.split("|"); if (ids.length !== 2 || !P[k]) return null;
-    var a = chars.find(function(c){ return c.id === ids[0]; }), b = chars.find(function(c){ return c.id === ids[1]; });
+    var all = tchars(), a = all.find(function(c){ return c.id === ids[0]; }), b = all.find(function(c){ return c.id === ids[1]; });
     return a && b ? { key:k, a:a, b:b, name:P[k] } : null;
   }).filter(Boolean);
 }
