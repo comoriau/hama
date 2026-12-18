@@ -3828,7 +3828,8 @@ function renderPair(){
   if (cs.length < (pairGroup ? 1 : 2)){ root.append(el("p", "d-load", (db && !charsLoaded) ? "불러오는 중…" : pairGroup ? "이 그룹에 캐릭터가 없어요." : "페어를 찾을 수 없어요. Trip에서 좌석 두 개를 다시 골라 주세요.")); return; }
   if (!pd || pd._id !== curPairId(cs)){ loadPd(); pairTab = "profile"; tlSet = null; tlOpen = {}; scDraft = ""; scReply = scEdit = scDel = null; scPage = 0; scQ = ""; scMenu = "all"; scImgs = []; scReplyImgs = []; }
   if (pairTab === "story") pairTab = "profile";   // the pair Story tab is gone
-  var onlyProfile = !pairGroup && !!pd.lead && pd.lead !== cs[0].id && !editing;   // this pair is read one way round: from the other side only the profile shows
+  if (!pairGroup && pd.lead && cs[1] && cs[1].id === pd.lead) cs = [cs[1], cs[0]];   // a pair fixed one way round: whichever seat was picked first, the fixed one stays on the left
+  var onlyProfile = false;
   if (onlyProfile) pairTab = "profile";
   var pj = window.__pairJump;   // from the owner's COMMENTS list: open that timeline and scene, comments shown
   if (pj && (Date.now() - pj.at > 15000 || onlyProfile)) pj = window.__pairJump = null;
@@ -3863,11 +3864,11 @@ function renderPair(){
     if (editing){
       var tr0 = el("div", "ep-row"), tl0 = el("label", "", "탭 이름"), ti = edit(pd, "tabName", opt({ ph:"Profile", max:20, on:function(){ var b = root.querySelector('.ptabs button[data-t="profile"]'); if (b) b.textContent = pd.tabName || "Profile"; } }));
       ti.id = "pairTabName"; tl0.htmlFor = "pairTabName"; ti.style.maxWidth = "200px"; root.append(add(tr0, tl0, ti));
-      var tr1 = el("div", "ep-row"), tl1 = el("label", "", "전체 탭 공개"), ls = el("select", "kind-sel");
+      var tr1 = el("div", "ep-row"), tl1 = el("label", "", "좌우 고정"), ls = el("select", "kind-sel");
       ls.id = "pairLead"; tl1.htmlFor = "pairLead"; ls.style.maxWidth = "320px";
-      [["", "좌우 상관없이 전부 보이기"], [A.id, nameOf(A) + " 왼쪽일 때만 전부 (반대는 프로필만)"], [B.id, nameOf(B) + " 왼쪽일 때만 전부 (반대는 프로필만)"]].forEach(function(o){
+      [["", "고정 안 함 (고른 순서대로)"], [A.id, nameOf(A) + " 왼쪽 · " + nameOf(B) + " 오른쪽으로 고정"], [B.id, nameOf(B) + " 왼쪽 · " + nameOf(A) + " 오른쪽으로 고정"]].forEach(function(o){
         var op = el("option", "", o[1]); op.value = o[0]; if ((pd.lead || "") === o[0]) op.selected = true; ls.append(op); });
-      ls.addEventListener("change", function(){ pd.lead = ls.value; touchPair(); toast(ls.value ? "반대쪽에서 들어오면 프로필만 보여요" : "좌우 상관없이 전부 보여요"); });
+      ls.addEventListener("change", function(){ pd.lead = ls.value; touchPair(); toast(ls.value ? "어느 쪽 좌석으로 들어와도 이 순서로 보여요" : "좌석을 고른 순서대로 보여요"); renderPair(); });
       if (!pairGroup) root.append(add(tr1, tl1, ls));
     }
     var side = function(c){
