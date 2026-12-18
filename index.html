@@ -2580,6 +2580,12 @@ html:has(body[data-theme="glass"][data-view="pair"]){overflow-x:clip}
 .tls-notes .notes-lab{display:none}
 .tls-notes .note{border-bottom-color:color-mix(in oklab,var(--tone) 18%,rgba(0,0,0,.12))}
 .tls-notes .note-in{background:rgba(255,255,255,.6)}
+.tls-num{display:none}
+@media (max-width:820px){   /* phone: an open scene takes the whole width; its number moves inside the card */
+  body:not(.editing) .tls-row.on>.tls-rail{display:none}
+  body:not(.editing) .tls-open>.tls-num{display:block;margin:-6px 0 10px;font-size:calc(11px + var(--k1,1px));font-weight:500;font-variant-numeric:tabular-nums;color:var(--tls-soft)}
+  .tls-open{padding:20px 18px 26px}
+}
 .tls-ndot{width:6px;height:6px;border-radius:50%;background:color-mix(in oklab,var(--tone) 70%,#3a3a40)}
 .pair.glass .tls-open .tl-link{background:rgba(255,255,255,.7);border-color:rgba(255,255,255,.95)}
 .pair.glass .tls-open .tl-card{margin:14px 0 0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -4608,7 +4614,7 @@ function renderPair(){
         rail.addEventListener("click", toggle);
         row.append(rail);
         if (on){
-          var card = el("article", "tls-open" + (just && just.id === e.id ? " just" : "")), top = el("div", "tls-top"), pm = el("button", "tls-pm");
+          var card = el("article", "tls-open" + (just && just.id === e.id ? " just" : "")), top = el("div", "tls-top"), pm = el("button", "tls-pm"); card.append(el("span", "tls-num", "/" + pad(i + 1)));
           pm.type = "button"; pm.setAttribute("aria-label", "접기"); pm.innerHTML = svgI("M5 12h14"); pm.addEventListener("click", toggle);
           var icEl = null; if (ic){ icEl = el("span", "tls-ic"); icEl.innerHTML = svgI(ic); }
           if (editing && tlEdit === e.id){
