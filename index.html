@@ -957,14 +957,12 @@ body.tg-quake>section,body.tg-quake>main{animation:tgQuake .5s linear}
 .ly-line{min-height:1em}
 .ly-n{--pc:#d0314a;position:relative;border-radius:2px}
 .ly-n.k-under{text-decoration:underline;text-decoration-color:var(--pc);text-decoration-thickness:1.5px;text-underline-offset:4px}
-.ly-n.k-mark{background:linear-gradient(transparent 45%,color-mix(in srgb,var(--pc) 24%,transparent) 45%,color-mix(in srgb,var(--pc) 24%,transparent) 92%,transparent 92%)}
+.ly-n.k-mark{background:linear-gradient(transparent 40%,var(--hl) 40%,var(--hl) 94%,transparent 94%)}
 .ly-n.k-circle{padding:0 .25em;margin:0 .05em}
 .ly-n.k-circle::before{content:"";position:absolute;inset:-3px -2px;border:1.5px solid var(--pc);border-radius:50%;transform:rotate(-2.5deg);pointer-events:none}
 .ly-memo{color:var(--pc);font-size:calc(11.5px + var(--k1,1px));line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 .ly-txt>.ly-memo{margin:2px 0 8px 14px;padding-left:10px;border-left:1.5px solid var(--pc)}
-.song-ly.has-side{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,38%);column-gap:clamp(26px,4vw,44px)}
-.ly-side{position:relative}
-.ly-side .ly-memo{position:absolute;left:0;right:0}
+.ly-memo.at{position:absolute;z-index:1}
 .ly-memo.ed{cursor:text;border-radius:6px;outline:1px dashed color-mix(in srgb,var(--pc) 45%,transparent);outline-offset:3px;min-height:1.4em}
 .ly-memo.ed:empty::before{content:attr(data-ph);opacity:.45}
 .ly-memo.typing{outline-style:solid;background:rgba(255,255,255,.6)}
@@ -978,7 +976,7 @@ svg.ly-ink path{fill:none;stroke-width:1.3;stroke-linecap:round;opacity:.75}
 .song-pen{right:54px!important}
 .song-pen.on{background:var(--g-ink,#2a2a2e);color:#fff;border-color:transparent}
 .ly-bar{position:fixed;z-index:70;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid rgba(255,255,255,.95);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 14px 30px -16px rgba(30,30,50,.5)}
-.ly-dot{width:20px;height:20px;border-radius:50%;background:var(--pc);box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
+.ly-dot{width:20px;height:20px;border-radius:50%;background:var(--hl);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .ly-dot.on{outline:2px solid var(--pc);outline-offset:2px}
 .ly-sep{width:1px;height:18px;background:rgba(0,0,0,.12);margin:0 2px}
 .ly-k{padding:6px 10px;border-radius:999px;font-size:calc(11px + var(--k1,1px));color:var(--g-ink,#2a2a2e)}
@@ -3209,7 +3207,7 @@ function normPair(x){
     bubFlip:x.bubFlip === true, scName:str(x.scName,30), scPhoto:(x.scPhoto && typeof x.scPhoto.id === "string") ? { id:x.scPhoto.id } : null, secret:normSecret(x.secret), gallery:Array.isArray(x.gallery) ? x.gallery.slice(0,200).filter(function(g){ return g && ((g.kind === "song") || (g.img && typeof g.img.id === "string")); }).map(function(g){
       if (g.kind === "song") return { id:str(g.id,20) || uid(), kind:"song", img:(g.img && typeof g.img.id === "string") ? { id:g.img.id } : null, title:str(g.title,80), artist:str(g.artist,80), lyrics:str(g.lyrics,4000), len:str(g.len,8),
         notes:Array.isArray(g.notes) ? g.notes.slice(0,120).filter(function(n){ return n && typeof n.s === "number" && typeof n.e === "number" && n.e > n.s; }).map(function(n){
-          return { id:str(n.id,20) || uid(), s:Math.max(0, Math.floor(n.s)), e:Math.floor(n.e), q:str(n.q,400), k:["circle", "under", "mark"].indexOf(n.k) >= 0 ? n.k : "under", c:["red", "blue", "main"].indexOf(n.c) >= 0 ? n.c : "red", t:str(n.t,400) }; }) : [] };
+          return { id:str(n.id,20) || uid(), s:Math.max(0, Math.floor(n.s)), e:Math.floor(n.e), q:str(n.q,400), k:["circle", "under", "mark"].indexOf(n.k) >= 0 ? n.k : "under", c:isHex(n.c) ? n.c : ({ red:"#fbdfe6", blue:"#ddebfb", main:"#fdf2b0" })[n.c] || "#fbdfe6", t:str(n.t,400) }; }) : [] };
       var bub = [];
       if (Array.isArray(g.bub)) g.bub.slice(0,40).forEach(function(b){ if (!b || typeof b.c !== "string") return;
         var x = typeof b.x === "number" && isFinite(b.x) ? Math.max(0, Math.min(100, b.x)) : null, y = typeof b.y === "number" && isFinite(b.y) ? Math.max(0, Math.min(100, b.y)) : null;
@@ -3357,7 +3355,7 @@ function songTimes(len){   // "3:42" -> where the bar stands (a little over a th
   return { at:f(at), left:"-" + f(tot - at), pct:38 };
 }
 /* handwritten-style notes on lyrics: a circle / underline / highlight on some words, and a memo in the right margin joined by a pen line */
-var LY_COL = { red:"#d0314a", blue:"#2f5fd0" };
+var lyLast = null;   // the colour picked last time
 function lyFix(gi){   // after the lyrics were edited, find each marked phrase again (nearest to where it was); drop the ones that are gone
   var L = gi.lyrics || "";
   gi.notes = (gi.notes || []).filter(function(n){
@@ -3368,16 +3366,18 @@ function lyFix(gi){   // after the lyrics were edited, find each marked phrase a
     if (best < 0) return false; n.s = best; n.e = best + n.q.length; return true;
   }).sort(function(a, b){ return a.s - b.s; });
 }
-function lyRender(box, gi, o){   // o: { side:true (memos in the margin), below:true (memos under their line), edit:fn(note) }
+function lyInk(c){   // a highlighter colour (pastel) -> the deeper ink used for circles, underlines, pen lines and memo text
+  return (window.CSS && CSS.supports && CSS.supports("color", "oklch(from #fff calc(l - .1) c h)")) ? "oklch(from " + c + " calc(l - .42) calc(c * 5 + .03) h)" : "color-mix(in oklab," + c + " 35%,#2a2a2e)";
+}
+function lyRender(box, gi, o){   // o: { side:true (memos beside their line), below:true (memos under their line), edit:fn(note) }
   box.textContent = ""; lyFix(gi);
-  var L = gi.lyrics || "", txt = el("div", "ly-txt"), side = o.side ? el("div", "ly-side") : null, ns = gi.notes || [], pos = 0, spans = {}, memos = {};
-  var pen = function(n){ return n.c === "main" ? "color-mix(in oklab,var(--sc) 70%,#2a2a2e)" : LY_COL[n.c] || LY_COL.red; };
+  var L = gi.lyrics || "", txt = el("div", "ly-txt"), ns = gi.notes || [], pos = 0, spans = {}, memos = {};
   L.split("\n").forEach(function(line){
     var row = el("div", "ly-line"), a = pos, b = pos + line.length, cur = a; row.dataset.o = a;
     ns.filter(function(n){ return n.s >= a && n.e <= b; }).forEach(function(n){
       if (n.s < cur) return;   // overlapping marks are skipped
       if (n.s > cur) row.append(document.createTextNode(L.slice(cur, n.s)));
-      var sp = el("span", "ly-n k-" + n.k, L.slice(n.s, n.e)); sp.style.setProperty("--pc", pen(n)); sp.dataset.id = n.id; spans[n.id] = sp;
+      var sp = el("span", "ly-n k-" + n.k, L.slice(n.s, n.e)); sp.style.setProperty("--pc", lyInk(n.c)); sp.style.setProperty("--hl", n.c); sp.dataset.id = n.id; spans[n.id] = sp;
       if (o.edit) sp.addEventListener("click", function(){ o.edit(n); });
       row.append(sp); cur = n.e;
     });
@@ -3385,29 +3385,33 @@ function lyRender(box, gi, o){   // o: { side:true (memos in the margin), below:
     if (!line) row.innerHTML = "&nbsp;";
     txt.append(row);
     if (o.side || o.below) ns.filter(function(n){ return n.s >= a && n.e <= b && spans[n.id] && (n.t || o.edit); }).forEach(function(n){
-      var m = el("div", "ly-memo", n.t || ""); m.style.setProperty("--pc", pen(n)); m.dataset.id = n.id; memos[n.id] = m;
+      var m = el("div", "ly-memo" + (o.side ? " at" : ""), n.t || ""); m.style.setProperty("--pc", lyInk(n.c)); m.dataset.id = n.id; memos[n.id] = m;
       if (o.edit){ m.classList.add("ed"); if (!n.t) m.dataset.ph = "메모"; m.addEventListener("click", function(){ o.edit(n); }); }
-      (o.side ? side : txt).append(m);
+      (o.side ? box : txt).append(m);
     });
     pos = b + 1;
   });
-  box.append(txt); if (side) box.append(side);
+  box.prepend(txt);
   if (!o.side) return;
-  box.classList.add("has-side");
-  var place = function(){   // memos sit level with their words, pushed down so they never overlap; a curved pen line joins them
+  var place = function(){   // each memo sits on its own line, a little way after the lyric ends: lyric ―――― memo, the pen line a different length each time
     var old = box.querySelector("svg.ly-ink"); if (old) old.remove();
-    var bb = box.getBoundingClientRect(), y0 = 0, svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "ly-ink"); svg.setAttribute("aria-hidden", "true");
-    var paths = "";
+    var bb = box.getBoundingClientRect(), W = box.clientWidth, st = box.scrollTop, y0 = -1e9, paths = "", bottom = 0;
     ns.forEach(function(n){
       var sp = spans[n.id], m = memos[n.id]; if (!sp || !m) return;
-      var r = sp.getBoundingClientRect(), top = r.top - bb.top + box.scrollTop - 2, y = Math.max(top, y0);
-      m.style.top = y + "px"; y0 = y + m.offsetHeight + 8;
-      var lr = document.createRange(); lr.selectNodeContents(sp.parentElement); var le = lr.getBoundingClientRect();   // start the pen line after the end of that lyric line, so it never runs through words
-      var mr = m.getBoundingClientRect(), x1 = Math.max(r.right, le.right) - bb.left + 8, y1 = r.top - bb.top + box.scrollTop + r.height / 2, x2 = mr.left - bb.left - 4, y2 = y + 9;
-      paths += '<path d="M' + x1.toFixed(1) + " " + y1.toFixed(1) + " C" + ((x1 + x2) / 2).toFixed(1) + " " + y1.toFixed(1) + " " + ((x1 + x2) / 2).toFixed(1) + " " + y2.toFixed(1) + " " + x2.toFixed(1) + " " + y2.toFixed(1) + '" stroke="' + getComputedStyle(sp).getPropertyValue("--pc") + '"/>';
+      var lr = document.createRange(); lr.selectNodeContents(sp.parentElement); var le = lr.getBoundingClientRect(), r = sp.getBoundingClientRect();
+      var end = Math.max(r.right, le.right) - bb.left, mid = r.top - bb.top + st + r.height / 2, top = le.top - bb.top + st;
+      var h = 0; for (var i = 0; i < n.id.length; i++) h = (h * 31 + n.id.charCodeAt(i)) >>> 0;
+      var x = end + 34 + (h % 6) * 18, y = top;
+      if (x > W - 150){ x = Math.max(24, Math.min(end, W - 150)); y = le.bottom - bb.top + st + 2; }   // a long lyric line: the memo drops just under it
+      m.style.left = x + "px"; m.style.maxWidth = Math.max(130, W - x - 4) + "px";
+      if (y < y0) y = y0;
+      m.style.top = y + "px"; y0 = y + m.offsetHeight + 6; bottom = Math.max(bottom, y0);
+      var x1 = end + 6, x2 = x - 6, y2 = y + Math.min(m.offsetHeight, 20) / 2;
+      if (x2 - x1 > 8) paths += '<path d="M' + x1.toFixed(1) + " " + mid.toFixed(1) + " C" + ((x1 + x2) / 2).toFixed(1) + " " + mid.toFixed(1) + " " + ((x1 + x2) / 2).toFixed(1) + " " + y2.toFixed(1) + " " + x2.toFixed(1) + " " + y2.toFixed(1) + '" stroke="' + getComputedStyle(sp).getPropertyValue("--pc") + '"/>';
     });
-    side.style.minHeight = y0 + "px";
-    svg.setAttribute("width", box.scrollWidth); svg.setAttribute("height", Math.max(box.scrollHeight, y0)); svg.innerHTML = paths; box.append(svg);
+    txt.style.minHeight = bottom ? bottom + "px" : "";
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "ly-ink"); svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("width", W); svg.setAttribute("height", Math.max(box.scrollHeight, bottom)); svg.innerHTML = paths; box.append(svg);
   };
   requestAnimationFrame(place); if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ if (box.isConnected) place(); });
 }
@@ -3435,14 +3439,14 @@ function openSong(gi){   // just the card itself over a soft blurred backdrop, n
     card.classList.toggle("noted", wideNow() && (noting || (gi.notes || []).some(function(n){ return n.t; })));
     lyRender(ly, gi, { side:wideNow(), below:!wideNow(), edit:noting ? editNote : null });
   };
-  var save = function(){ if (pd !== mine) return; touchPair(); };
+  var save = function(){ if (!pd) return; var live = (pd.gallery || []).find(function(x){ return x.id === gi.id; }); if (!live) return; if (live !== gi) live.notes = clone(gi.notes); touchPair(); };   // the pair may have been reloaded meanwhile: write into the current copy
   var editNote = function(n){   // type the memo right where it sits
     var m = ly.querySelector('.ly-memo[data-id="' + n.id + '"]'); if (!m) return;
     m.contentEditable = "true"; m.classList.add("typing"); m.focus();
     var r = document.createRange(); r.selectNodeContents(m); r.collapse(false); var sl = getSelection(); sl.removeAllRanges(); sl.addRange(r);
     var del = el("button", "ly-del", "삭제"); del.setAttribute("aria-label", "이 메모와 표시 삭제");
     del.addEventListener("mousedown", function(e){ e.preventDefault(); gi.notes = gi.notes.filter(function(k){ return k.id !== n.id; }); save(); draw(); });
-    m.after(del); del.style.top = (m.offsetTop + m.offsetHeight + 2) + "px";
+    m.after(del); if (m.classList.contains("at")){ del.style.left = m.style.left; del.style.top = (m.offsetTop + m.offsetHeight + 2) + "px"; }
     m.addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); m.blur(); } if (e.key === "Escape"){ e.stopPropagation(); m.blur(); } });
     m.addEventListener("blur", function(){ n.t = (m.textContent || "").trim().slice(0, 400); save(); setTimeout(draw, 0); }, { once:true });
   };
@@ -3462,10 +3466,10 @@ function openSong(gi){   // just the card itself over a soft blurred backdrop, n
     if ((gi.notes || []).some(function(n){ return n.s < e0 && n.e > s0; })){ hideBar(); toast("이미 표시한 글자와 겹쳐요"); return; }
     var box = rg.getBoundingClientRect(); hideBar();
     bar = el("div", "ly-bar"); bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "표시 고르기");
-    var col = "red";
-    [["red", "빨강"], ["blue", "파랑"], ["main", "메인 색"]].forEach(function(c){
-      var d = el("button", "ly-dot" + (c[0] === col ? " on" : "")); d.setAttribute("aria-label", c[1] + " 펜"); d.style.setProperty("--pc", c[0] === "main" ? "color-mix(in oklab,var(--tone,#9a9a9a) 70%,#2a2a2e)" : LY_COL[c[0]]);
-      d.addEventListener("mousedown", function(e){ e.preventDefault(); col = c[0]; [].forEach.call(bar.querySelectorAll(".ly-dot"), function(k){ k.classList.toggle("on", k === d); }); });
+    var cols = HL_BASE.concat(state.hlColors || []), col = cols.indexOf(lyLast) >= 0 ? lyLast : cols[1] || cols[0];
+    cols.map(function(c){ return [c, c]; }).forEach(function(c){
+      var d = el("button", "ly-dot" + (c[0] === col ? " on" : "")); d.setAttribute("aria-label", "형광펜 색 " + c[0]); d.style.setProperty("--hl", c[0]); d.style.setProperty("--pc", lyInk(c[0]));
+      d.addEventListener("mousedown", function(e){ e.preventDefault(); col = c[0]; lyLast = col; [].forEach.call(bar.querySelectorAll(".ly-dot"), function(k){ k.classList.toggle("on", k === d); }); });
       bar.append(d);
     });
     bar.append(el("i", "ly-sep"));
@@ -3492,7 +3496,7 @@ function openSong(gi){   // just the card itself over a soft blurred backdrop, n
   var onRs = function(){ draw(); }; window.addEventListener("resize", onRs);
   draw();
   x.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-  var esc = function(e){ if (e.key === "Escape" && !(document.activeElement && document.activeElement.isContentEditable)) shut(); }, shut = function(){ document.removeEventListener("keydown", esc); document.removeEventListener("selectionchange", onSelCh); window.removeEventListener("resize", onRs); hideBar(); bg.remove(); if (pairTab === "gallery" && $("pair") && $("pair").offsetParent) renderPair(); };
+  var esc = function(e){ if (e.key === "Escape" && !(document.activeElement && document.activeElement.isContentEditable)) shut(); }, shut = function(){ var ae = document.activeElement; if (ae && ae.isContentEditable && card.contains(ae)) ae.blur(); document.removeEventListener("keydown", esc); document.removeEventListener("selectionchange", onSelCh); window.removeEventListener("resize", onRs); hideBar(); bg.remove(); if (pairTab === "gallery" && $("pair") && $("pair").offsetParent) renderPair(); };
   x.addEventListener("click", shut); bg.addEventListener("click", function(e){ if (e.target === bg) shut(); }); document.addEventListener("keydown", esc);
   card.append(x); bg.append(card); document.body.append(bg); x.focus();
 }
