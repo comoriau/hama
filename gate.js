@@ -266,7 +266,7 @@
     "#gtBar button{background:none;border:0;padding:4px 0;font:inherit;font-size:10px;font-weight:500;letter-spacing:.04em;color:var(--muted,#888);opacity:.75;cursor:pointer;text-transform:uppercase}",
     "#gtBar button:hover{opacity:1;color:var(--ink,#222)}",
     "#gtBar .dot{display:inline-block;min-width:15px;height:15px;margin-left:5px;padding:0 4px;border-radius:999px;background:var(--ink,#222);color:var(--panel,#fff);font-size:9px;line-height:15px;text-align:center;vertical-align:1px}",
-    "body[data-view=write] #gtBar{display:none}",
+    "body:not([data-view=home]) #gtBar{display:none}",   /* logout, members and comments show only on the main page */
     /* phones: the members menu sits at the very bottom of the page instead of following the screen */
     "@media (max-width:820px){#gtBar{position:static;justify-content:center;gap:22px;padding:30px 16px calc(96px + env(safe-area-inset-bottom,0px))}}",
     /* modal content */
