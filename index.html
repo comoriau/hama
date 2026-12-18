@@ -947,6 +947,12 @@ body.tg-quake>section,body.tg-quake>main{animation:tgQuake .5s linear}
 .song-ctl svg{width:clamp(22px,3vw,30px);height:clamp(22px,3vw,30px)}
 .song-ctl .prev{opacity:.55}
 .song.full{position:relative;width:min(440px,calc(100vw - 32px));height:auto;max-height:calc(100vh - 40px);border-radius:28px;box-shadow:0 40px 80px -40px rgba(30,30,50,.55),inset 0 1px 0 #fff}
+.song-ly{scrollbar-width:thin;scrollbar-color:color-mix(in oklab,var(--sc) 45%,rgba(255,255,255,.4)) transparent}   /* a thin scroll thumb in the main colour, no white track */
+.song-ly::-webkit-scrollbar{width:5px}
+.song-ly::-webkit-scrollbar-track{background:transparent}
+.song-ly::-webkit-scrollbar-thumb{background:color-mix(in oklab,var(--sc) 45%,rgba(255,255,255,.4));border-radius:3px}
+.song-ly::-webkit-scrollbar-thumb:hover{background:color-mix(in oklab,var(--sc) 65%,rgba(255,255,255,.3))}
+.song.full .song-ly{padding-right:6px}
 .song.half{gap:12px;padding:clamp(16px,2vw,22px)}
 .song.half .song-art{width:clamp(60px,7vw,84px)}
 .song.half .song-ctl{gap:24px}.song.half .song-ctl svg{width:22px;height:22px}
