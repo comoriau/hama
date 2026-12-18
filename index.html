@@ -989,7 +989,7 @@ svg.ly-ink path{fill:none;stroke-width:1.2;stroke-linecap:round;opacity:.35}
 .song-x{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--g-ink,var(--ink));background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.9)}
 .song-x:hover{background:#fff}
 .song.full .song-meta{padding-right:76px}
-.gcf .gcf-card.is-port .song-row>.ph{flex:0 0 calc((100% - clamp(12px,1.6vw,20px)) / 2);aspect-ratio:3/4}
+.gcf .gcf-card.is-port .song-row>.ph{flex:0 0 calc((100% - clamp(12px,1.6vw,20px)) / 2);aspect-ratio:4/5}
 .gcf .gcf-card .song-row{display:flex;gap:clamp(12px,1.6vw,20px);justify-content:center}
 .gcf .gcf-card.is-song .song-row>.ph{flex:0 0 calc((100% - clamp(12px,1.6vw,20px)) / 2);aspect-ratio:4/5}
 .g-card.is-song .ph{aspect-ratio:4/5;cursor:pointer;background:transparent}
@@ -5851,7 +5851,7 @@ function gbDrag(d, b, layer, o){
 }
 function gbCover(lay, im, box){ // the bubble layer follows the picture as it is cropped to fill the list frame
   var iw = im.naturalWidth, ih = im.naturalHeight; if (!iw || !ih) return;
-  var R = 9 / 16, fit = ih / iw > .9;   // tall photos are shown whole, with a blurred copy of themselves filling the sides
+  var R = (box.clientWidth && box.clientHeight) ? box.clientHeight / box.clientWidth : 9 / 16, fit = ih / iw > R * 1.6;   // the frame may be wide (16:9) or tall (3:4); only photos much taller than it are shown whole, with a blurred copy filling the sides
   box.classList.toggle("fit", fit);
   var oldBg = box.querySelector(".ph-bg"); if (oldBg) oldBg.remove();
   if (fit){ var bg = el("img", "ph-bg"); bg.alt = ""; bg.setAttribute("aria-hidden", "true"); bg.draggable = false; bg.src = im.src; box.insertBefore(bg, box.firstChild); }
