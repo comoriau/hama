@@ -813,6 +813,8 @@ body.tg-quake>section,body.tg-quake>main{animation:tgQuake .5s linear}
 .tk.empty span,.tk.empty strong,.trip-cast small{color:var(--muted)}
 .pair{display:none;max-width:1100px;margin:0 auto;padding:72px clamp(20px,5vw,72px) 150px}
 .pair-head{margin-top:26px}
+.pair.pp-fit{padding-bottom:0}
+.pair.pp-fit .pp{align-content:center;margin-top:0;padding:12px 0}
 .pair-head h1{margin:0;font-size:calc(clamp(24px,3vw,34px) + var(--k1,1px));font-weight:500;letter-spacing:normal;line-height:normal;overflow-wrap:anywhere;color:var(--trip-text,var(--ink))}
 .pair-head p{margin:6px 0 0;font-size:calc(11.5px + var(--k1,1px));color:var(--muted)}
 .pair-head p.pair-tr{font-weight:500;color:var(--trip-text,var(--ink))}
@@ -4143,8 +4145,21 @@ function secretViewOld(root, A, B, nm, nameOf){   // replaced by secretView abov
     wrap.append(fab); }
   root.append(wrap);
 }
+function ppFit(root){   // the profile page fits one screen: photos and lines centred between the title and the tab bar, shrunk if they would not fit
+  var pp = root.querySelector(".pp"); if (!pp) return;
+  root.classList.add("pp-fit");
+  var go = function(){
+    if (!pp.isConnected) { window.removeEventListener("resize", go); return; }
+    pp.style.zoom = ""; pp.style.minHeight = "";
+    var top = pp.getBoundingClientRect().top + window.scrollY, bot = window.innerWidth <= 820 ? 104 : 120, avail = window.innerHeight - top - bot, h = pp.offsetHeight;
+    var k = h > avail ? Math.max(.55, avail / h) : 1; if (k < 1) pp.style.zoom = k.toFixed(3);
+    pp.style.minHeight = Math.max(0, avail / k) + "px";
+  };
+  requestAnimationFrame(go); pp.querySelectorAll("img").forEach(function(im){ if (!im.complete) im.addEventListener("load", go, { once:true }); });
+  window.addEventListener("resize", go);
+}
 function renderPair(){
-  var root = $("pair"); root.textContent = ""; tripPaint(root);
+  var root = $("pair"); root.textContent = ""; root.classList.remove("pp-fit"); tripPaint(root);
   root.classList.toggle("glass", state.theme === "glass");
   root.append(add(el("div", "g-bg gs-bg"))); root.firstChild.setAttribute("aria-hidden", "true");
   root.append(backBtn("TRIP", "trip"));
@@ -4248,7 +4263,7 @@ function renderPair(){
       }
       list.append(li);
     });
-    if (editing || pd.info.some(function(row){ return (row.label || "").trim() || (row.value || "").trim(); })){
+    if (editing){   // the checklist and the note are kept, but only shown while editing: the profile page is just the photos and their lines
       if (editing){
         var ir0 = el("div", "ep-row"), il0 = el("label", "", "Relationship 이름"), ii0 = edit(pd, "infoName", opt({ ph:"キーストーリー", max:30 }));
         ii0.id = "pairInfoName"; il0.htmlFor = "pairInfoName"; ii0.style.maxWidth = "200px"; ir0.style.marginTop = "34px"; root.append(add(ir0, il0, ii0));
@@ -4264,7 +4279,7 @@ function renderPair(){
       ni0.id = "pairNoteName"; nl0.htmlFor = "pairNoteName"; ni0.style.maxWidth = "200px"; nr0.style.marginTop = "34px"; root.append(add(nr0, nl0, ni0));
     }
     var hasNote = pd.noteRuns.some(function(r){ return (r.t || "").trim(); });
-    if (editing || hasNote) root.append(el("h2", "f-label", pd.noteName || "Note"));
+    if (editing) root.append(el("h2", "f-label", pd.noteName || "Note"));
     if (editing){
       var nrich = el("div", "rich"); nrich.contentEditable = "true"; nrich.setAttribute("role", "textbox");
       nrich.setAttribute("aria-multiline", "true"); nrich.setAttribute("aria-label", "Note 내용");
@@ -4286,7 +4301,8 @@ function renderPair(){
       var nbb = el("button", "icon-btn fmt", "B"); nbb.title = "선택한 글자 굵게"; nbb.setAttribute("aria-label", "선택한 글자 굵게");
       nbb.addEventListener("mousedown", function(e){ e.preventDefault(); }); nbb.addEventListener("click", nbold);
       add(root, add(el("div", "note-tool"), nbb, el("span", "hint", "굵게 할 글자를 드래그한 뒤 B를 눌러 주세요. Ctrl+B도 돼요.")), add(el("div", "sec-text"), nrich));
-    } else if (pd.noteRuns.length){ var nbody = el("p", "sec-text"); fillRuns(nbody, pd.noteRuns); if (hasNote) root.append(nbody); }
+    }
+    if (!editing) ppFit(root);
   }
 
   if (pairTab === "timeline"){
