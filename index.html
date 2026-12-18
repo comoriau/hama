@@ -991,13 +991,14 @@ svg.ly-ink path{fill:none;stroke-width:1.2;stroke-linecap:round;opacity:.35}
 .song-x{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--g-ink,var(--ink));background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.9)}
 .song-x:hover{background:#fff}
 .song.full .song-meta{padding-right:76px}
+.gcf .gcf-card.is-sq .song-row>.ph{flex:0 0 calc((100% - clamp(12px,1.6vw,20px)) / 2);aspect-ratio:1/1}
 .gcf .gcf-card.is-port .song-row>.ph{flex:0 0 calc((100% - clamp(12px,1.6vw,20px)) / 2);aspect-ratio:4/5}
 .gcf .gcf-card .song-row{display:flex;gap:clamp(12px,1.6vw,20px);justify-content:center}
 .gcf .gcf-card.is-song .song-row>.ph{flex:0 0 calc((100% - clamp(12px,1.6vw,20px)) / 2);aspect-ratio:4/5}
 .g-card.is-song .ph{aspect-ratio:4/5;cursor:pointer;background:transparent}
 .gcf .g-card.is-song .ph{background:transparent}
 @media (max-width:820px){.g-card.is-song .ph{aspect-ratio:3/4}.song-ctl svg{width:22px;height:22px}}
-@media (max-width:820px){.g-card.is-song .ph,.gcf .gcf-card.is-song .song-row>.ph,.gcf .gcf-card.is-port .song-row>.ph{flex-basis:100%;aspect-ratio:3/4}}
+@media (max-width:820px){.g-card.is-song .ph,.gcf .gcf-card.is-song .song-row>.ph,.gcf .gcf-card.is-port .song-row>.ph{flex-basis:100%;aspect-ratio:3/4}.gcf .gcf-card.is-sq .song-row>.ph{flex-basis:100%;aspect-ratio:1/1}}
 .song-ta{width:100%;box-sizing:border-box;resize:vertical;min-height:140px;line-height:1.7}
 .g-card .icon-btn.del{position:absolute;top:10px;right:10px;z-index:2;background:var(--panel);border:1px solid var(--line)}
 .g-talk{display:flex;flex-direction:column;gap:6px;padding:0 2px 2px}
@@ -3249,7 +3250,7 @@ function normPair(x){
         var x = typeof b.x === "number" && isFinite(b.x) ? Math.max(0, Math.min(100, b.x)) : null, y = typeof b.y === "number" && isFinite(b.y) ? Math.max(0, Math.min(100, b.y)) : null;
         bub.push({ id:str(b.id,20) || uid(), c:b.c.slice(0,60), t:str(b.t,300), col:isHex(b.col) ? b.col : "", x:x === null || y === null ? null : x, y:x === null || y === null ? null : y }); });
       else if (g.say && typeof g.say === "object") Object.keys(g.say).slice(0,2).forEach(function(k){ if (typeof g.say[k] === "string" && g.say[k]) bub.push({ id:uid(), c:k.slice(0,60), t:g.say[k].slice(0,300), x:null, y:null }); });   // older one-line-per-character comments become bubbles
-      return { id:str(g.id,20) || uid(), img:{ id:g.img.id }, thumb:(g.thumb && typeof g.thumb.id === "string") ? { id:g.thumb.id } : null, tf:g.tf === true, pt:g.pt === true ? true : g.pt === false ? false : undefined, title:str(g.title,60), desc:str(g.desc,600), bub:bub }; }) : [] };
+      return { id:str(g.id,20) || uid(), img:{ id:g.img.id }, thumb:(g.thumb && typeof g.thumb.id === "string") ? { id:g.thumb.id } : null, tf:g.tf === true, pt:g.pt === true ? true : g.pt === false ? false : undefined, sh:["p", "s", "l"].indexOf(g.sh) >= 0 ? g.sh : undefined, title:str(g.title,60), desc:str(g.desc,600), bub:bub }; }) : [] };
 }
 /* groups (the 그룹 set on characters) travel as one: the row numbers 1-4 on the Trip cabin pick them, and they get a page like a pair */
 var pairGroup = null, pairMem = [], tripGrp = null;
@@ -3572,20 +3573,21 @@ function editSong(gi0){
   });
 }
 var galPos = {};   // which photo the theme-2 carousel was showing, per pair
-var galOri = {}, galAsked = {};   // photo id -> taller than wide?
+var galOri = {}, galAsked = {};   // photo id -> "p" tall, "s" square, "l" wide
+function galShape(w, h){ var r = h / w; return r > 1.05 ? "p" : r >= .95 ? "s" : "l"; }
 function galLearn(pid){
-  var todo = pd.gallery.filter(function(gi){ return gi.kind !== "song" && gi.pt === undefined && galOri[gi.img.id] === undefined && !galAsked[gi.img.id]; });
+  var todo = pd.gallery.filter(function(gi){ return gi.kind !== "song" && !gi.sh && galOri[gi.img.id] === undefined && !galAsked[gi.img.id]; });
   if (!todo.length) return;
   var left = todo.length, changed = false, mine = pd;
   todo.forEach(function(gi){
     galAsked[gi.img.id] = true;
     var im = new Image(), done = function(){ if (--left > 0) return;
       if (pd !== mine || !changed) return;
-      if (meOwner && pairsRef){ pd.gallery.forEach(function(x){ if (x.kind !== "song" && x.pt === undefined && galOri[x.img.id] !== undefined) x.pt = galOri[x.img.id]; }); touchPair(); }   // saved once, so it is known next time
+      if (meOwner && pairsRef){ pd.gallery.forEach(function(x){ if (x.kind !== "song" && !x.sh && galOri[x.img.id]) x.sh = galOri[x.img.id]; }); touchPair(); }   // saved once, so it is known next time
       if (pairTab === "gallery" && !editing && $("pair") && $("pair").offsetParent) renderPair();
     };
-    im.onload = function(){ var t = im.naturalHeight > im.naturalWidth * 1.05; galOri[gi.img.id] = t; if (t) changed = true; else if (meOwner) changed = changed || false; done(); };
-    im.onerror = function(){ galOri[gi.img.id] = false; done(); };
+    im.onload = function(){ var v = galShape(im.naturalWidth, im.naturalHeight); galOri[gi.img.id] = v; if (v !== "l") changed = true; done(); };
+    im.onerror = function(){ galOri[gi.img.id] = "l"; done(); };
     im.src = imgSrc(gi.tf && gi.thumb ? gi.thumb.id : gi.img.id);
   });
 }
@@ -3594,8 +3596,8 @@ if (window.matchMedia) (function(){ var mq = matchMedia("(max-width:820px)"), re
 function galFlow(A, B, nameOf){ // theme 2: a centred carousel - the current photo large, its neighbours peeking smaller at the sides
   var wrap = el("div", "gcf"), track = el("div", "gcf-track"), cards = [], cur = -1, pid = pd._id;
   var wide = !(window.matchMedia && matchMedia("(max-width:820px)").matches), slots = [];
-  var isPort = function(gi){ return gi.kind !== "song" && (gi.pt === true || galOri[gi.img.id] === true); };
-  pd.gallery.forEach(function(gi){ var last = slots[slots.length - 1], k = gi.kind === "song" ? "song" : isPort(gi) ? "port" : "land";
+  var shapeOf = function(gi){ var v = gi.sh || galOri[gi.img.id]; if (!v && gi.pt === true) v = "p"; return v === "p" ? "port" : v === "s" ? "sq" : "land"; };   // tall and square photos pair up; wide ones stand alone
+  pd.gallery.forEach(function(gi){ var last = slots[slots.length - 1], k = gi.kind === "song" ? "song" : shapeOf(gi);
     if (k !== "land" && wide && last && last.k === k && last.items.length < 2) last.items.push(gi); else slots.push({ k:k, song:k === "song", items:[gi] }); });
   var n = slots.length;
   galLearn(pid);
@@ -3627,8 +3629,8 @@ function galFlow(A, B, nameOf){ // theme 2: a centred carousel - the current pho
       ph.addEventListener("click", function(){ if (i !== cur){ goTo(i, true); return; } openGal(gi, A, B, nameOf, im.src); });
       return ph;
     };
-    var fg = el("figure", "g-card gcf-card" + (sl.k === "port" ? " is-port" : "")); fg.dataset.id = gi.id;
-    if (sl.k === "port"){ var prow = el("div", "song-row"); sl.items.forEach(function(x){ prow.append(mkPh(x)); }); fg.append(prow); }   // tall photos: two side by side, like the lyric cards
+    var fg = el("figure", "g-card gcf-card" + (sl.k === "port" ? " is-port" : sl.k === "sq" ? " is-sq" : "")); fg.dataset.id = gi.id;
+    if (sl.k === "port" || sl.k === "sq"){ var prow = el("div", "song-row"); sl.items.forEach(function(x){ prow.append(mkPh(x)); }); fg.append(prow); }   // tall photos: two side by side, like the lyric cards
     else fg.append(mkPh(gi));
     track.append(fg); cards.push(fg);
   });
@@ -4818,8 +4820,8 @@ function renderPair(){
         if (!/^image\//.test(file.type)){ toast("이미지 파일만 넣을 수 있어요"); return; }
         if (file.size > 20*1024*1024){ toast("20MB보다 작은 사진을 골라 주세요"); return; }
         if (pd.gallery.length >= 200){ toast("사진은 200장까지 넣을 수 있어요"); return; }
-        var mine = pd, pt0, put = function(full, th){ if (pd !== mine) return; pd.gallery.unshift({ id:uid(), img:{ id:full }, thumb:{ id:th }, tf:true, pt:pt0, title:"", desc:"", bub:[] }); touchPair(); renderPair(); };
-        (function(){ var u = URL.createObjectURL(file), p0 = new Image(); p0.onload = function(){ pt0 = p0.naturalHeight > p0.naturalWidth * 1.05; URL.revokeObjectURL(u); }; p0.src = u; })();
+        var mine = pd, sh0, put = function(full, th){ if (pd !== mine) return; pd.gallery.unshift({ id:uid(), img:{ id:full }, thumb:{ id:th }, tf:true, sh:sh0, title:"", desc:"", bub:[] }); touchPair(); renderPair(); };
+        (function(){ var u = URL.createObjectURL(file), p0 = new Image(); p0.onload = function(){ sh0 = galShape(p0.naturalWidth, p0.naturalHeight); URL.revokeObjectURL(u); }; p0.src = u; })();
         shrinkImage(file, 2200, function(full){ shrinkImage(file, 1100, function(blob){   // the list shows a smaller copy of the whole picture
           if (!assets){
             if (db){ toast("사진을 올릴 권한이 없어요"); return; }
