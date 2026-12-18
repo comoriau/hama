@@ -3384,8 +3384,12 @@ var TL_ICONS = {   // scene icons for the theme 2 timeline (24px stroke paths; a
 };
 var TL_ICON_NAMES = { heart:"하트", star:"별", sparkle:"반짝", chat:"대화", mail:"편지", phone:"휴대폰", book:"책", school:"학교", home:"집", pin:"장소", plane:"여행", coffee:"커피", gift:"선물", camera:"사진", music:"음악", umbrella:"우산", sun:"해", moon:"달", cloud:"구름", sprout:"새싹", key:"열쇠", split:"엇갈림", broken:"이별", flag:"시작", lock:"자물쇠", fork:"갈림길", users:"우리", clock:"시간", palette:"팔레트", twinkle:"반짝반짝", shooting:"별똥별", planet:"행성", sleep:"잠", luggage:"캐리어", potion:"시험관", snow:"눈송이", rain:"비구름", car:"자동차", card:"카드", trophy:"트로피", mountain:"산", paw:"발바닥", flower:"꽃" };
 function gSharp(im, box, fullId){   // a list thumbnail smaller than the frame it fills (on this screen) is swapped for the original, so it never looks soft
-  var go = function(){
-    if (im.dataset.up) return; var need = (box.clientWidth || 0) * (window.devicePixelRatio || 1) * .9;
+  var tries = 0, go = function(){
+    if (im.dataset.up) return;
+    var bw = box.clientWidth || 0, bh = box.clientHeight || 0;
+    if ((!bw || !im.naturalWidth) && tries++ < 40){ requestAnimationFrame(go); return; }   // not on screen yet (a picture already in the cache loads before its card is placed): look again in a moment
+    var shown = Math.max(bw, im.offsetWidth || 0, im.naturalHeight ? bh * im.naturalWidth / im.naturalHeight : 0);   // a photo filling the frame can be wider than the frame
+    var need = shown * Math.max(window.devicePixelRatio || 1, 1.5) * .9;
     if (!im.naturalWidth || !need || im.naturalWidth >= need) return;
     im.dataset.up = "1"; var f = new Image(); f.onload = function(){ if (im.isConnected) im.src = f.src; }; f.src = imgSrc(fullId);
   };
