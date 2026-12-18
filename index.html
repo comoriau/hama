@@ -3622,9 +3622,9 @@ function galFlow(A, B, nameOf){ // theme 2: a centred carousel - the current pho
       var lay = gbLayer(gi, A, B, {}); ph.append(lay);
       var fit = function(){ gbCover(lay, im, ph); }; im.addEventListener("load", fit); if (im.complete) fit();
       if (listSrc !== gi.img.id) gSharp(im, ph, gi.img.id);
-      var go = el("span", "gcf-go"), ttl = (gi.title || "").trim(), line = (gi.desc || "").trim().split("\n")[0];
+      var ttl = (gi.title || "").trim(), line = (gi.desc || "").trim().split("\n")[0];
       if (ttl || line){ var cap = el("div", "gcf-cap"); add(cap, ttl ? el("strong", "", ttl) : null, line ? el("span", "", line) : null); ph.append(cap); }   // no title, no number
-      go.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>'; ph.append(go);
+
       ph.addEventListener("pointerenter", function(){ preloadImg(gi.img.id); });
       ph.addEventListener("click", function(){ if (i !== cur){ goTo(i, true); return; } openGal(gi, A, B, nameOf, im.src); });
       return ph;
