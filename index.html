@@ -953,6 +953,36 @@ body.tg-quake>section,body.tg-quake>main{animation:tgQuake .5s linear}
 .song-ly::-webkit-scrollbar-thumb{background:color-mix(in oklab,var(--sc) 45%,rgba(255,255,255,.4));border-radius:3px}
 .song-ly::-webkit-scrollbar-thumb:hover{background:color-mix(in oklab,var(--sc) 65%,rgba(255,255,255,.3))}
 .song.full .song-ly{padding-right:6px}
+.song-ly{position:relative}
+.ly-line{min-height:1em}
+.ly-n{--pc:#d0314a;position:relative;border-radius:2px}
+.ly-n.k-under{text-decoration:underline;text-decoration-color:var(--pc);text-decoration-thickness:1.5px;text-underline-offset:4px}
+.ly-n.k-mark{background:linear-gradient(transparent 45%,color-mix(in srgb,var(--pc) 24%,transparent) 45%,color-mix(in srgb,var(--pc) 24%,transparent) 92%,transparent 92%)}
+.ly-n.k-circle{padding:0 .25em;margin:0 .05em}
+.ly-n.k-circle::before{content:"";position:absolute;inset:-3px -2px;border:1.5px solid var(--pc);border-radius:50%;transform:rotate(-2.5deg);pointer-events:none}
+.ly-memo{color:var(--pc);font-size:calc(11.5px + var(--k1,1px));line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.ly-txt>.ly-memo{margin:2px 0 8px 14px;padding-left:10px;border-left:1.5px solid var(--pc)}
+.song-ly.has-side{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,38%);column-gap:clamp(26px,4vw,44px)}
+.ly-side{position:relative}
+.ly-side .ly-memo{position:absolute;left:0;right:0}
+.ly-memo.ed{cursor:text;border-radius:6px;outline:1px dashed color-mix(in srgb,var(--pc) 45%,transparent);outline-offset:3px;min-height:1.4em}
+.ly-memo.ed:empty::before{content:attr(data-ph);opacity:.45}
+.ly-memo.typing{outline-style:solid;background:rgba(255,255,255,.6)}
+.ly-del{position:absolute;right:0;z-index:2;font-size:calc(10px + var(--k1,1px));color:#d0314a;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.85)}
+.ly-txt .ly-del{position:static;margin:0 0 6px 24px}
+svg.ly-ink{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+svg.ly-ink path{fill:none;stroke-width:1.3;stroke-linecap:round;opacity:.75}
+.song.noted.full,.song.noting.full{width:min(780px,calc(100vw - 32px))}
+.song.noting .ly-n{cursor:pointer}
+.song.noting .song-ly{-webkit-user-select:text;user-select:text}
+.song-pen{right:54px!important}
+.song-pen.on{background:var(--g-ink,#2a2a2e);color:#fff;border-color:transparent}
+.ly-bar{position:fixed;z-index:70;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid rgba(255,255,255,.95);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 14px 30px -16px rgba(30,30,50,.5)}
+.ly-dot{width:20px;height:20px;border-radius:50%;background:var(--pc);box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
+.ly-dot.on{outline:2px solid var(--pc);outline-offset:2px}
+.ly-sep{width:1px;height:18px;background:rgba(0,0,0,.12);margin:0 2px}
+.ly-k{padding:6px 10px;border-radius:999px;font-size:calc(11px + var(--k1,1px));color:var(--g-ink,#2a2a2e)}
+.ly-k:hover{background:rgba(0,0,0,.06)}
 .song.half{gap:12px;padding:clamp(16px,2vw,22px)}
 .song.half .song-art{width:clamp(60px,7vw,84px)}
 .song.half .song-ctl{gap:24px}.song.half .song-ctl svg{width:22px;height:22px}
@@ -960,7 +990,7 @@ body.tg-quake>section,body.tg-quake>main{animation:tgQuake .5s linear}
 @keyframes songIn{from{opacity:0}to{opacity:1}}
 .song-x{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--g-ink,var(--ink));background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.9)}
 .song-x:hover{background:#fff}
-.song.full .song-meta{padding-right:28px}
+.song.full .song-meta{padding-right:76px}
 .gcf .gcf-card.is-song .song-row{display:flex;gap:clamp(12px,1.6vw,20px);justify-content:center}
 .gcf .gcf-card.is-song .song-row>.ph{flex:0 0 calc((100% - clamp(12px,1.6vw,20px)) / 2);aspect-ratio:4/5}
 .g-card.is-song .ph{aspect-ratio:4/5;cursor:pointer;background:transparent}
@@ -3177,7 +3207,9 @@ function normPair(x){
   if (!noteRuns || noteRuns.map(function(r){ return r.t; }).join("") !== noteTxt) noteRuns = normRuns({ body:noteTxt });
   return { lead:str(x.lead,40), photos:photos, noteRuns:noteRuns, tabName:str(x.tabName,20) || "Profile", noteName:str(x.noteName,30), infoName:str(x.infoName,30), rel:str(x.rel,40), ab:str(x.ab,300), ba:str(x.ba,300), info:rows(x.info, []), note:str(x.note,8000), timelines:tls,
     bubFlip:x.bubFlip === true, scName:str(x.scName,30), scPhoto:(x.scPhoto && typeof x.scPhoto.id === "string") ? { id:x.scPhoto.id } : null, secret:normSecret(x.secret), gallery:Array.isArray(x.gallery) ? x.gallery.slice(0,200).filter(function(g){ return g && ((g.kind === "song") || (g.img && typeof g.img.id === "string")); }).map(function(g){
-      if (g.kind === "song") return { id:str(g.id,20) || uid(), kind:"song", img:(g.img && typeof g.img.id === "string") ? { id:g.img.id } : null, title:str(g.title,80), artist:str(g.artist,80), lyrics:str(g.lyrics,4000), len:str(g.len,8) };
+      if (g.kind === "song") return { id:str(g.id,20) || uid(), kind:"song", img:(g.img && typeof g.img.id === "string") ? { id:g.img.id } : null, title:str(g.title,80), artist:str(g.artist,80), lyrics:str(g.lyrics,4000), len:str(g.len,8),
+        notes:Array.isArray(g.notes) ? g.notes.slice(0,120).filter(function(n){ return n && typeof n.s === "number" && typeof n.e === "number" && n.e > n.s; }).map(function(n){
+          return { id:str(n.id,20) || uid(), s:Math.max(0, Math.floor(n.s)), e:Math.floor(n.e), q:str(n.q,400), k:["circle", "under", "mark"].indexOf(n.k) >= 0 ? n.k : "under", c:["red", "blue", "main"].indexOf(n.c) >= 0 ? n.c : "red", t:str(n.t,400) }; }) : [] };
       var bub = [];
       if (Array.isArray(g.bub)) g.bub.slice(0,40).forEach(function(b){ if (!b || typeof b.c !== "string") return;
         var x = typeof b.x === "number" && isFinite(b.x) ? Math.max(0, Math.min(100, b.x)) : null, y = typeof b.y === "number" && isFinite(b.y) ? Math.max(0, Math.min(100, b.y)) : null;
@@ -3324,13 +3356,68 @@ function songTimes(len){   // "3:42" -> where the bar stands (a little over a th
   var f = function(n){ return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0"); };
   return { at:f(at), left:"-" + f(tot - at), pct:38 };
 }
+/* handwritten-style notes on lyrics: a circle / underline / highlight on some words, and a memo in the right margin joined by a pen line */
+var LY_COL = { red:"#d0314a", blue:"#2f5fd0" };
+function lyFix(gi){   // after the lyrics were edited, find each marked phrase again (nearest to where it was); drop the ones that are gone
+  var L = gi.lyrics || "";
+  gi.notes = (gi.notes || []).filter(function(n){
+    if (L.slice(n.s, n.e) === n.q && n.q) return true;
+    if (!n.q) return false;
+    var best = -1, at = L.indexOf(n.q);
+    while (at >= 0){ if (best < 0 || Math.abs(at - n.s) < Math.abs(best - n.s)) best = at; at = L.indexOf(n.q, at + 1); }
+    if (best < 0) return false; n.s = best; n.e = best + n.q.length; return true;
+  }).sort(function(a, b){ return a.s - b.s; });
+}
+function lyRender(box, gi, o){   // o: { side:true (memos in the margin), below:true (memos under their line), edit:fn(note) }
+  box.textContent = ""; lyFix(gi);
+  var L = gi.lyrics || "", txt = el("div", "ly-txt"), side = o.side ? el("div", "ly-side") : null, ns = gi.notes || [], pos = 0, spans = {}, memos = {};
+  var pen = function(n){ return n.c === "main" ? "color-mix(in oklab,var(--sc) 70%,#2a2a2e)" : LY_COL[n.c] || LY_COL.red; };
+  L.split("\n").forEach(function(line){
+    var row = el("div", "ly-line"), a = pos, b = pos + line.length, cur = a; row.dataset.o = a;
+    ns.filter(function(n){ return n.s >= a && n.e <= b; }).forEach(function(n){
+      if (n.s < cur) return;   // overlapping marks are skipped
+      if (n.s > cur) row.append(document.createTextNode(L.slice(cur, n.s)));
+      var sp = el("span", "ly-n k-" + n.k, L.slice(n.s, n.e)); sp.style.setProperty("--pc", pen(n)); sp.dataset.id = n.id; spans[n.id] = sp;
+      if (o.edit) sp.addEventListener("click", function(){ o.edit(n); });
+      row.append(sp); cur = n.e;
+    });
+    if (cur < b) row.append(document.createTextNode(L.slice(cur, b)));
+    if (!line) row.innerHTML = "&nbsp;";
+    txt.append(row);
+    if (o.side || o.below) ns.filter(function(n){ return n.s >= a && n.e <= b && spans[n.id] && (n.t || o.edit); }).forEach(function(n){
+      var m = el("div", "ly-memo", n.t || ""); m.style.setProperty("--pc", pen(n)); m.dataset.id = n.id; memos[n.id] = m;
+      if (o.edit){ m.classList.add("ed"); if (!n.t) m.dataset.ph = "메모"; m.addEventListener("click", function(){ o.edit(n); }); }
+      (o.side ? side : txt).append(m);
+    });
+    pos = b + 1;
+  });
+  box.append(txt); if (side) box.append(side);
+  if (!o.side) return;
+  box.classList.add("has-side");
+  var place = function(){   // memos sit level with their words, pushed down so they never overlap; a curved pen line joins them
+    var old = box.querySelector("svg.ly-ink"); if (old) old.remove();
+    var bb = box.getBoundingClientRect(), y0 = 0, svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "ly-ink"); svg.setAttribute("aria-hidden", "true");
+    var paths = "";
+    ns.forEach(function(n){
+      var sp = spans[n.id], m = memos[n.id]; if (!sp || !m) return;
+      var r = sp.getBoundingClientRect(), top = r.top - bb.top + box.scrollTop - 2, y = Math.max(top, y0);
+      m.style.top = y + "px"; y0 = y + m.offsetHeight + 8;
+      var lr = document.createRange(); lr.selectNodeContents(sp.parentElement); var le = lr.getBoundingClientRect();   // start the pen line after the end of that lyric line, so it never runs through words
+      var mr = m.getBoundingClientRect(), x1 = Math.max(r.right, le.right) - bb.left + 8, y1 = r.top - bb.top + box.scrollTop + r.height / 2, x2 = mr.left - bb.left - 4, y2 = y + 9;
+      paths += '<path d="M' + x1.toFixed(1) + " " + y1.toFixed(1) + " C" + ((x1 + x2) / 2).toFixed(1) + " " + y1.toFixed(1) + " " + ((x1 + x2) / 2).toFixed(1) + " " + y2.toFixed(1) + " " + x2.toFixed(1) + " " + y2.toFixed(1) + '" stroke="' + getComputedStyle(sp).getPropertyValue("--pc") + '"/>';
+    });
+    side.style.minHeight = y0 + "px";
+    svg.setAttribute("width", box.scrollWidth); svg.setAttribute("height", Math.max(box.scrollHeight, y0)); svg.innerHTML = paths; box.append(svg);
+  };
+  requestAnimationFrame(place); if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ if (box.isConnected) place(); });
+}
 function songCard(gi, full, half){
   var card = el("div", "song" + (full ? " full" : "") + (half ? " half" : "")), top = el("div", "song-top"), art = el("div", "song-art");
   if (gi.img){ var im = el("img"); im.alt = (gi.title || "노래") + " 앨범 사진"; im.src = imgSrc(gi.img.id); im.draggable = false; art.append(im); }
   else art.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
   var meta = el("div", "song-meta"); add(meta, el("strong", "", gi.title || "제목 없음"), gi.artist ? el("span", "", gi.artist) : null);
   add(top, art, meta); card.append(top);
-  if ((gi.lyrics || "").trim()) card.append(el("p", "song-ly", gi.lyrics));
+  if ((gi.lyrics || "").trim()){ var ly = el("div", "song-ly"); card.append(ly); card._ly = ly; if (!full) lyRender(ly, gi, {}); }
   var t = songTimes(gi.len), bar = el("div", "song-bar"), tr = el("i"); tr.style.width = t.pct + "%"; bar.append(tr); bar.setAttribute("aria-hidden", "true");
   card.append(add(el("div", "song-time"), el("span", "", t.at), bar, el("span", "", t.left)));
   var ctl = el("div", "song-ctl"); ctl.setAttribute("aria-hidden", "true");
@@ -3342,8 +3429,70 @@ function openSong(gi){   // just the card itself over a soft blurred backdrop, n
   closeModal();
   var bg = el("div", "song-ov"); bg.id = "modal"; bg.setAttribute("role", "dialog"); bg.setAttribute("aria-modal", "true"); bg.setAttribute("aria-label", gi.title || "노래");
   var card = songCard(gi, true), x = el("button", "song-x"); x.setAttribute("aria-label", "닫기");
+  var canNote = meOwner || !db, noting = false, ly = card._ly, wideNow = function(){ return window.innerWidth >= 680; }, bar = null, mine = pd;
+  var draw = function(){
+    if (!ly) return;
+    card.classList.toggle("noted", wideNow() && (noting || (gi.notes || []).some(function(n){ return n.t; })));
+    lyRender(ly, gi, { side:wideNow(), below:!wideNow(), edit:noting ? editNote : null });
+  };
+  var save = function(){ if (pd !== mine) return; touchPair(); };
+  var editNote = function(n){   // type the memo right where it sits
+    var m = ly.querySelector('.ly-memo[data-id="' + n.id + '"]'); if (!m) return;
+    m.contentEditable = "true"; m.classList.add("typing"); m.focus();
+    var r = document.createRange(); r.selectNodeContents(m); r.collapse(false); var sl = getSelection(); sl.removeAllRanges(); sl.addRange(r);
+    var del = el("button", "ly-del", "삭제"); del.setAttribute("aria-label", "이 메모와 표시 삭제");
+    del.addEventListener("mousedown", function(e){ e.preventDefault(); gi.notes = gi.notes.filter(function(k){ return k.id !== n.id; }); save(); draw(); });
+    m.after(del); del.style.top = (m.offsetTop + m.offsetHeight + 2) + "px";
+    m.addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); m.blur(); } if (e.key === "Escape"){ e.stopPropagation(); m.blur(); } });
+    m.addEventListener("blur", function(){ n.t = (m.textContent || "").trim().slice(0, 400); save(); setTimeout(draw, 0); }, { once:true });
+  };
+  var hideBar = function(){ if (bar){ bar.remove(); bar = null; } };
+  var offOf = function(node, off){   // a point in the lyrics -> its place in the whole text
+    var line = (node.nodeType === 1 ? node : node.parentElement).closest(".ly-line"); if (!line || !ly.contains(line)) return null;
+    var r = document.createRange(); r.selectNodeContents(line); r.setEnd(node, off); return { line:line, at:+line.dataset.o + r.toString().length };
+  };
+  var onSel = function(){
+    if (!noting) return; var sl = getSelection(); if (!sl.rangeCount || sl.isCollapsed){ hideBar(); return; }
+    var rg = sl.getRangeAt(0), a = offOf(rg.startContainer, rg.startOffset), b = offOf(rg.endContainer, rg.endOffset);
+    if (!a || !b){ hideBar(); return; }
+    if (a.line !== b.line){ hideBar(); toast("한 줄 안에서 골라 주세요"); return; }
+    var s0 = Math.min(a.at, b.at), e0 = Math.max(a.at, b.at), L = gi.lyrics || "";
+    while (s0 < e0 && /\s/.test(L[s0])) s0++; while (e0 > s0 && /\s/.test(L[e0 - 1])) e0--;
+    if (e0 <= s0){ hideBar(); return; }
+    if ((gi.notes || []).some(function(n){ return n.s < e0 && n.e > s0; })){ hideBar(); toast("이미 표시한 글자와 겹쳐요"); return; }
+    var box = rg.getBoundingClientRect(); hideBar();
+    bar = el("div", "ly-bar"); bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "표시 고르기");
+    var col = "red";
+    [["red", "빨강"], ["blue", "파랑"], ["main", "메인 색"]].forEach(function(c){
+      var d = el("button", "ly-dot" + (c[0] === col ? " on" : "")); d.setAttribute("aria-label", c[1] + " 펜"); d.style.setProperty("--pc", c[0] === "main" ? "color-mix(in oklab,var(--tone,#9a9a9a) 70%,#2a2a2e)" : LY_COL[c[0]]);
+      d.addEventListener("mousedown", function(e){ e.preventDefault(); col = c[0]; [].forEach.call(bar.querySelectorAll(".ly-dot"), function(k){ k.classList.toggle("on", k === d); }); });
+      bar.append(d);
+    });
+    bar.append(el("i", "ly-sep"));
+    [["circle", "동그라미"], ["under", "밑줄"], ["mark", "형광펜"]].forEach(function(k){
+      var bt = el("button", "ly-k", k[1]);
+      bt.addEventListener("mousedown", function(e){ e.preventDefault();
+        var n = { id:uid(), s:s0, e:e0, q:L.slice(s0, e0), k:k[0], c:col, t:"" };
+        gi.notes = (gi.notes || []).concat([n]).sort(function(p, q){ return p.s - q.s; }); getSelection().removeAllRanges(); hideBar(); save(); draw();
+        requestAnimationFrame(function(){ editNote(n); });
+      });
+      bar.append(bt);
+    });
+    document.body.append(bar);
+    var bw = bar.offsetWidth, left = Math.max(8, Math.min(window.innerWidth - bw - 8, box.left + box.width / 2 - bw / 2)), top = box.top - bar.offsetHeight - 10;
+    bar.style.left = left + "px"; bar.style.top = (top < 8 ? box.bottom + 10 : top) + "px";
+  };
+  var selT = 0, onSelCh = function(){ clearTimeout(selT); selT = setTimeout(onSel, 180); };
+  if (canNote && ly){
+    var pb = el("button", "song-x song-pen"); pb.setAttribute("aria-label", "가사에 메모하기"); pb.title = "가사에 메모하기";
+    pb.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg>';
+    pb.addEventListener("click", function(){ noting = !noting; pb.classList.toggle("on", noting); pb.setAttribute("aria-pressed", String(noting)); card.classList.toggle("noting", noting); hideBar(); draw(); if (noting) toast("가사를 드래그해서 고르면 표시할 수 있어요"); });
+    card.append(pb); document.addEventListener("selectionchange", onSelCh);
+  }
+  var onRs = function(){ draw(); }; window.addEventListener("resize", onRs);
+  draw();
   x.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-  var esc = function(e){ if (e.key === "Escape") shut(); }, shut = function(){ document.removeEventListener("keydown", esc); bg.remove(); };
+  var esc = function(e){ if (e.key === "Escape" && !(document.activeElement && document.activeElement.isContentEditable)) shut(); }, shut = function(){ document.removeEventListener("keydown", esc); document.removeEventListener("selectionchange", onSelCh); window.removeEventListener("resize", onRs); hideBar(); bg.remove(); if (pairTab === "gallery" && $("pair") && $("pair").offsetParent) renderPair(); };
   x.addEventListener("click", shut); bg.addEventListener("click", function(e){ if (e.target === bg) shut(); }); document.addEventListener("keydown", esc);
   card.append(x); bg.append(card); document.body.append(bg); x.focus();
 }
@@ -3369,7 +3518,7 @@ function editSong(gi0){
       var acts = el("div", "row"), ok = el("button", "btn solid", isNew ? "추가" : "저장"), no = el("button", "btn", "취소");
       ok.addEventListener("click", function(){
         if (pd !== mine){ closeModal(); return; }
-        g.title = g.title.trim(); g.artist = g.artist.trim(); g.len = (g.len || "").trim();
+        g.title = g.title.trim(); g.artist = g.artist.trim(); g.len = (g.len || "").trim(); lyFix(g);
         if (!g.title){ toast("제목을 적어 주세요"); return; }
         var i = pd.gallery.findIndex(function(x){ return x.id === g.id; });
         if (i >= 0) pd.gallery[i] = g; else { if (pd.gallery.length >= 200){ toast("200개까지 넣을 수 있어요"); return; } pd.gallery.unshift(g); }
