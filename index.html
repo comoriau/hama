@@ -729,6 +729,16 @@ body.tg-quake>section,body.tg-quake>main{animation:tgQuake .5s linear}
 .tg-box .ok{text-shadow:-1px 0 rgba(255,0,60,.75),1px 0 rgba(0,220,255,.6)}
 .tg-box .bad{font-family:ui-monospace,monospace;color:#c8202e;font-weight:400;text-shadow:none}
 .tg-box .bad.g{color:#8c8c92}
+.tg-box.zz{font-family:ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.06em;white-space:pre;text-shadow:-1px 0 rgba(255,0,60,.7),1px 0 rgba(0,220,255,.6);overflow:hidden}
+.trip-head>.tg-wrap .tg-box.zz{animation:tgFadeH .2s ease both,tgZz .18s steps(2) .2s infinite}
+.trip-head>.tg-wrap .tg-box.zz.out{animation:tgFadeOutH .3s ease forwards}
+.tg-box.zz span{display:inline-block;translate:var(--zx,0) 0}
+.tg-box.zz span.sp{width:.6em}
+.tg-box.zz .z1{color:#ff3b5c;translate:-2px 0}
+.tg-box.zz .z2{color:#56d8ff;translate:2px -1px}
+.tg-box.zz .z3{opacity:.25}
+@keyframes tgZz{0%{clip-path:inset(0);transform:none}25%{clip-path:inset(0 0 55% 0);transform:translateX(-2px)}50%{clip-path:inset(0);transform:translateX(1px) skewX(-4deg)}75%{clip-path:inset(40% 0 0 0);transform:translateX(2px)}100%{clip-path:inset(0);transform:none}}
+@media (prefers-reduced-motion:reduce){.trip-head>.tg-wrap .tg-box.zz{animation:tgFadeH .2s ease both}}
 .tg-box.out{animation:tgFadeOut .3s ease forwards}
 @keyframes tgFade{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes tgFadeOut{to{opacity:0;transform:translate(-50%,12px)}}
@@ -4590,6 +4600,7 @@ function tripGlitch(x, y){   // only "<name>는" at the start and the first lett
   var who = tripOnly(x.id) && tripOnly(x.id).indexOf(y.id) < 0 ? x : y;
   var mate = tchars().find(function(k){ return k.id === tripOnly(who.id)[0]; }), mateCh = mate && mate.name ? Array.from(mate.name.split(" ").pop())[0] : "?";
   var lead = (who.name || "?") + "는";
+  if (who.guest) return tripStatic();   // a Trip-only person (하루마): its own static-noise code instead of the usual line
   if (/리광/.test(((who === x ? y : x).name) || "")) tripBolt();   // 키바 × 루리광 only: lightning on top of the usual warning
   var JUNK = Array.from("@%!#$&*?¿※▒▓░█ㅁㄹㅇㅎㄱㅂㅅㅜㅓ뷁똠꿀햏챍ⓧ¤§¶╳┼▚▞⌂Ø∅☠Жцஇ฿"), MARK = ["̶", "̷", "̸", "̴", "̵", "͙", "͜", "͡", "҉", "̧"];
   var pick = function(a){ return a[Math.floor(Math.random() * a.length)]; };
@@ -4605,6 +4616,25 @@ function tripGlitch(x, y){   // only "<name>는" at the start and the first lett
   var hd = document.querySelector("#trip .trip-head");
   wrap.append(box); (hd || document.body).append(wrap); tgEl = wrap;
   tgEnd = setTimeout(close, 1300);
+}
+var TG_CODE = "RT47ーAC29ーQX84 AK52ーTI57ーST34";
+function tripStatic(){   // the code stays readable but crackles like a bad signal: letters flip for a moment, the line jitters and splits into red/blue
+  clearInterval(tgTimer); clearTimeout(tgEnd); if (tgEl) tgEl.remove();
+  var wrap = el("div", "tg-wrap"), box = el("div", "tg-box zz"); box.setAttribute("role", "alert"); box.setAttribute("aria-label", TG_CODE);
+  var GL = Array.from("ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&@▒░▓ー"), chs = Array.from(TG_CODE);
+  var spans = chs.map(function(c){ var sp = el("span", c === " " ? "sp" : "", c); sp.setAttribute("aria-hidden", "true"); box.append(sp); return sp; });
+  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var tick = function(){
+    spans.forEach(function(sp, i){ if (chs[i] === " ") return;
+      var hit = Math.random() < .13; sp.textContent = hit ? GL[Math.floor(Math.random() * GL.length)] : chs[i]; sp.className = hit ? "z" + (1 + Math.floor(Math.random() * 3)) : ""; });
+    box.style.setProperty("--zx", ((Math.random() - .5) * 4).toFixed(1) + "px");
+  };
+  if (!still){ tick(); tgTimer = setInterval(tick, 70); }
+  var close = function(){ clearInterval(tgTimer); clearTimeout(tgEnd); spans.forEach(function(sp, i){ sp.textContent = chs[i]; sp.className = ""; }); box.classList.add("out"); setTimeout(function(){ wrap.remove(); if (tgEl === wrap) tgEl = null; }, 340); };
+  box.addEventListener("click", close);
+  var hd = document.querySelector("#trip .trip-head");
+  wrap.append(box); (hd || document.body).append(wrap); tgEl = wrap;
+  tgEnd = setTimeout(close, 1700);
 }
 function tripBolt(){   // a jagged white bolt and a cold flash over the whole screen, twice, then gone
   var W = window.innerWidth, H = window.innerHeight;
