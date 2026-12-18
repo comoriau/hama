@@ -2090,10 +2090,7 @@ body[data-theme="glass"][data-view="pair"]{background:color-mix(in oklab,var(--t
   .pp:not(.grp)>.pp-mid>.pp-bub:first-child{grid-row:1;margin-bottom:6px}
   .pp:not(.grp)>.pp-mid>.pp-bub:last-child{grid-row:3;margin-top:6px}
   .pp:not(.grp)>.pp-mid>.pp-bub{width:84%;justify-self:start}
-  .pp.top-a>.pp-side:last-child>strong,.pp.top-b>.pp-side:first-child>strong{order:-1}   /* the name goes on the side away from that person's bubble */
-  .pp:not(.grp)>.pp-side>strong{font-size:calc(14px + var(--k1,1px));line-height:20px}
-  .pp:not(.grp)>.pp-side{align-self:start}
-  .pp.top-a>.pp-side:first-child::before,.pp.top-b>.pp-side:last-child::before{content:"";display:block;height:20px}   /* an empty name-high space above the other photo, so both photos stay level */
+  .pp:not(.grp)>.pp-side>strong{display:none}   /* phone: no names under the photos, the bubbles say who is talking */
   .pp:not(.grp)>.pp-mid>.pp-bub.r{justify-self:end}
   .pair.glass .pp:not(.grp) .pp-bub,.pair.glass .pp:not(.grp) .pp-bub.r,.pair.glass .pp:not(.grp) .pp-bub:hover,.pair.glass .pp:not(.grp) .pp-bub.r:hover{--pb:color-mix(in oklab,var(--tone,#9a9a9a) 4%,#fdfcfd);background:var(--pb);border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}   /* one solid colour for bubble and tail, so they read as one piece */
   .pair.glass .pp:not(.grp) .pp-bub::before,.pair.glass .pp:not(.grp) .pp-bub.r::before{width:22px;height:13px;left:calc(29.8% - 11px);right:auto}
