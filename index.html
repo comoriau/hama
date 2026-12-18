@@ -2019,6 +2019,11 @@ body[data-theme="glass"][data-view="pair"]{background:color-mix(in oklab,var(--t
 .pair.glass .ptabs button{padding:9px 16px;border-radius:999px;letter-spacing:normal;opacity:1}
 .pair.glass .ptabs button:hover{color:var(--g-ink)}
 .pair.glass .ptabs button[aria-selected="true"]{background:#fff;font-weight:500;box-shadow:0 4px 12px -8px rgba(40,40,60,.4)}
+@media (max-width:820px){   /* phone: all four tabs fit in the bar, nothing runs off the edge */
+  .pair .ptabs{overflow:hidden}
+  .pair .ptabs button,.pair.glass .ptabs button{flex:1 1 0;min-width:0;padding:9px 2px;overflow:hidden;text-overflow:ellipsis;text-align:center}
+  .pair .ptabs button:not(:lang(ja)),.pair .ptabs button :not(:lang(ja)){letter-spacing:.03em!important}
+}
 .pair.glass .btn{border-radius:14px;background:rgba(255,255,255,.7)}
 .pair.glass .btn.solid{background:var(--g-ink);color:#fff}
 .pair.glass .chip{background:rgba(255,255,255,.7)}
