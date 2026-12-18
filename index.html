@@ -2080,6 +2080,23 @@ body[data-theme="glass"][data-view="pair"]{background:color-mix(in oklab,var(--t
 .pair.glass .pp-bub.r::before{right:-12px;left:auto;clip-path:polygon(0 0,100% 50%,0 100%)}
 .pair.glass .pp-bub::before{left:-14px;width:13px}   /* the 1px edge sits between the padding box and the tail, so the tail stops exactly at the bubble's outer edge */
 .pair.glass .pp-bub.r::before{right:-14px;width:13px}
+@media (max-width:820px){   /* phone: whoever speaks first gets the bubble above the photos, the reply sits below; each tail points at its speaker */
+  .pp:not(.grp){grid-template-columns:1fr 1fr;row-gap:16px}
+  .pp:not(.grp)>.pp-mid{display:contents}
+  .pp:not(.grp)>.pp-side{grid-row:2}
+  .pp:not(.grp)>.pp-side:first-child{grid-column:1}
+  .pp:not(.grp)>.pp-side:last-child{grid-column:2}
+  .pp:not(.grp)>.pp-mid>*{grid-column:1 / -1;grid-row:4}
+  .pp:not(.grp)>.pp-mid>.pp-bub:first-child{grid-row:1;margin-bottom:6px}
+  .pp:not(.grp)>.pp-mid>.pp-bub:last-child{grid-row:3;margin-top:6px}
+  .pp:not(.grp)>.pp-mid>.pp-bub{width:84%;justify-self:start}
+  .pp:not(.grp)>.pp-mid>.pp-bub.r{justify-self:end}
+  .pair.glass .pp:not(.grp) .pp-bub,.pair.glass .pp:not(.grp) .pp-bub.r,.pair.glass .pp:not(.grp) .pp-bub:hover{border-color:rgba(255,255,255,.95)}
+  .pair.glass .pp:not(.grp) .pp-bub::before,.pair.glass .pp:not(.grp) .pp-bub.r::before{width:22px;height:13px;left:calc(29.8% - 11px);right:auto}
+  .pair.glass .pp:not(.grp) .pp-bub.r::before{left:auto;right:calc(29.8% - 11px)}
+  .pair.glass .pp:not(.grp) .pp-mid>.pp-bub:first-child::before{top:auto;bottom:-14px;clip-path:polygon(0 0,100% 0,50% 100%)}
+  .pair.glass .pp:not(.grp) .pp-mid>.pp-bub:last-child::before{top:-14px;bottom:auto;clip-path:polygon(50% 0,100% 100%,0 100%)}
+}
 .pair.glass .pp-side .pp-oval,.pair.glass .char-oval{background:rgba(255,255,255,.9);border:1px solid #fff;box-shadow:0 14px 28px -20px rgba(40,40,60,.4)}
 .pair.glass .widget,.pair.glass .tl-link{border-radius:22px;background:var(--g-card);border:1px solid rgba(255,255,255,.95);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:0 22px 44px -30px rgba(40,40,60,.3),inset 0 1px 0 #fff}
 .pair.glass .tl-link:hover{border-color:var(--g-edge)}
