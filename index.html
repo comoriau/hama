@@ -2735,6 +2735,20 @@ button.g-nt:hover,button.g-nt:focus-visible{transform:translateY(-2px);backgroun
 .nt-pick small{grid-column:1;font-size:calc(10px + var(--k1,1px));color:var(--muted)}
 .nt-pick span{grid-column:1;font-size:calc(12px + var(--k1,1px));line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .nt-pick i{grid-column:2;grid-row:1 / span 2;font-style:normal;font-size:calc(10px + var(--k1,1px));font-weight:500;white-space:nowrap}
+/* computers: the pair bar is only as wide as the quotes, so the notifications start on its line; the quote panel and the calendar end on one line.
+   Whichever side is shorter stretches: the calendar card, or the quote rows (a little more room in each). While editing, nothing is stretched. */
+@media (min-width:1001px){
+  .g-note-t span{display:none}   /* the pair name alone */
+  .g-bar{flex-wrap:nowrap}
+  .g-seg button{padding:0 15px;white-space:nowrap}
+  .g-stage:has(#gNoti:not([hidden])){grid-template-areas:"rail bar side" "rail panel side";grid-template-rows:74px auto}
+  body:not(.editing) .g-panel{align-self:stretch;display:flex;flex-direction:column}
+  body:not(.editing) .g-rows{flex:1;justify-content:space-between}
+  body:not(.editing) .g-row{flex:1 0 auto;max-height:96px}
+  body:not(.editing) .g-side{align-self:stretch}
+  body:not(.editing) .g-side>.g-cal{flex:1 0 auto}
+  .g-noti:not([hidden])+.g-cal .g-cal-it.more{display:none}   /* a third "coming up" line gives its room to the notifications */
+}
 /* phones: the notifications come right under the pair bar, above the quotes */
 @media (max-width:760px){
   .g-stage:has(>.g-side>.g-noti:not([hidden])){grid-template-areas:"rail seg" "note note" "noti noti" "panel panel" "side side"}
@@ -6876,7 +6890,7 @@ function drawCalView(view){
     list.append(el("p", "g-cal-none", editing ? "아래에서 캐릭터 생일과 이벤트 기간을 적어 주세요." : "EDIT에서 생일과 이벤트 기간을 적으면 여기에 떠요."));
   }
   items.forEach(function(it){
-    var row = el(it.c ? "button" : "div", "g-cal-it" + (it.c ? " bd" : " ev"));
+    var row = el(it.c ? "button" : "div", "g-cal-it" + (it.c ? " bd" : " ev") + (items.indexOf(it) > 1 && it.k !== calSel ? " more" : ""));
     if (it.c){
       row.type = "button";
       var nm = it.c.name || "이름 없음", dd = calDiff(today, it.k);
