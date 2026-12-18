@@ -2705,6 +2705,43 @@ mark.uhl{--hlc:color-mix(in srgb,var(--hl) 72%,transparent);background:linear-gr
 @media (max-width:820px){.g-panel>.g-head h2{font-size:calc(17px + var(--k1,1px))}}
 #gStory{display:none!important}
 .g-panel>.g-head .g-roll{margin-left:auto}
+/* ---------- home: picked posts shown like phone notifications (they stay put; only the look is a notification) ---------- */
+.g-noti{display:flex;flex-direction:column;gap:8px;min-width:0}
+.g-noti[hidden]{display:none}
+.g-nt{display:grid;grid-template-columns:38px minmax(0,1fr);column-gap:11px;align-items:center;width:100%;box-sizing:border-box;padding:12px 14px 12px 12px;border-radius:22px;text-align:left;color:var(--g-ink);
+  background:rgba(255,255,255,.74);border:1px solid rgba(255,255,255,.95);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 16px 32px -22px rgba(40,40,60,.38),inset 0 1px 0 #fff}
+button.g-nt{transition:transform .2s,background .2s}
+button.g-nt:hover,button.g-nt:focus-visible{transform:translateY(-2px);background:rgba(255,255,255,.92)}
+.g-nt-ic{width:38px;height:38px;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(160deg,color-mix(in oklab,var(--tone) 62%,#fff),color-mix(in oklab,var(--tone) 88%,#55555c));color:#fff}
+.g-nt-ic img{display:block;width:100%;height:100%;object-fit:cover}
+.g-nt-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.g-nt-tx{display:block;min-width:0}
+.g-nt-hd{display:flex;align-items:baseline;gap:8px}
+.g-nt-hd b{flex:1;min-width:0;font-size:calc(11.5px + var(--k1,1px));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-nt-hd small{flex:none;font-size:calc(9px + var(--k1,1px));color:var(--g-soft);white-space:nowrap}
+.g-nt-sub{display:block;margin-top:1px;font-size:calc(11px + var(--k1,1px));font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-nt-bd{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;font-size:calc(11px + var(--k1,1px));font-weight:400;line-height:1.4;overflow-wrap:anywhere}
+.g-nt-sub+.g-nt-bd{-webkit-line-clamp:1;color:color-mix(in oklab,var(--g-ink) 72%,transparent)}
+.g-nt-ed{grid-column:1 / -1;display:flex;justify-content:flex-end;gap:5px;margin-top:8px}
+.g-nt-ed .g-ev-x{align-self:center;width:28px;height:28px;font-size:calc(12px + var(--k1,1px))}
+.g-nt-ed .g-ev-x:disabled{opacity:.35;pointer-events:none}
+.g-noti .g-ev-add{margin-top:0}
+.nt-find{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.nt-find select,.nt-find input{flex:1 1 180px;min-width:0;height:36px;box-sizing:border-box;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:calc(12px + var(--k1,1px))}
+.nt-pick{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.nt-pick button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;align-items:center;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);text-align:left;color:var(--ink)}
+.nt-pick button:hover{border-color:var(--ink)}
+.nt-pick button[aria-pressed="true"]{border-color:transparent;background:color-mix(in oklab,var(--tone) 28%,#fff)}
+.nt-pick small{grid-column:1;font-size:calc(10px + var(--k1,1px));color:var(--muted)}
+.nt-pick span{grid-column:1;font-size:calc(12px + var(--k1,1px));line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.nt-pick i{grid-column:2;grid-row:1 / span 2;font-style:normal;font-size:calc(10px + var(--k1,1px));font-weight:500;white-space:nowrap}
+/* phones: the notifications come right under the pair bar, above the quotes */
+@media (max-width:760px){
+  .g-stage:has(>.g-side>.g-noti:not([hidden])){grid-template-areas:"rail seg" "note note" "noti noti" "panel panel" "side side"}
+  .g-side:has(>.g-noti:not([hidden])){display:contents}
+  .g-side>.g-noti{grid-area:noti;position:relative;z-index:1}
+  .g-side:has(>.g-noti:not([hidden]))>.g-cal{grid-area:side;position:relative;z-index:1}
+}
 /* messages show above pop-ups (they were hidden under the blurred backdrop) */
 .toast{z-index:200!important}
 /* while a pop-up is open the page behind it stays still, so the blurred backdrop is not redrawn on every scroll */
@@ -2745,6 +2782,7 @@ html:has(.modal-bg){overflow:hidden}
     <div class="g-rows" id="gRows"></div>
   </section>
   <aside class="g-side">
+    <section class="g-noti" id="gNoti" aria-label="알림" hidden></section>
     <section class="g-cal" id="gCal" aria-label="달력"></section>
   </aside>
 </main>
@@ -2893,6 +2931,7 @@ var DEFAULT = {   // what shows before (or without) the saved home: the current 
   events:[
     {id:"x9dcsmvi",sub:"2026-11-24~",text:"監獄島(モンキー・ケイジ)の看守共",url:"https://x.com/18trip_official/status/2123703394518925360"},
     {id:"xgeplib3",sub:"2026-11-22~",text:"The Oracle",url:"https://x.com/18trip_official/status/2124065285413937320"} ],
+  notis:[],
   cal:{ bdays:[], evs:[ {id:"xqacnjdd",name:"監獄島(モンキー・ケイジ)の看守共",start:"2026-11-24",end:"2026-12-03"} ] },
   image:{ id:MAIN_IMG },
   trip:{ seats:{}, pairs:{}, subs:{}, color:null, text:null, guests:[] },
@@ -2904,6 +2943,7 @@ var TONES = [
   ["세이지","#8fb39a"],["민트","#74bfb6"],["스카이","#7fb0e0"],["라벤더","#a99ae0"],["모카","#a58a78"]
 ];
 
+var NT_MAX = 5;   // how many picked posts the home's notifications hold
 var state = clone(DEFAULT);
 var quotes = [];          // [{id,text,who,from}]
 var currentQuote = null;
@@ -2988,6 +3028,8 @@ function normalize(d){
   if (typeof d.secretPin === "string" && /^\d{4}$/.test(d.secretPin)) s.secretPin = d.secretPin;   // one 4-digit lock for every pair's Secret
   if (Array.isArray(d.events)) s.events = d.events.slice(0,20).filter(function(e){ return e && typeof e === "object"; }).map(function(e){
     return { id:str(e.id,20) || uid(), text:str(e.text,120), sub:str(e.sub,80), url:str(e.url,500) }; });
+  if (Array.isArray(d.notis)) s.notis = d.notis.filter(function(n){ return n && typeof n === "object" && (n.k === "tl" || n.k === "sc") && n.p && n.a; }).slice(0,NT_MAX).map(function(n){
+    return { k:n.k, p:str(n.p,130), a:str(n.a,20), b:str(n.b,20) }; });
   if (d.cal && typeof d.cal === "object"){
     if (Array.isArray(d.cal.bdays)) s.cal.bdays = d.cal.bdays.slice(0,300).filter(function(b){ return b && typeof b === "object"; }).map(function(b){
       return { id:str(b.id,20) || uid(), cid:str(b.cid,60), m:Math.round(num(b.m,1,12,1)), d:Math.round(num(b.d,1,31,1)) }; });
@@ -3620,6 +3662,7 @@ function secretView(root, A, B, nm, nameOf){
   };
   var drawItem = function(it, q){
     var th = it.th, n = th.posts.length, art = el("article", "sc-th"), replying = !it.solo && can && scReply === th.id;
+    art.dataset.th = th.id;
     it.posts.forEach(function(o, k){ art.append(postRow(th, o.p, o.j, n, k === it.posts.length - 1 && !replying, q, it.solo)); });
     if (replying){
       var rr = el("div", "sc-row last"), rl = el("div", "sc-left"), rb = el("div", "sc-body"); rl.append(face());
@@ -3767,8 +3810,11 @@ function renderPair(){
   if (pj && (Date.now() - pj.at > 15000 || onlyProfile)) pj = window.__pairJump = null;
   if (pj && pd.timelines){ var pjt = pd.timelines.find(function(t){ return t.id === pj.tl; });
     if (pjt){ window.__pairJump = null; pairTab = "timeline"; tlSet = pjt.id; tlOpen = {}; tlEdit = null;
-      if (pjt.events.some(function(e){ return e.id === pj.ev; })){ tlOpen[pj.ev] = true; tlNoteOpen[pj.ev] = true; tlJust = null;
+      if (pjt.events.some(function(e){ return e.id === pj.ev; })){ tlOpen[pj.ev] = true; if (!pj.quiet) tlNoteOpen[pj.ev] = true; tlJust = null;
         setTimeout(function(){ var r = $("pair").querySelector('[data-ev="' + pj.ev + '"]'); if (r) r.scrollIntoView({ block:"center", inline:"center", behavior:"smooth" }); }, 80); } } }
+  if (pj && pj.th){ var thk = pd.secret.findIndex(function(t){ return t.id === pj.th; });   // from a home notification: open Secret on the page that holds this thread
+    if (thk >= 0){ window.__pairJump = null; pairTab = "secret"; scMenu = "all"; scSort = "new"; scQ = ""; scReply = scEdit = scDel = null; scPage = Math.floor(thk / SC_PER);
+      setTimeout(function(){ var r = $("pair").querySelector('[data-th="' + pj.th + '"]'); if (r) r.scrollIntoView({ block:"center", behavior:"smooth" }); }, 80); } }
   var A = cs[0], B = cs[1] || cs[0], nameOf = function(c){ return c.name || "이름 없음"; }, colorOf = function(c){ return c.versions[0].data.color || ""; };
   pairMem = pairGroup ? cs : [A, B];
   var hk = pairGroup ? grpKey(pairGroup) : pairKey(A.id, B.id);
@@ -6574,8 +6620,123 @@ function renderGlass(){
     rows.append(r);
   });
 
+  renderGNoti();
   renderGCal(true);
   renderGEvents(true);
+}
+/* ---------- theme 2: picked timeline scenes and Secret threads, drawn like phone notifications ----------
+   state.notis keeps only where each post is ({ k:"tl", p:pair doc, a:timeline, b:scene } or { k:"sc", p:pair doc, a:thread });
+   the words are read from the pair itself, so an edited post changes here too and a deleted one disappears. */
+function ntPair(id){   // the pair (or group) behind a pair doc: its name and address
+  if (id.indexOf("grp~") === 0){
+    var g = TRIP_GROUPS.find(function(x){ return grpCode(x) === id.slice(4); }), mem = g ? grpMembers(g) : [];
+    return mem.length ? { name:(state.trip.pairs || {})[grpKey(g)] || g, go:"p-grp-" + grpCode(g) } : null;
+  }
+  var ids = id.split("~"), all = tchars(), a = all.find(function(c){ return c.id === ids[0]; }), b = all.find(function(c){ return c.id === ids[1]; });
+  if (!a || !b) return null;
+  if ((pairs[id] || {}).lead === b.id){ var t = a; a = b; b = t; }   // a pair read one way round opens from that side
+  return { name:(state.trip.pairs || {})[pairKey(a.id, b.id)] || (a.name || "이름 없음") + " × " + (b.name || "이름 없음"), go:"p-" + a.id + "-" + b.id };
+}
+function ntChap(x){ var c = x.cid && catOf(x.ccat); return (c && (c.chapters.find(function(h){ return h.id === x.cid; }) || {}).name) || ""; }
+function ntQuote(id){ var st = id && stories.find(function(x){ return x.id === id; }); return st ? st.translation || st.original || "" : ""; }
+function ntFlat(t){ return String(t || "").replace(/\s+/g, " ").trim(); }
+function ntScene(t, e){
+  var tx = ntFlat(e.desc);
+  (e.lines || []).some(function(l){ if (!tx) tx = ntFlat(l.t || ntQuote(l.q)); return !!tx; });
+  return { sub:e.title || ntChap(e) || "사건 이름", text:tx, icon:({ msg:"chat", letter:"mail", photo:"camera", heartbreak:"broken" })[e.icon] || e.icon, set:ntChap(t) || t.name || "Timeline" };
+}
+function ntThread(th){
+  var ps = (th.posts || []).filter(Boolean), p = ps[0]; if (!p) return null;
+  return { text:ntFlat(p.t) || ntFlat(ntQuote(p.q)) || (p.imgs && p.imgs.length ? "사진 " + p.imgs.length + "장" : "새 글"), at:p.at, n:ps.length };
+}
+function ntFind(n){
+  var d = pairs[n.p], pr = d && ntPair(n.p), x = null; if (!pr) return null;
+  if (n.k === "tl"){
+    var t = (d.timelines || []).find(function(q){ return q && q.id === n.a; }), e = t && (t.events || []).find(function(q){ return q && q.id === n.b; });
+    if (e) x = ntScene(t, e);
+  } else { var th = (d.secret || []).find(function(q){ return q && q.id === n.a; }); if (th) x = ntThread(th); }
+  if (!x) return null;
+  x.pr = pr; x.photo = n.k === "sc" && d.scPhoto ? d.scPhoto.id : "";
+  return x;
+}
+function ntSame(a, b){ return a.k === b.k && a.p === b.p && a.a === b.a && a.b === b.b; }
+function ntIcon(n, x){
+  var ic = el("span", "g-nt-ic"), d = x && TL_ICONS[x.icon];
+  if (x && x.photo){ var im = el("img"); im.alt = ""; im.src = imgSrc(x.photo); ic.append(im); return ic; }
+  if (n.k === "sc") d = "M4 5h16v12H8l-4 3z"; else if (!d) d = "M12 7.5V12l3 2M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z";
+  ic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (d.charAt(0) === "<" ? d : '<path d="' + d + '"/>') + '</svg>';   // fixed icon markup only
+  return ic;
+}
+function renderGNoti(){
+  var box = $("gNoti"); if (!box) return; box.textContent = "";
+  var N = state.notis;
+  N.forEach(function(n, i){
+    var x = ntFind(n); if (!x && !editing) return;
+    var c = el(editing ? "div" : "button", "g-nt"), tx = el("span", "g-nt-tx"), hd = el("span", "g-nt-hd");
+    if (x){
+      add(hd, jaMark(el("b", "", x.pr.name), x.pr.name), el("small", "", n.k === "tl" ? "Timeline" : scAgo(x.at) || "Secret"));
+      add(tx, hd, n.k === "tl" ? jaMark(el("span", "g-nt-sub", x.sub), x.sub) : null, x.text ? jaMark(el("span", "g-nt-bd", x.text), x.text) : null);
+    } else {
+      var wait = db && !(pairsLoaded && charsLoaded);
+      add(tx, el("span", "g-nt-bd", wait ? "불러오는 중…" : "지워졌거나 찾을 수 없는 글이에요. ×로 빼 주세요"));
+    }
+    add(c, ntIcon(n, x), tx);
+    if (editing){
+      var ed = el("span", "g-nt-ed"), btn = function(t, lab, off, fn){ var b = el("button", "g-ev-x", t); b.type = "button"; b.title = lab; b.setAttribute("aria-label", lab); b.disabled = off;
+        b.addEventListener("click", function(){ fn(); save(); renderGNoti(); }); return b; };
+      add(ed, btn("↑", "위로", i === 0, function(){ N.splice(i - 1, 0, N.splice(i, 1)[0]); }), btn("↓", "아래로", i === N.length - 1, function(){ N.splice(i + 1, 0, N.splice(i, 1)[0]); }), btn("×", "알림에서 빼기", false, function(){ N.splice(i, 1); }));
+      c.append(ed);
+    } else {
+      c.type = "button";
+      c.addEventListener("click", function(){ window.__pairJump = n.k === "tl" ? { tl:n.a, ev:n.b, quiet:true, at:Date.now() } : { th:n.a, at:Date.now() }; go(x.pr.go); });
+    }
+    box.append(c);
+  });
+  if (editing){
+    var ab = el("button", "g-ev-add", "+ 알림에 띄울 글 고르기 (" + N.length + "/" + NT_MAX + ")"); ab.type = "button"; ab.addEventListener("click", ntPick); box.append(ab);
+  }
+  box.hidden = !box.childNodes.length;
+}
+var ntKind = "tl", ntPid = "";
+function ntPick(){   // EDIT: choose which scenes and threads show on the home
+  openModal("알림에 띄울 글 고르기", function(body){
+    var q = "", tabs = el("div", "cg-tabs"), find = el("div", "nt-find"), sel = el("select"), inp = el("input"), list = el("div", "nt-pick");
+    sel.setAttribute("aria-label", "페어"); inp.type = "search"; inp.placeholder = "글 검색"; inp.setAttribute("aria-label", "글 검색");
+    var itemsOf = function(id){
+      var d = pairs[id] || {}, out = [];
+      if (ntKind === "tl") (d.timelines || []).forEach(function(t){ ((t && t.events) || []).forEach(function(e){ if (!e || !e.id || !t.id) return; var x = ntScene(t, e);
+        out.push({ n:{ k:"tl", p:id, a:t.id, b:e.id }, lab:x.set, text:x.sub + (x.text ? " — " + x.text : "") }); }); });
+      else (d.secret || []).forEach(function(th){ var x = th && th.id && ntThread(th); if (x) out.push({ n:{ k:"sc", p:id, a:th.id, b:"" }, lab:[scAgo(x.at), x.n > 1 ? "글 " + x.n + "개" : ""].filter(Boolean).join(" · "), text:x.text }); });
+      return out;
+    };
+    var draw = function(){
+      list.textContent = ""; var w = q.trim().toLowerCase();
+      var its = ntPid ? itemsOf(ntPid).filter(function(o){ return !w || (o.lab + " " + o.text).toLowerCase().indexOf(w) >= 0; }) : [];
+      its.forEach(function(o){
+        var b = el("button"), at = state.notis.findIndex(function(n){ return ntSame(n, o.n); }); b.type = "button"; b.setAttribute("aria-pressed", String(at >= 0));
+        add(b, el("small", "", o.lab || "Secret"), jaMark(el("span", "", o.text), o.text), el("i", "", at >= 0 ? "✓ 띄움" : ""));
+        b.addEventListener("click", function(){
+          var k = state.notis.findIndex(function(n){ return ntSame(n, o.n); });
+          if (k >= 0) state.notis.splice(k, 1);
+          else { if (state.notis.length >= NT_MAX){ toast("알림은 " + NT_MAX + "개까지 띄울 수 있어요. 하나를 먼저 빼 주세요"); return; } state.notis.push(o.n); }
+          save(); renderGNoti(); var sc = body.scrollTop; draw(); body.scrollTop = sc;
+        });
+        list.append(b);
+      });
+      if (!its.length) list.append(el("p", "hint", w ? "찾는 글이 없어요." : ntKind === "tl" ? "타임라인에 적은 사건이 아직 없어요." : "Secret에 쓴 글이 아직 없어요."));
+    };
+    var fill = function(){   // only pairs that have something of this kind
+      tabs.textContent = ""; sel.textContent = "";
+      [["tl", "Timeline"], ["sc", "Secret"]].forEach(function(t){ var b = el("button", "", t[1]); b.type = "button"; b.setAttribute("aria-selected", String(ntKind === t[0])); b.addEventListener("click", function(){ ntKind = t[0]; fill(); }); tabs.append(b); });
+      var ps = Object.keys(pairs).map(function(id){ var p = ntPair(id); return p && itemsOf(id).length ? { id:id, name:p.name } : null; }).filter(Boolean).sort(function(a, b){ return a.name.localeCompare(b.name); });
+      if (!ps.some(function(p){ return p.id === ntPid; })) ntPid = ps.length ? ps[0].id : "";
+      ps.forEach(function(p){ var o = el("option", "", p.name); o.value = p.id; sel.append(o); });
+      sel.value = ntPid; sel.hidden = !ps.length; draw();
+    };
+    sel.addEventListener("change", function(){ ntPid = sel.value; draw(); });
+    inp.addEventListener("input", function(){ q = inp.value; draw(); });
+    add(body, tabs, add(find, sel, inp), el("p", "hint", "누르면 홈 알림에 뜨고, 한 번 더 누르면 빠져요."), list); fill();
+  }, true);
 }
 /* ---------- theme 2: calendar card (character birthdays + event periods) ---------- */
 var calY = new Date().getFullYear(), calM = new Date().getMonth(), calSel = null, calPick = null, calOpen = { ev:false, bd:false }, calEvOpen = {};
@@ -9553,6 +9714,7 @@ function connect(){
       if ((view === "write" && !draft) || (view === "log" && !storyTyping())) renderEntry();   // don't wipe a remark being typed
       tryPendingRead();
       if (view === "pair" && pairTab === "story") renderPair();
+      if (view === "home") renderGNoti();
       refreshQuote();
     }, function(){});
 
