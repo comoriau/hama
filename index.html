@@ -2091,11 +2091,11 @@ body[data-theme="glass"][data-view="pair"]{background:color-mix(in oklab,var(--t
   .pp:not(.grp)>.pp-mid>.pp-bub:last-child{grid-row:3;margin-top:6px}
   .pp:not(.grp)>.pp-mid>.pp-bub{width:84%;justify-self:start}
   .pp:not(.grp)>.pp-mid>.pp-bub.r{justify-self:end}
-  .pair.glass .pp:not(.grp) .pp-bub,.pair.glass .pp:not(.grp) .pp-bub.r,.pair.glass .pp:not(.grp) .pp-bub:hover{border-color:rgba(255,255,255,.95)}
+  .pair.glass .pp:not(.grp) .pp-bub,.pair.glass .pp:not(.grp) .pp-bub.r,.pair.glass .pp:not(.grp) .pp-bub:hover,.pair.glass .pp:not(.grp) .pp-bub.r:hover{--pb:color-mix(in oklab,var(--tone,#9a9a9a) 4%,#fdfcfd);background:var(--pb);border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}   /* one solid colour for bubble and tail, so they read as one piece */
   .pair.glass .pp:not(.grp) .pp-bub::before,.pair.glass .pp:not(.grp) .pp-bub.r::before{width:22px;height:13px;left:calc(29.8% - 11px);right:auto}
   .pair.glass .pp:not(.grp) .pp-bub.r::before{left:auto;right:calc(29.8% - 11px)}
-  .pair.glass .pp:not(.grp) .pp-mid>.pp-bub:first-child::before{top:auto;bottom:-14px;clip-path:polygon(0 0,100% 0,50% 100%)}
-  .pair.glass .pp:not(.grp) .pp-mid>.pp-bub:last-child::before{top:-14px;bottom:auto;clip-path:polygon(50% 0,100% 100%,0 100%)}
+  .pair.glass .pp:not(.grp) .pp-mid>.pp-bub:first-child::before{top:auto;bottom:-13px;height:14px;clip-path:polygon(0 0,100% 0,50% 100%)}
+  .pair.glass .pp:not(.grp) .pp-mid>.pp-bub:last-child::before{top:-13px;bottom:auto;height:14px;clip-path:polygon(50% 0,100% 100%,0 100%)}
 }
 .pair.glass .pp-side .pp-oval,.pair.glass .char-oval{background:rgba(255,255,255,.9);border:1px solid #fff;box-shadow:0 14px 28px -20px rgba(40,40,60,.4)}
 .pair.glass .widget,.pair.glass .tl-link{border-radius:22px;background:var(--g-card);border:1px solid rgba(255,255,255,.95);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:0 22px 44px -30px rgba(40,40,60,.3),inset 0 1px 0 #fff}
