@@ -6695,7 +6695,10 @@ function openModal(title, build, wide){
   add(w, head, body); build(body, w); bg.append(w);
   bg.addEventListener("mousedown", function(e){ if (e.target === bg) closeModal(); });
   document.body.append(bg);
-  var f = body.querySelector("button"); if (f) f.focus();
+  // a pop-up always opens at its top: the comment box's send button, far below, never takes the first focus
+  var f = [].find.call(body.querySelectorAll("button"), function(b){ return !b.closest(".notes"); });
+  if (!f){ f = body; body.tabIndex = -1; body.style.outline = "none"; }
+  f.focus({ preventScroll:true }); body.scrollTop = 0;
 }
 document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeModal(); });
 
