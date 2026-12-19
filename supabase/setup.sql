@@ -144,7 +144,36 @@ begin
   end if;
   if not public.is_member() then raise exception '승인된 회원만 쓸 수 있어요' using errcode = '42501'; end if;
 
-  if tg_op = 'DELETE' then raise exception '삭제 권한이 없어요' using errcode = '42501'; end if;
+  -- 페어 > Secret 에 회원이 쓰는 글(scposts): 글 하나가 문서 하나. 자기 글만 쓰고, 고치고, 지울 수 있음
+  if tg_op = 'DELETE' then
+    if old.coll = 'scposts' and old.data->>'by' = me then return old; end if;
+    raise exception '삭제 권한이 없어요' using errcode = '42501';
+  end if;
+  if new.coll = 'scposts' then
+    if tg_op = 'INSERT' then
+      if new.path !~ '^scposts/[A-Za-z0-9_-]{4,40}$'
+         or char_length(coalesce(new.data->>'pair', '')) not between 3 and 130
+         or char_length(coalesce(new.data->>'th', '')) not between 1 and 20 then
+        raise exception '글을 저장할 수 없어요' using errcode = '42501';
+      end if;
+      -- 쓴 사람과 시간은 서버가 정함. 하트·형광펜·사진은 회원이 넣을 수 없음
+      new.data := jsonb_build_object('pair', new.data->>'pair', 'th', new.data->>'th',
+        't', btrim(coalesce(new.data->>'t', '')), 'q', left(coalesce(new.data->>'q', ''), 40),
+        'by', me, 'at', floor(extract(epoch from clock_timestamp()) * 1000)::bigint,
+        'liked', false, 'hl', '[]'::jsonb, 'imgs', '[]'::jsonb);
+      new.updated_by := auth.uid();
+    else
+      if old.coll <> 'scposts' or new.path <> old.path or coalesce(old.data->>'by', '') <> me then
+        raise exception '내 글만 고칠 수 있어요' using errcode = '42501';
+      end if;
+      new.data := old.data || jsonb_build_object('t', btrim(coalesce(new.data->>'t', '')), 'q', left(coalesce(new.data->>'q', ''), 40));
+    end if;
+    if char_length(new.data->>'t') > 2000 or (new.data->>'t' = '' and new.data->>'q' = '' and coalesce(jsonb_array_length(new.data->'imgs'), 0) = 0) then
+      raise exception '글은 1~2000자로 써 주세요' using errcode = '42501';
+    end if;
+    new.updated_at := now();
+    return new;
+  end if;
 
   if new.path = 'nicks/' || me and new.coll = 'nicks' then
     if coalesce(new.data->>'owner', 'false') = 'true' then
@@ -182,6 +211,11 @@ create policy "docs: 회원 고치기" on public.docs
 drop policy if exists "docs: 관리자 삭제" on public.docs;
 create policy "docs: 관리자 삭제" on public.docs
   for delete to authenticated using (public.is_admin());
+drop policy if exists "docs: 내 Secret 글 삭제" on public.docs;
+create policy "docs: 내 Secret 글 삭제" on public.docs
+  for delete to authenticated using (public.is_member() and coll = 'scposts' and data->>'by' = auth.uid()::text);
+-- 이 문서가 있어야 회원에게 Secret 글쓰기 칸이 보임 (open 을 false 로 바꾸면 칸이 숨겨짐)
+insert into public.docs (path, coll, data) values ('site/secret', 'site', '{"open":true}') on conflict (path) do nothing;
 
 -- 문서 일부만 바꾸기 (코멘트 저장 등)
 create or replace function public.doc_merge(p_path text, p_patch jsonb) returns jsonb

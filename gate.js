@@ -454,7 +454,7 @@
       cb.addEventListener("click", openInbox); add(bar, cb);
       refreshInbox();
       var inboxT = null;
-      changeHooks.push(function(ps){ if (ps.some(function(p){ return /^(stories|pairs)\//.test(p); })){ clearTimeout(inboxT); inboxT = setTimeout(refreshInbox, 800); } });
+      changeHooks.push(function(ps){ if (ps.some(function(p){ return /^(stories|pairs|scposts)\//.test(p); })){ clearTimeout(inboxT); inboxT = setTimeout(refreshInbox, 800); } });
     }
     var lo = el("button", "", "Logout"); lo.addEventListener("click", function(){ if (confirm("로그아웃할까요?")) logout(); }); add(bar, lo);
     document.body.appendChild(bar);
@@ -476,7 +476,7 @@
     return s;
   }
   function collectComments(){
-    return Promise.all([loadCol("stories"), loadCol("pairs"), loadCol("nicks"), loadCol("site")]).then(function(){
+    return Promise.all([loadCol("stories"), loadCol("pairs"), loadCol("nicks"), loadCol("site"), loadCol("scposts")]).then(function(){
       var home = cache["site/home"] || {}, pairNames = (home.trip && home.trip.pairs) || {}, mine = ownerIdSet(), out = [];
       inboxSeen = Number((cache["site/inbox"] || {}).seen) || 0;
       var push = function(n, where, go, jump){
@@ -489,6 +489,10 @@
           var log = d.type === "log";
           var what = log ? (d.title || "로그") : (d.translation || d.original || "대사");
           d.notes.forEach(function(n){ push(n, (log ? "로그 · " : "대사 · ") + String(what).replace(/\s+/g, " ").slice(0, 60), (log ? "l-" : "r-") + id); });
+        }
+        if (c === "scposts" && d.pair){   // a member's post in a pair's Secret
+          var grp = d.pair.indexOf("grp~") === 0, sp = d.pair.split("~"), lead = (cache["pairs/" + d.pair] || {}).lead; if (!grp && lead && sp[1] === lead) sp.reverse();
+          push({ at:d.at, by:d.by, text:d.t || "(대사 인용)" }, "Secret · " + (pairNames[sp.slice().sort().join("|")] || (grp ? "그룹" : "페어")), "p-" + sp[0] + "-" + sp[1], { th:d.th });
         }
         if (c === "pairs" && Array.isArray(d.timelines)){
           var ab = id.split("~"); if (d.lead && ab[1] === d.lead) ab.reverse();
@@ -531,7 +535,7 @@
             row.appendChild(p);
             row.addEventListener("click", function(){
               close();
-              if (x.jump) window.__pairJump = { tl:x.jump.tl, ev:x.jump.ev, at:Date.now() };   // index.html opens that timeline + scene
+              if (x.jump) window.__pairJump = x.jump.th ? { th:x.jump.th, at:Date.now() } : { tl:x.jump.tl, ev:x.jump.ev, at:Date.now() };   // index.html opens that timeline + scene, or that Secret thread
               if (location.hash.replace(/^#/, "") === x.go){ if (x.jump) window.dispatchEvent(new Event("pairjump")); }
               else location.hash = x.go;
             });

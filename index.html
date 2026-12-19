@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <script src="lib/supabase.js"></script>
 <script src="config.js?v=202612170119"></script>
-<script src="gate.js?v=202612182045"></script>
+<script src="gate.js?v=202612200010"></script>
 <style>
 /* Layout idea: one quiet screen. Title top-left, framed picture dead centre,
    numbered menu right-centre, quote widget pinned top-right.
@@ -3685,6 +3685,42 @@ function normSecret(a){
       return { id:str(p.id,20) || uid(), t:p.t.slice(0,2000), at:typeof p.at === "number" ? p.at : 0, liked:p.liked === true, imgs:im, q:str(p.q,40), hl:normHl(p.hl) }; }).filter(function(p){ return p.t || p.imgs.length || p.q; }) }; }).filter(function(t){ return t.posts.length; }) : [];
 }
 function scCanWrite(){ return editing || meCanEdit || !db; }
+/* Members write in Secret too. The owner's own threads stay inside the pair doc (pd.secret); every other post, and the owner's
+   answers inside a member's thread, is a document of its own in "scposts": { pair, th (thread it belongs to), t, q, imgs, at, by, liked, hl }.
+   The server fills in by/at and lets a member change or remove only their own. scList() lays both together for the screen. */
+var gposts = [], scPostsRef = null, scOpen = false, scBusy = false, scFeedDraw = null, gpJ = "";
+function scCanPost(){ return scCanWrite() || !!(db && me && scOpen && scPostsRef); }
+function gpNorm(id, x){ x = x || {};
+  return { g:true, id:id, pair:str(x.pair,130), th:str(x.th,20), t:str(x.t,2000), q:str(x.q,40), at:typeof x.at === "number" ? x.at : 0, by:str(x.by,60), liked:x.liked === true, hl:normHl(x.hl),
+    imgs:Array.isArray(x.imgs) ? x.imgs.slice(0,4).filter(function(i){ return i && typeof i.id === "string"; }).map(function(i){ return { id:i.id }; }) : [] }; }
+function scList(){   // newest thread first; inside a thread, oldest post first. own = the owner's thread in pd.secret, or null for a member's
+  var out = pd.secret.map(function(t){ return { id:t.id, at:t.at, own:t, posts:t.posts.slice() }; }), by = {};
+  out.forEach(function(t){ by[t.id] = t; });
+  gposts.filter(function(p){ return p.pair === pd._id && p.th; }).sort(function(a, b){ return a.at - b.at; }).forEach(function(p){
+    var t = by[p.th];
+    if (!t){ t = by[p.th] = { id:p.th, at:p.at, own:null, posts:[] }; var k = out.findIndex(function(o){ return (o.at || 0) <= p.at; }); out.splice(k < 0 ? out.length : k, 0, t); }
+    var i = t.posts.length; while (i > 0 && (t.posts[i - 1].at || 0) > p.at) i--;
+    t.posts.splice(i, 0, p);
+  });
+  return out;
+}
+function scByOwner(p){ return !p.g || (meOwner && p.by === me) || !!(nicks[p.by] && nicks[p.by].owner); }
+function gpFail(e){ toast(e && e.code === "invalid_argument" ? "이 글을 저장할 권한이 없어요" : "저장하지 못했어요. 잠시 뒤 다시 해 주세요"); if (scFeedDraw) scFeedDraw(true); }
+function gpAdd(th, t, q, imgs, done){   // done() runs only once it is really saved, so nothing typed is lost
+  if (scBusy) return;
+  if (!meOwner && !myNick()){ askNick(function(){ gpAdd(th, t, q, imgs, done); }); return; }
+  var data = { pair:pd._id, th:th, t:t, q:q || "", imgs:imgs || [], at:Date.now(), by:me || "", liked:false, hl:[] };
+  scBusy = true;
+  scPostsRef.add(data).then(function(r){ scBusy = false; if (!gposts.some(function(p){ return p.id === r.id; })) gposts.push(gpNorm(r.id, data)); done(); }, function(e){ scBusy = false; gpFail(e); });
+}
+function gpSet(p, patch){   // change one post; put back if the server refuses
+  var old = {}; Object.keys(patch).forEach(function(k){ old[k] = p[k]; }); Object.assign(p, patch);
+  scPostsRef.doc(p.id).update(clone(patch)).catch(function(e){ var q = gposts.find(function(x){ return x.id === p.id; }); if (q) Object.assign(q, old); gpFail(e); });
+}
+function gpDel(p){
+  var i = gposts.findIndex(function(x){ return x.id === p.id; }); if (i >= 0) gposts.splice(i, 1);
+  scPostsRef.doc(p.id).delete().catch(function(e){ if (!gposts.some(function(x){ return x.id === p.id; })) gposts.push(p); gpFail(e); });
+}
 function scAgo(t){
   if (!t) return ""; var s = Math.max(0, (Date.now() - t) / 1000);
   if (s < 60) return "방금"; if (s < 3600) return Math.floor(s / 60) + "분"; if (s < 86400) return Math.floor(s / 3600) + "시간"; if (s < 604800) return Math.floor(s / 86400) + "일";
@@ -3864,11 +3900,13 @@ function scProfPick(){   // the Secret profile photo, fitted in the crop editor
 function secretView(root, A, B, nm, nameOf){
   /* Secret opens straight away: the 4-digit PIN was removed */
   scKey = null;
-  var can = scCanWrite(), list = pd.secret, wrap = el("div", "sc");
+  var can = scCanWrite(), canPost = scCanPost(), list = scList(), wrap = el("div", "sc");   // can: the owner; canPost: the owner and members
   var whoName = function(){ return (pd.scName || "").trim() || nm || "Secret"; };
   var face = function(big){ var av = el("span", "sc-av" + (big ? " big" : ""));
     if (pd.scPhoto){ var im = el("img"); im.alt = ""; im.src = imgSrc(pd.scPhoto.id); av.append(im); } else av.textContent = whoName().slice(0, 1).toUpperCase();
     return av; };
+  var gFace = function(id){ return el("span", "sc-av", Array.from(nickOf(id))[0].toUpperCase()); };   // a member: the first letter of the nickname
+  var myFace = function(){ return can ? face() : gFace(me); }, faceOf = function(p){ return scByOwner(p) ? face() : gFace(p.by); }, nameBy = function(p){ return scByOwner(p) ? whoName() : nickOf(p.by); };
   var hl = function(node, text, q){   // search words are marked in the text
     if (!q){ node.textContent = text; return; }
     var low = text.toLowerCase(), i = 0, k;
@@ -3922,6 +3960,7 @@ function secretView(root, A, B, nm, nameOf){
     ta.addEventListener("keydown", function(e){ if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.isComposing){ e.preventDefault(); go(); } if (e.key === "Escape" && o.cancel) o.cancel(); });
     post.addEventListener("click", go);
     var cb = null; if (o.cancel){ cb = el("button", "sc-tool", "닫기"); cb.type = "button"; cb.addEventListener("click", o.cancel); }
+    if (!can) pic.hidden = true;   // members write words and quotes; photos are the owner's
     add(bar, pic, qb, fi, cb, post); draw(); sync(); setTimeout(function(){ scGrow(ta); }, 0);
     return { ta:ta, thumbs:thumbs, bar:bar };
   };
@@ -3937,7 +3976,7 @@ function secretView(root, A, B, nm, nameOf){
   /* top: search | Secret | sort + lock */
   var top = el("div", "sc-top"), sb = el("label", "sc-search"), si = el("input"), ttl = el("div", "sc-ttl"), tools = el("div", "sc-tbtns"), cnt = el("small");
   sb.innerHTML = scIco("M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4", 15);
-  si.type = "search"; si.placeholder = "내 글 검색"; si.value = scQ; si.setAttribute("aria-label", "내가 쓴 글에서 단어 검색"); sb.append(si);
+  si.type = "search"; si.placeholder = "글 검색"; si.value = scQ; si.setAttribute("aria-label", "Secret 글에서 단어 검색"); sb.append(si);
   si.addEventListener("input", function(){ scQ = si.value; scPage = 0; drawFeed(); });
   ttl.innerHTML = scIco(scMenu === "heart" ? SC_HEART : SC_LOCK, 15); add(ttl, el("b", "", scMenu === "heart" ? "Liked" : "Secret"), cnt);
   var so = el("button", "sc-sort"); so.type = "button";
@@ -3963,21 +4002,24 @@ function secretView(root, A, B, nm, nameOf){
   }
 
   var panel = el("div", "sc-panel"), feed = el("div", "sc-feed"), pager = el("nav", "sc-pager"); pager.setAttribute("aria-label", "페이지");
-  if (can && scMenu === "all"){
+  if (canPost && scMenu === "all"){
     var mc = mkComp({ id:"scTa", ph:"What's new?", imgs:scImgs, getQ:function(){ return scQuote; }, setQ:function(v){ scQuote = v; }, txt:function(){ return scDraft; }, setTxt:function(v){ scDraft = v; },
-      send:function(t){ if (list.length >= 300){ toast("타래는 300개까지 세울 수 있어요"); return; }
-        var now = Date.now(); list.unshift({ id:uid(), at:now, posts:[{ id:uid(), t:t, at:now, liked:false, imgs:scImgs.map(function(id){ return { id:id }; }), q:scQuote }] });
+      send:function(t){
+        if (!can){ gpAdd(uid(), t, scQuote, [], function(){ scDraft = ""; scQuote = ""; scPage = 0; if (view === "pair" && pd) renderPair(); }); return; }
+        if (pd.secret.length >= 300){ toast("타래는 300개까지 세울 수 있어요"); return; }
+        var now = Date.now(); pd.secret.unshift({ id:uid(), at:now, posts:[{ id:uid(), t:t, at:now, liked:false, imgs:scImgs.map(function(id){ return { id:id }; }), q:scQuote }] });
         scImgs = []; scDraft = ""; scQuote = ""; scPage = 0; touchPair(); renderPair(); } });
-    panel.append(add(el("div", "sc-comp"), face(), mc.ta, mc.bar, mc.thumbs));
+    panel.append(add(el("div", "sc-comp"), myFace(), mc.ta, mc.bar, mc.thumbs));
   }
   add(panel, feed, pager);
 
   var postRow = function(th, p, j, n, last, q, solo){
     var row = el("div", "sc-row" + (last ? " last" : "")), left = el("div", "sc-left"), body = el("div", "sc-body"), hd = el("div", "sc-hd");
-    left.append(face()); if (!last) left.append(el("span", "sc-line"));
+    left.append(faceOf(p)); if (!last) left.append(el("span", "sc-line"));
     var tm = el("span", "sc-time", scAgo(p.at)); if (p.at) tm.title = new Date(p.at).toLocaleString();
-    add(hd, el("b", "sc-name", whoName()), tm, n > 1 ? el("span", "sc-n", (j + 1) + "/" + n) : null);
-    if (can && scEdit !== p.id){
+    var mineP = p.g && !!me && p.by === me, canEd = p.g ? mineP : can, canRm = can || mineP;   // the owner removes anything, but never rewrites someone else's words
+    add(hd, el("b", scByOwner(p) ? "sc-name" : "", nameBy(p)), tm, n > 1 ? el("span", "sc-n", (j + 1) + "/" + n) : null);
+    if (canRm && scEdit !== p.id){
       var tb = el("span", "sc-tools"), mb = el("button", "sc-kebab"), pop = el("div", "sc-pop"), eb = el("button", "sc-tool", "수정"), xb = el("button", "sc-tool warn", "삭제"), armed = false;
       mb.type = eb.type = xb.type = "button"; mb.title = "더보기"; mb.setAttribute("aria-label", "수정 · 삭제 메뉴"); mb.setAttribute("aria-haspopup", "true"); mb.setAttribute("aria-expanded", "false");
       mb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>';
@@ -3992,10 +4034,11 @@ function secretView(root, A, B, nm, nameOf){
       xb.addEventListener("click", function(){
         if (!armed){ armed = true; xb.textContent = "한 번 더 누르면 삭제"; return; }
         closePop(); scDel = null;
+        if (p.g){ gpDel(p); drawFeed(); (p.imgs || []).forEach(function(m){ scDrop(m.id); }); return; }
         var L = pd.secret, T = L.find(function(t){ return t.id === th.id; }) || th, k = T.posts.findIndex(function(x){ return x.id === p.id; }), gone = (p.imgs || []).map(function(m){ return m.id; });
         if (k >= 0) T.posts.splice(k, 1); if (!T.posts.length && L.indexOf(T) >= 0) L.splice(L.indexOf(T), 1);
         touchPair(); drawFeed(); gone.forEach(scDrop); });
-      hd.append(add(tb, mb, add(pop, eb, xb)));
+      hd.append(add(tb, mb, add(pop, canEd ? eb : null, xb)));
     }
     body.append(hd);
     if (scEdit === p.id){
@@ -4004,6 +4047,7 @@ function secretView(root, A, B, nm, nameOf){
       var ok = el("button", "sc-post on", "저장"), no = el("button", "sc-tool", "취소"); ok.type = no.type = "button";
       ok.addEventListener("click", function(){ var t = et.value.trim(); if (!t && !scEditImgs.length && !scEditQ){ toast("내용을 적어 주세요"); return; }
         var gone = (p.imgs || []).map(function(m){ return m.id; }).filter(function(id){ return scEditImgs.indexOf(id) < 0; });
+        if (p.g){ var pt = { t:t, q:scEditQ }; if (can) pt.imgs = scEditImgs.map(function(id){ return { id:id }; }); scEdit = null; gpSet(p, pt); drawFeed(); gone.forEach(scDrop); return; }
         p.t = t; p.q = scEditQ; p.imgs = scEditImgs.map(function(id){ return { id:id }; }); scEdit = null; touchPair(); drawFeed(); gone.forEach(scDrop); });
       no.addEventListener("click", function(){ scEdit = null; drawFeed(); });
       et.addEventListener("keydown", function(e){ if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.isComposing){ e.preventDefault(); ok.click(); } if (e.key === "Escape") no.click(); });
@@ -4020,7 +4064,7 @@ function secretView(root, A, B, nm, nameOf){
       };
       qb2.addEventListener("click", function(){ scPickQuote(A, B, function(st){ scEditQ = st.id; edraw(); }); });
       add(body, et, eth, add(el("div", "sc-acts"), qb2, no, ok)); edraw();
-    } else if (p.t){ var tx = el("p", "sc-tx"); hl(tx, p.t, q); body.append(tx); if (!q){ var p1 = p; hlPaint(tx, p.t, p.hl, function(n){ p1.hl = n; touchPair(); flushPair(); renderPair(); }); } }
+    } else if (p.t){ var tx = el("p", "sc-tx"); hl(tx, p.t, q); body.append(tx); if (!q){ var p1 = p; hlPaint(tx, p.t, p.hl, function(n){ if (p1.g) gpSet(p1, { hl:n }); else { p1.hl = n; touchPair(); flushPair(); } renderPair(); }); } }
     if (scEdit !== p.id && p.imgs && p.imgs.length){
       var g = el("div", "sc-imgs n" + p.imgs.length);
       p.imgs.forEach(function(m, mk){ var b = el("button"), im = el("img"); b.type = "button"; b.setAttribute("aria-label", "사진 크게 보기"); im.alt = ""; im.loading = "lazy"; im.src = imgSrc(m.id);
@@ -4033,7 +4077,7 @@ function secretView(root, A, B, nm, nameOf){
       var lb = el("button", "sc-like" + (p.liked ? " on" : "")); lb.type = "button"; lb.innerHTML = scIco(SC_HEART, 18);
       lb.setAttribute("aria-label", "하트"); lb.setAttribute("aria-pressed", String(!!p.liked)); lb.disabled = !can;
       lb.addEventListener("click", function(){
-        p.liked = !p.liked; touchPair();
+        if (p.g) gpSet(p, { liked:!p.liked }); else { p.liked = !p.liked; touchPair(); }
         if (scMenu === "heart"){ drawFeed(); return; }
         lb.classList.toggle("on", p.liked); lb.setAttribute("aria-pressed", String(p.liked));
         if (p.liked){ lb.classList.remove("pop"); void lb.offsetWidth; lb.classList.add("pop"); }
@@ -4044,19 +4088,20 @@ function secretView(root, A, B, nm, nameOf){
     return add(row, left, body);
   };
   var drawItem = function(it, q){
-    var th = it.th, n = th.posts.length, art = el("article", "sc-th"), replying = !it.solo && can && scReply === th.id;
+    var th = it.th, n = th.posts.length, art = el("article", "sc-th"), replying = !it.solo && canPost && scReply === th.id;
     art.dataset.th = th.id;
     it.posts.forEach(function(o, k){ art.append(postRow(th, o.p, o.j, n, k === it.posts.length - 1 && !replying, q, it.solo)); });
     if (replying){
-      var rr = el("div", "sc-row last"), rl = el("div", "sc-left"), rb = el("div", "sc-body"); rl.append(face());
+      var rr = el("div", "sc-row last"), rl = el("div", "sc-left"), rb = el("div", "sc-body"); rl.append(myFace());
       var rc = mkComp({ id:"scReplyTa", ph:"이어서 쓰기…", boxed:true, imgs:scReplyImgs, getQ:function(){ return scReplyQ; }, setQ:function(v){ scReplyQ = v; }, txt:function(){ return scReplyTx; }, setTxt:function(v){ scReplyTx = v; },
         send:function(t){ if (th.posts.length >= 60){ toast("한 타래에는 60개까지 이어 쓸 수 있어요"); return; }
-          th.posts.push({ id:uid(), t:t, at:Date.now(), liked:false, imgs:scReplyImgs.map(function(id){ return { id:id }; }), q:scReplyQ });
+          if (!can || !th.own){ gpAdd(th.id, t, scReplyQ, scReplyImgs.map(function(id){ return { id:id }; }), function(){ scReplyImgs = []; scReplyQ = ""; scReplyTx = ""; drawFeed(); var f2 = $("scReplyTa"); if (f2) f2.focus(); }); return; }
+          th.own.posts.push({ id:uid(), t:t, at:Date.now(), liked:false, imgs:scReplyImgs.map(function(id){ return { id:id }; }), q:scReplyQ });
           scReplyImgs = []; scReplyQ = ""; scReplyTx = ""; touchPair(); drawFeed(); var f = $("scReplyTa"); if (f) f.focus(); },
         cancel:function(){ scReplyQ = ""; var old = scReplyImgs; scReplyImgs = []; old.forEach(function(id){ scDrop(id); }); scReply = null; scReplyTx = ""; drawFeed(); } });
-      add(rb, add(el("div", "sc-hd"), el("b", "sc-name", whoName()), el("span", "sc-time", "이어 쓰는 중")), rc.ta, rc.thumbs, add(el("div", "sc-acts"), rc.bar));
+      add(rb, add(el("div", "sc-hd"), el("b", can ? "sc-name" : "", can ? whoName() : myNick() || "나"), el("span", "sc-time", "이어 쓰는 중")), rc.ta, rc.thumbs, add(el("div", "sc-acts"), rc.bar));
       art.append(add(rr, rl, rb));
-    } else if (can && !it.solo){
+    } else if (canPost && !it.solo){
       var pl = el("button", "sc-plus"); pl.type = "button"; pl.title = "이어서 쓰기"; pl.setAttribute("aria-label", "이어서 쓰기"); pl.innerHTML = scIco("M7 4.5h10a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-7l-4 3.5v-3.5H7A2.5 2.5 0 0 1 4.5 14V7A2.5 2.5 0 0 1 7 4.5zM8.5 9h7M8.5 12.5h4.5", 18);   // outline speech bubble
       pl.addEventListener("click", function(){ var old = scReplyImgs; scReplyImgs = []; old.forEach(function(id){ scDrop(id); }); scReply = th.id; scReplyTx = ""; scEdit = scDel = null; drawFeed(); var f = $("scReplyTa"); if (f) f.focus(); });
       var acts = art.querySelectorAll(".sc-act"); acts[acts.length - 1].prepend(pl);   // + sits on the last post's line, the heart at the far right
@@ -4064,7 +4109,7 @@ function secretView(root, A, B, nm, nameOf){
     return art;
   };
   var drawFeed = function(){
-    feed.textContent = ""; pager.textContent = ""; list = pd.secret;   // always the live list, even after a save came back
+    feed.textContent = ""; pager.textContent = ""; list = scList();   // always the live list, even after a save came back
     var q = scQ.trim().toLowerCase(), has = function(p){ return !q || (p.t || "").toLowerCase().indexOf(q) >= 0; }, items = [];
     if (scMenu === "heart"){
       list.forEach(function(th){ th.posts.forEach(function(p, j){ if (p.liked && has(p)) items.push({ th:th, solo:true, at:p.at, posts:[{ p:p, j:j }] }); }); });
@@ -4073,7 +4118,7 @@ function secretView(root, A, B, nm, nameOf){
     if (scSort === "old") items.reverse();
     cnt.textContent = String(items.length);
     if (!items.length){
-      feed.append(el("div", "sc-empty", q ? "‘" + scQ.trim() + "’이(가) 들어간 글이 없어요." : scMenu === "heart" ? "하트를 누른 글이 아직 없어요." : can ? "첫 타래를 세워 보세요. 감상, 썰, 혼잣말 무엇이든요." : "아직 세운 타래가 없어요."));
+      feed.append(el("div", "sc-empty", q ? "‘" + scQ.trim() + "’이(가) 들어간 글이 없어요." : scMenu === "heart" ? "하트를 누른 글이 아직 없어요." : canPost ? "첫 타래를 세워 보세요. 감상, 썰, 혼잣말 무엇이든요." : "아직 세운 타래가 없어요."));
       return;
     }
     var pages = Math.ceil(items.length / SC_PER); scPage = Math.max(0, Math.min(scPage, pages - 1));
@@ -4099,6 +4144,9 @@ function secretView(root, A, B, nm, nameOf){
     wrap.append(fab); }
   root.append(wrap);
   drawFeed();
+  scFeedDraw = function(force){   // someone's post came in: only the list is redrawn, and never under a text being written there
+    if (!wrap.isConnected || !pd || scPopClose || (!force && feed.contains(document.activeElement) && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))) return;
+    drawFeed(); };
 }
 function secretViewOld(root, A, B, nm, nameOf){   // replaced by secretView above; kept only so nothing else breaks
   /* Secret opens straight away: the 4-digit PIN was removed */
@@ -4209,7 +4257,7 @@ function renderPair(){
     if (pjt){ window.__pairJump = null; pairTab = "timeline"; tlSet = pjt.id; tlOpen = {}; tlEdit = null;
       if (pjt.events.some(function(e){ return e.id === pj.ev; })){ tlOpen[pj.ev] = true; if (!pj.quiet) tlNoteOpen[pj.ev] = true; tlJust = null;
         setTimeout(function(){ var r = $("pair").querySelector('[data-ev="' + pj.ev + '"]'); if (r) r.scrollIntoView({ block:"center", inline:"center", behavior:"smooth" }); }, 80); } } }
-  if (pj && pj.th){ var thk = pd.secret.findIndex(function(t){ return t.id === pj.th; });   // from a home notification: open Secret on the page that holds this thread
+  if (pj && pj.th){ var thk = scList().findIndex(function(t){ return t.id === pj.th; });   // from a home notification: open Secret on the page that holds this thread
     if (thk >= 0){ window.__pairJump = null; pairTab = "secret"; scMenu = "all"; scSort = "new"; scQ = ""; scReply = scEdit = scDel = null; scPage = Math.floor(thk / SC_PER);
       setTimeout(function(){ var r = $("pair").querySelector('[data-th="' + pj.th + '"]'); if (r) r.scrollIntoView({ block:"center", behavior:"smooth" }); }, 80); } }
   var A = cs[0], B = cs[1] || cs[0], nameOf = function(c){ return c.name || "이름 없음"; }, colorOf = function(c){ return c.versions[0].data.color || ""; };
@@ -10119,13 +10167,13 @@ function connect(){
       me = w[0] || null; meOwner = w[1] === true; meCanEdit = w[2] === true || meOwner;
       mpReady();
       if (me && meOwner && nicksLoaded && !(nicks[me] && nicks[me].owner)) nicksRef.doc(me).set({ name:OWNER_NICK, owner:true, at:Date.now() }).catch(function(){});
-      redrawNotes(); renderStoryViews(); if (view === "log" && !storyTyping()) renderLog(); maybeAskNick();
+      redrawNotes(); renderStoryViews(); if (view === "log" && !storyTyping()) renderLog(); if (view === "pair" && pairTab === "secret" && !pairTyping()) renderPair(); maybeAskNick();
     });
     nicksRef.onSnapshot(function(snap){
       var m = {}; snap.docs.forEach(function(d){ var x = d.data() || {}; var n = String(x.name || "").trim().slice(0,20); if (n) m[d.id] = { name:n, owner:x.owner === true }; });
       var first = !nicksLoaded; nicks = m; nicksLoaded = true;
       if (first && me && meOwner && !(nicks[me] && nicks[me].owner)) nicksRef.doc(me).set({ name:OWNER_NICK, owner:true, at:Date.now() }).catch(function(){});
-      redrawNotes(); maybeAskNick();
+      redrawNotes(); maybeAskNick(); if (view === "pair" && pairTab === "secret" && scFeedDraw) scFeedDraw();
     }, function(){});
 
     homeRef = db.doc("site/home"); quotesRef = db.collection("quotes");
@@ -10167,6 +10215,19 @@ function connect(){
       var m = {}; snap.docs.forEach(function(d){ m[d.id] = d.data(); }); pairs = m; pairsLoaded = true;
       if (view === "home") renderGlass();
       if (view === "pair" && pairView && !editing && !pSaving && !pPending && !snap.metadata.hasPendingWrites && !pairTyping()){ loadPd(); renderPair(); }
+    }, function(){});
+
+    scPostsRef = db.collection("scposts");
+    scPostsRef.onSnapshot(function(snap){
+      gposts = snap.docs.map(function(d){ return gpNorm(d.id, d.data()); });
+      if (view !== "pair" || !pd) return;
+      if (window.__pairJump && window.__pairJump.th){ renderPair(); return; }   // waiting for this very thread
+      var j = JSON.stringify(gposts.filter(function(p){ return p.pair === pd._id; })); if (j === gpJ) return; gpJ = j;
+      if (pairTab === "secret" && scFeedDraw) scFeedDraw();
+    }, function(){});
+    db.doc("site/secret").onSnapshot(function(snap){   // made by the SQL that lets members write; without it they only read
+      var on = snap.exists && (snap.data() || {}).open === true; if (on === scOpen) return; scOpen = on;
+      if (view === "pair" && pairTab === "secret" && !scCanWrite() && !pairTyping()) renderPair();
     }, function(){});
 
     mapRef = db.doc("site/map"); mapStoriesRef = db.collection("mapStories");
