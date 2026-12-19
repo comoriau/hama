@@ -1953,7 +1953,7 @@ button.mp-card:hover{border-color:color-mix(in oklab,var(--muted) 60%,transparen
 .mp-keysw{font-size:calc(11px + var(--k1,1px));font-weight:500;letter-spacing:.04em;color:var(--muted)}
 .mp-gh i{width:8px;height:8px;border-radius:50%;flex:none}
 .mp-gh span{color:var(--muted)}
-.mp-tr{position:relative;display:flex;align-items:center;min-height:62px;transition:opacity .25s}
+.mp-tr{position:relative;display:flex;align-items:center;min-height:62px;padding:5px 0;box-sizing:border-box;transition:opacity .25s}
 .mp-tr.dim{opacity:.3}
 .mp-td{width:128px;flex:none;text-align:right;line-height:1.35}
 .mp-td b{display:block;font-size:calc(11.5px + var(--k1,1px))}
@@ -1962,7 +1962,8 @@ button.mp-card:hover{border-color:color-mix(in oklab,var(--muted) 60%,transparen
 .mp-tdot.key{background:var(--mp-acc);border-color:var(--mp-acc)}
 .mp-tr .mp-card{margin-left:46px;flex:1;min-width:0;min-height:52px;display:flex;align-items:center;gap:12px;padding:8px 14px}
 .mp-tr .mp-card strong{font-size:calc(12.5px + var(--k1,1px));font-weight:500;overflow-wrap:anywhere}
-.mp-tr .mp-tags{flex:1;min-width:0}
+.mp-tt{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px}   /* title + group: the group goes under a long title instead of sliding beneath the faces */
+.mp-tt strong{min-width:0}
 .mp-tr .mp-lead{flex:none;min-width:58px;box-sizing:border-box;text-align:center;padding:4px 10px;font-size:calc(10.5px + var(--k1,1px))}   /* the story's kind, where the icon used to be: same width on every row so the titles line up */
 .mp-tr .mp-face.sm{width:34px;height:34px;margin-left:-8px;font-size:calc(12px + var(--k1,1px))}
 .mp-tr .mp-face.sm:first-child{margin-left:0}
@@ -9507,7 +9508,7 @@ function mpTimeView(root){
       add(tags, mapMode === "w" ? el("span", "mp-tag", mpPartName(mpPartOf(s))) : null, past[s.id] ? el("span", "mp-tag past", "과거편") : null);
       (s.grp || []).forEach(function(g){ tags.append(el("span", "mp-tag grp" + mpGc(g), g)); });
       var lead = mpCenter(s);
-      add(c, el("span", "mp-tag k mp-lead", mpSub(s) || MP_KINDS[s.kind]), el("strong", "", s.title || "제목 없음"), tags, lead.length ? mpFaces(lead, 5) : null);
+      add(c, el("span", "mp-tag k mp-lead", mpSub(s) || MP_KINDS[s.kind]), add(el("span", "mp-tt"), el("strong", "", s.title || "제목 없음"), tags.childNodes.length ? tags : null), lead.length ? mpFaces(lead, 5) : null);
       c.addEventListener("click", function(){ mpOpenStory(s); });
       add(row, add(el("div", "mp-td"), el("b", "", d1), el("small", "", d2)), el("span", "mp-tdot" + (s.key ? " key" : "")), c);
       tl.append(row);
