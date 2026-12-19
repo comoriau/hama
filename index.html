@@ -1041,6 +1041,8 @@ svg.ly-ink path{fill:none;stroke-width:1.2;stroke-linecap:round;opacity:.35}
 .gs-wrap .gs-stage{border-radius:22px;box-shadow:0 40px 80px -40px rgba(30,30,50,.6)}
 .gs-save{position:absolute;right:12px;bottom:12px;z-index:3;height:30px;padding:0 13px;border-radius:15px;font-size:calc(11px + var(--k1,1px));font-weight:500;color:var(--g-ink,var(--ink));background:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.9)}
 .gs-save:hover{background:#fff}
+.modal.zoom-bare .sc-zw{width:fit-content;max-width:100%;margin:0 auto}
+.modal.zoom-bare .sc-zw img.zoom{display:block;max-width:100%;max-height:86vh;max-height:86dvh;border-radius:22px;box-shadow:0 40px 80px -40px rgba(30,30,50,.6)}
 .modal.gal-modal.bare .gs-img{max-height:86vh;max-height:86dvh}
 .modal.gal-modal.bare>.w-head button{color:var(--g-ink,var(--ink))}
 .gs-save:disabled{opacity:.6}
@@ -3875,7 +3877,8 @@ function secretView(root, A, B, nm, nameOf){
   };
   var zoom = function(ids, at){   // one photo, or a post's photos with ‹ › arrows (also ← → keys and swipe)
     ids = [].concat(ids); var i = Math.max(0, Math.min(ids.length - 1, at || 0));
-    openModal("사진", function(body){
+    openModal("사진", function(body, mw){
+      if (mw) mw.classList.add("gal-modal", "bare", "zoom-bare");   // just the photo, no window around it
       var w = el("div", "zoom-wrap sc-zw"), im = el("img", "zoom"), pv = null, nx = null, num = null; im.alt = ""; w.append(im);
       var show = function(){ im.src = imgSrc(ids[i]); if (num){ num.textContent = (i + 1) + " / " + ids.length; pv.disabled = i === 0; nx.disabled = i === ids.length - 1; } };
       var step = function(d){ var k = i + d; if (k < 0 || k >= ids.length) return; i = k; show(); };
