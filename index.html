@@ -1754,7 +1754,6 @@ button.mp-face[aria-pressed="true"]{opacity:1;box-shadow:0 0 0 2px var(--mp-acc)
 .mp-face.sm{width:22px;height:22px;font-size:calc(9px + var(--k1,1px));margin-left:-6px}
 .mp-face.sm:first-child{margin-left:0}
 .mp-fc{display:flex;flex:none}
-.mp-clear{font-size:calc(11px + var(--k1,1px));color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 .mp-sum{font-size:calc(11.5px + var(--k1,1px));color:var(--muted)}
 .mp-bar .switch{margin-left:auto;font-size:calc(11.5px + var(--k1,1px));color:var(--muted)}
 .mp-canvas{position:relative;margin-top:16px;border-radius:22px;border:1px solid var(--line);overflow-x:auto;
@@ -9409,11 +9408,6 @@ function mpFilterBar(){
     kinds.append(b);
   });
   add(bar, el("span", "mp-sep"), kinds);
-  if (mpFiltered()){
-    var n = mapData.stories.filter(mpMatch).length;
-    var cl = el("button", "mp-clear", "선택 해제"); cl.type = "button"; cl.addEventListener("click", function(){ mapChars = []; mapKinds = []; renderMap(); });
-    if (mapChars.length || mapKinds.length) bar.append(cl);
-  }
   return bar;
 }
 function mpKeySwitch(){   // "KEY": show key stories only — sits beside the first part's header
