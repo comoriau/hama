@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <script src="lib/supabase.js"></script>
 <script src="config.js?v=202612170119"></script>
-<script src="gate.js?v=202612200010"></script>
+<script src="gate.js?v=202612200030"></script>
 <style>
 /* Layout idea: one quiet screen. Title top-left, framed picture dead centre,
    numbered menu right-centre, quote widget pinned top-right.
@@ -406,6 +406,15 @@ html:not(.ready) body > *:not(.toast):not(script){visibility:hidden}   /* nothin
 .nick-lab{margin:0 0 12px;font-size:calc(11px + var(--k1,1px));font-weight:500;color:var(--muted);text-align:center}
 .note-in.nick-in{width:min(260px,100%);margin-top:0}
 .nick-in input{flex:1;min-width:0;border:0;background:transparent;outline:0;font-size:calc(13px + var(--k1,1px));font-weight:400;padding:4px 0}
+/* the colour a member's profile circle is filled with, picked together with the nickname */
+.nick-cols{display:grid;grid-template-columns:repeat(7,26px);gap:9px;justify-content:center;margin:18px 0 0}
+.nick-lab.col{margin:20px 0 -6px}
+.nick-col{position:relative;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:0;padding:0;background:var(--c);cursor:pointer;transition:transform .15s}
+.nick-col:hover{transform:scale(1.1)}
+.nick-col[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.nick-col.any{display:block;background:conic-gradient(#f2a3a3,#f2dc9b,#a9dcae,#9fcbef,#c3b1ee,#f0a9cf,#f2a3a3)}
+.nick-col.any[aria-pressed=true]{background:var(--c)}
+.nick-col.any input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .nick-in input::placeholder{font-size:calc(10px + var(--k1,1px));font-weight:500;letter-spacing:normal;text-transform:uppercase;color:var(--muted);opacity:1}
 .chip-edit input{border:0;background:transparent;font-size:calc(12.5px + var(--k1,1px));font-weight:500;width:260px;max-width:60vw;outline:0;padding:5px 0}
 .pick-row{display:flex;flex-wrap:wrap;gap:18px}
@@ -2272,6 +2281,7 @@ body[data-theme="glass"][data-view="pair"]{background:color-mix(in oklab,var(--t
 .sc-sort:hover{background:#fff}
 .sc-sort svg{color:var(--s-soft)}
 .sc-av{position:relative;flex:none;width:44px;height:44px;box-sizing:border-box;border-radius:50%;overflow:hidden;display:grid;place-items:center;border:2px solid #fff;background:color-mix(in oklab,var(--tone) 30%,#ffffff);box-shadow:0 6px 14px -8px rgba(40,40,60,.4);font-size:17px;font-weight:500;color:var(--s-ink)}
+.sc-av.fill{border:0;background:var(--c)}   /* a member: just their colour */
 .sc-av.big{width:60px;height:60px;font-size:22px}
 .sc-av img{width:100%;height:100%;object-fit:cover;display:block}
 .sc-prof{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;margin-bottom:14px;padding:14px 18px;border-radius:24px;border:1px dashed var(--s-soft);background:rgba(255,255,255,.45)}
@@ -3091,7 +3101,7 @@ var state = clone(DEFAULT);
 var quotes = [];          // [{id,text,who,from}]
 var currentQuote = null;
 var db = null, assets = null, homeRef = null, quotesRef = null;
-var me = null, meOwner = false, meCanEdit = false, nicks = {}, nicksRef = null, nicksLoaded = false, nickAsked = false, noteDraws = [];   // nicknames: viewer id -> { name, owner }
+var me = null, meOwner = false, meCanEdit = false, nicks = {}, nicksRef = null, nicksLoaded = false, nickAsked = false, noteDraws = [];   // nicknames: viewer id -> { name, owner, c (picked colour), at }
 var OWNER_NICK = "r";   // the owner's nickname; comments written before nicknames existed are the owner's
 var sessionUrls = {};     // asset id -> url returned this visit
 var editing = false, tab = "title";
@@ -3905,7 +3915,7 @@ function secretView(root, A, B, nm, nameOf){
   var face = function(big){ var av = el("span", "sc-av" + (big ? " big" : ""));
     if (pd.scPhoto){ var im = el("img"); im.alt = ""; im.src = imgSrc(pd.scPhoto.id); av.append(im); } else av.textContent = whoName().slice(0, 1).toUpperCase();
     return av; };
-  var gFace = function(id){ return el("span", "sc-av", Array.from(nickOf(id))[0].toUpperCase()); };   // a member: the first letter of the nickname
+  var gFace = function(id){ var f = el("span", "sc-av fill"); f.style.setProperty("--c", nickCols()[id] || "#d5d7de"); return f; };   // a member: a circle of their own colour
   var myFace = function(){ return can ? face() : gFace(me); }, faceOf = function(p){ return scByOwner(p) ? face() : gFace(p.by); }, nameBy = function(p){ return scByOwner(p) ? whoName() : nickOf(p.by); };
   var hl = function(node, text, q){   // search words are marked in the text
     if (!q){ node.textContent = text; return; }
@@ -6701,6 +6711,35 @@ function chapName(st){ var c = catOf(st.cat), ch = c && c.chapters.find(function
 function charNames(st){ return st.chars.map(function(id){ var c = chars.find(function(x){ return x.id === id; }); return c ? (c.name || "이름 없음") : null; }).filter(Boolean); }
 
 /* ---------- nicknames: shown in bold in front of each comment ---------- */
+/* every member has a colour of their own. Picked with the nickname (kept in the nick doc as c); whoever has none gets the next free one
+   in order of joining, so it stays the same for everybody and is never shared. */
+var NICK_COLS = ["#f4a8a0","#9cc9ee","#f3d488","#b9a6ea","#9fd8b0","#f2a5c8","#8fd3d0","#f5bd8c","#a7b4f0","#cfdc8e","#dba3e0","#8cbfa0","#e98f9d","#7fb0d8","#e0b96a","#9a8fd0","#b6e0c8","#e7b9a4","#74bcc4","#d68ab0","#a9c27a","#c9b8f2","#d9a079","#8fa3c4"];
+function nickCols(){   // viewer id -> colour
+  var ids = Object.keys(nicks).filter(function(id){ return !nicks[id].owner; }).sort(function(a, b){ return (nicks[a].at || 0) - (nicks[b].at || 0) || (a < b ? -1 : 1); }), out = {}, used = {}, k = 0;
+  ids.forEach(function(id){ var c = nicks[id].c; if (c && !used[c]){ out[id] = c; used[c] = 1; } });
+  ids.forEach(function(id){ if (out[id]) return; var c;
+    do { c = k < NICK_COLS.length ? NICK_COLS[k] : hslHex(k * 137.5 % 360, 45 + k % 3 * 12, 66 + k % 4 * 5); k++; } while (used[c]);
+    out[id] = c; used[c] = 1; });
+  return out;
+}
+function hslHex(h, s, l){ s /= 100; l /= 100; var a = s * Math.min(l, 1 - l);
+  return "#" + [0, 8, 4].map(function(n){ var k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }).join(""); }
+function nickColTaken(c){   // someone already has this colour, or one the eye can't tell from it
+  var rgb = function(x){ return [1, 3, 5].map(function(i){ return parseInt(x.slice(i, i + 2), 16); }); }, a = rgb(c), cols = nickCols();
+  return Object.keys(cols).some(function(id){ if (id === me) return false; var b = rgb(cols[id]); return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 24; });
+}
+window.__nickPicker = function(){   // the colour circles under the nickname box (also used by the guestbook); get() is the colour, or "" when it was just taken
+  var free = NICK_COLS.filter(function(c){ return !nickColTaken(c); }).slice(0, 13), box = el("div"), g = el("div", "nick-cols"), any = el("label", "nick-col any"), ci = el("input");
+  var cur = free.length ? free[Math.floor(Math.random() * free.length)] : "";
+  while (!cur || nickColTaken(cur)) cur = hslHex(Math.random() * 360, 55, 74);
+  var paint = function(){ var hit = false; g.querySelectorAll("button").forEach(function(b){ var on = b.dataset.c === cur; if (on) hit = true; b.setAttribute("aria-pressed", String(on)); });
+    any.setAttribute("aria-pressed", String(!hit)); any.style.setProperty("--c", cur); ci.value = cur; };
+  free.forEach(function(c, i){ var b = el("button", "nick-col"); b.type = "button"; b.dataset.c = c; b.style.setProperty("--c", c); b.setAttribute("aria-label", "프로필 색 " + (i + 1)); b.addEventListener("click", function(){ cur = c; paint(); }); g.append(b); });
+  ci.type = "color"; ci.setAttribute("aria-label", "프로필 색 직접 고르기"); any.title = "직접 고르기"; any.append(ci); g.append(any);
+  ci.addEventListener("input", function(){ cur = ci.value.toLowerCase(); paint(); });
+  add(box, el("p", "nick-lab col", "프로필 색상"), g); paint();
+  return { node:box, get:function(){ if (!nickColTaken(cur)) return cur; toast("다른 회원이 쓰는 색이에요. 다른 색을 골라 주세요"); return ""; } };
+};
 function ownerNick(){ var k = Object.keys(nicks).find(function(id){ return nicks[id].owner; }); return k ? nicks[k].name : OWNER_NICK; }
 function nickOf(id){ if (!id) return ownerNick(); return (nicks[id] && nicks[id].name) || (id === me && meOwner ? OWNER_NICK : "익명"); }
 function myNick(){ if (meOwner) return OWNER_NICK; return me && nicks[me] && nicks[me].name ? nicks[me].name : ""; }
@@ -6711,20 +6750,21 @@ function askNick(then){
   if (!meCanEdit && !window.__canNote){ toast("이 홈에 코멘트를 남길 권한이 없어요"); return; }
   openModal("Nickname", function(body){
     body.classList.add("nick-body");
-    var form = el("div", "note-in nick-in"), inp = el("input"), ok = el("button", "note-send"), busy = false;
+    var form = el("div", "note-in nick-in"), inp = el("input"), ok = el("button", "note-send"), busy = false, pick = window.__nickPicker();
     inp.type = "text"; inp.maxLength = 20; inp.placeholder = "hama nice trip!"; inp.setAttribute("aria-label", "닉네임");
     ok.title = "닉네임 정하기"; ok.setAttribute("aria-label", "닉네임 정하기");
     ok.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.9 0 1.5 1.2 1.5 2.6v4.6l7.5 4.6v2l-7.5-2.3v4.3l2.2 1.6V21L12 20l-3.7 1v-1.6l2.2-1.6v-4.3L3 15.8v-2l7.5-4.6V4.6C10.5 3.2 11.1 2 12 2z"/></svg>';
     var save = function(){
       var n = inp.value.trim(); if (!n){ inp.focus(); return; } if (busy) return; busy = true;
       if (Object.keys(nicks).some(function(id){ return id !== me && nicks[id].name === n; }) || n === ownerNick()){ busy = false; toast("이미 있는 닉네임이에요. 다른 닉네임을 써 주세요"); inp.focus(); return; }
-      nicksRef.doc(me).set({ name:n, at:Date.now() }).then(function(){
-        nicks[me] = { name:n, owner:false }; closeModal(); redrawNotes(); if (then) then();
+      var col = pick.get(), at = Date.now(); if (!col){ busy = false; return; }
+      nicksRef.doc(me).set({ name:n, c:col, at:at }).then(function(){
+        nicks[me] = { name:n, owner:false, c:col, at:at }; closeModal(); redrawNotes(); if (then) then();
       }, function(){ busy = false; toast("닉네임을 저장하지 못했어요. 다시 시도해 주세요"); });
     };
     ok.addEventListener("click", save);
     inp.addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); save(); } });
-    body.append(el("p", "nick-lab", "닉네임 입력 (변경 불가)"), add(form, inp, ok));
+    body.append(el("p", "nick-lab", "닉네임 입력 (변경 불가)"), add(form, inp, ok), pick.node);
     setTimeout(function(){ inp.focus(); }, 0);
   });
 }
@@ -10170,7 +10210,7 @@ function connect(){
       redrawNotes(); renderStoryViews(); if (view === "log" && !storyTyping()) renderLog(); if (view === "pair" && pairTab === "secret" && !pairTyping()) renderPair(); maybeAskNick();
     });
     nicksRef.onSnapshot(function(snap){
-      var m = {}; snap.docs.forEach(function(d){ var x = d.data() || {}; var n = String(x.name || "").trim().slice(0,20); if (n) m[d.id] = { name:n, owner:x.owner === true }; });
+      var m = {}; snap.docs.forEach(function(d){ var x = d.data() || {}; var n = String(x.name || "").trim().slice(0,20); if (n) m[d.id] = { name:n, owner:x.owner === true, c:isHex(x.c) ? x.c.toLowerCase() : "", at:Number(x.at) || 0 }; });
       var first = !nicksLoaded; nicks = m; nicksLoaded = true;
       if (first && me && meOwner && !(nicks[me] && nicks[me].owner)) nicksRef.doc(me).set({ name:OWNER_NICK, owner:true, at:Date.now() }).catch(function(){});
       redrawNotes(); maybeAskNick(); if (view === "pair" && pairTab === "secret" && scFeedDraw) scFeedDraw();

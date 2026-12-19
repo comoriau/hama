@@ -684,14 +684,16 @@
         var box = el("div", "gt-nick"), f = el("div", "note-in nick-in"), inp = el("input"), ok = el("button", "note-send");
         inp.type = "text"; inp.maxLength = 20; inp.placeholder = "hama nice trip!"; inp.setAttribute("aria-label", "닉네임");
         ok.type = "button"; ok.title = "닉네임 정하기"; ok.setAttribute("aria-label", "닉네임 정하기"); ok.innerHTML = PLANE;
-        add(box, el("p", "nick-lab", "닉네임 입력 (변경 불가)"), add(f, inp, ok));
+        var pick = window.__nickPicker ? window.__nickPicker() : null;   // the profile colour, the same circles as the page's own nickname window
+        add(box, el("p", "nick-lab", "닉네임 입력 (변경 불가)"), add(f, inp, ok), pick && pick.node);
         body.insertBefore(box, sec);
         inp.focus();
         var save = function(){
           var n = inp.value.trim(); if (!n){ inp.focus(); return; }
           if (Object.keys(nicks).some(function(k){ return k !== me.id && nicks[k].name === n; })){ toast("이미 있는 닉네임이에요. 다른 닉네임을 써 주세요"); return; }
+          var col = pick ? pick.get() : ""; if (pick && !col) return;
           ok.disabled = true;
-          docRef("nicks/" + me.id).set({ name:n, at:Date.now() }).then(function(){
+          docRef("nicks/" + me.id).set(col ? { name:n, c:col, at:Date.now() } : { name:n, at:Date.now() }).then(function(){
             nicks[me.id] = { name:n, owner:false }; box.remove(); then();
           }, function(){ ok.disabled = false; toast("닉네임을 저장하지 못했어요"); });
         };
