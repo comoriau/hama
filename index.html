@@ -8228,12 +8228,12 @@ function lxRender(st, blocks, o, scale){
       }
       items.push(it);
     });
-    // bubble form: the face + bubble group sits in the middle, the same room left and right
+    // bubble form: without a photo, the face + bubble group sits in the middle, the same room left and right
     var OFF = 0;
     if (bubble){
       var GW = 0; items.forEach(function(it){ if (it.b.t === "say") GW = Math.max(GW, AV + AVG + Math.max(it.bw, it.nh ? tw(it.sp.name, nameF) + 3 : 0)); });
       if (GW){ if (items.every(function(it){ return it.b.t === "say"; })){ W = Math.max(480, Math.min(W, Math.ceil(GW) + 2 * PAD)); CW = W - 2 * PAD; }   // shrinks to the bubbles, but never below 480 (960px file)
-        OFF = Math.max(0, (CW - GW) / 2); }
+        OFF = items.some(function(it){ return it.im; }) ? 0 : Math.max(0, (CW - GW) / 2); }   // with a photo: the faces line up with its left edge
     }
     var H = PAD * 2 + items.reduce(function(a, it){ return a + it.gap + it.h; }, 0);
     if (H * k > 16000) k = Math.max(1, 16000 / H);   // very long picks: stay inside what a canvas can hold
