@@ -3106,7 +3106,7 @@ var OWNER_NICK = "r";   // the owner's nickname; comments written before nicknam
 var sessionUrls = {};     // asset id -> url returned this visit
 var editing = false, tab = "title";
 var chars = [], charsRef = null, confirmDel = null, view = "home";
-var cur = null, curId = null, curVerId = null, charsLoaded = false;
+var cur = null, curId = null, curVerId = null, charsLoaded = false, homeSeen = false;
 var newLay = "h", cgSel = null, draft = null, entryId = null, chapEdit = false, pendingRead = null, newType = "quote";
 function tryPendingRead(){
   if (!pendingRead) return;
@@ -4255,7 +4255,7 @@ function renderPair(){
   root.append(add(el("div", "g-bg gs-bg"))); root.firstChild.setAttribute("aria-hidden", "true");
   root.append(backBtn("TRIP", "trip"));
   var cs = (pairView || []).map(function(id){ return tchars().find(function(c){ return c.id === id; }); }).filter(Boolean);
-  if (cs.length < (pairGroup ? 1 : 2)){ root.append(el("p", "d-load", (db && !charsLoaded) ? "불러오는 중…" : pairGroup ? "이 그룹에 캐릭터가 없어요." : "페어를 찾을 수 없어요. Trip에서 좌석 두 개를 다시 골라 주세요.")); return; }
+  if (cs.length < (pairGroup ? 1 : 2)){ root.append(el("p", "d-load", (window.claude && !(charsLoaded && homeSeen)) ? "불러오는 중…" : pairGroup ? "이 그룹에 캐릭터가 없어요." : "페어를 찾을 수 없어요. Trip에서 좌석 두 개를 다시 골라 주세요.")); return; }
   if (!pd || pd._id !== curPairId(cs)){ loadPd(); pairTab = "profile"; tlSet = null; tlOpen = {}; scDraft = ""; scReply = scEdit = scDel = null; scPage = 0; scQ = ""; scMenu = "all"; scImgs = []; scReplyImgs = []; }
   if (pairTab === "story") pairTab = "profile";   // the pair Story tab is gone
   if (!pairGroup && pd.lead && cs[1] && cs[1].id === pd.lead) cs = [cs[1], cs[0]];   // a pair fixed one way round: whichever seat was picked first, the fixed one stays on the left
@@ -10220,6 +10220,7 @@ function connect(){
     var slow = setTimeout(function(){ toast("저장된 내용을 아직 불러오지 못했어요"); }, 10000);
     homeRef.onSnapshot(function(snap){
       if (!snap.metadata.fromCache) clearTimeout(slow);
+      if (!homeSeen){ homeSeen = true; setTimeout(function(){ if (view === "pair" && !pairView){ resolvePair(); renderPair(); } }, 0); }   // a pair with a guest: the guest comes with the home's data
       if (dirty || saving || snap.metadata.hasPendingWrites) return;   // don't fight local edits
       if (!snap.exists){ if (!snap.metadata.fromCache) markReady(); return; }
       var next = normalize(snap.data());
@@ -10288,7 +10289,7 @@ function connect(){
       chars = snap.docs.map(function(d){ return normalizeChar(d.id, d.data()); }).sort(charOrder); warmImages();
       charsLoaded = true;
       if (view === "trip" && !tripTyping()) renderTrip();
-      if (view === "pair"){ if (!pairView) resolvePair(); if (!pairTyping()) renderPair(); }
+      if (view === "pair"){ if (!pairView || pairGroup) resolvePair(); if (!pairTyping()) renderPair(); }   // a group is looked up again: on a refresh its members were not here yet
       if (view === "read") renderRead();
       if (view === "log" && !storyTyping()) renderLog();
       if (view === "story" || view === "cat"){ if (!storyTyping()) renderStoryViews(); }
