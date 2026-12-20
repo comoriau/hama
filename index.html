@@ -2230,6 +2230,9 @@ body[data-theme="glass"][data-view="pair"]{background:color-mix(in oklab,var(--t
 .ck-box:disabled{cursor:default}
 .ck-box:not(:disabled):hover{border-color:var(--ink)}
 .sc-tx{margin:4px 0 0;font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.sc-twl a{color:var(--s-acc);text-decoration:underline;text-underline-offset:2px}
+.sc-tw{display:block;width:100%;max-width:550px;height:1px;margin:0;border:0;opacity:0;color-scheme:light;transition:opacity .3s}
+.sc-tw.on{margin-top:10px;opacity:1}
 .sc-acts{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:8px}
 .sc-foot{margin:4px 0 0 58px}
 .sc-more{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 13px;border-radius:15px;font-size:12px;font-weight:500;color:var(--s-soft);background:rgba(29,29,32,.04);transition:background .2s,color .2s}
@@ -3697,6 +3700,35 @@ function normSecret(a){
       var im = Array.isArray(p.imgs) ? p.imgs.slice(0,4).filter(function(i){ return i && typeof i.id === "string"; }).map(function(i){ return { id:i.id }; }) : [];
       return { id:str(p.id,20) || uid(), t:p.t.slice(0,2000), at:typeof p.at === "number" ? p.at : 0, liked:p.liked === true, imgs:im, q:str(p.q,40), hl:normHl(p.hl) }; }).filter(function(p){ return p.t || p.imgs.length || p.q; }) }; }).filter(function(t){ return t.posts.length; }) : [];
 }
+/* A post link from X (Twitter) in a Secret post shows X's own card (face, words, photos) under the text. The card is X's embed page in a frame,
+   so nothing of X runs inside this page. It tells us its height when it has drawn; only then the bare link is hidden. A deleted or private post never
+   draws, so its link simply stays. */
+var TW_RE = /https?:\/\/(?:www\.|mobile\.|m\.)?(?:x|twitter)\.com\/(?:i\/web|\w+)\/status(?:es)?\/(\d{1,20})(?!\d)[\w\-.~:\/?#@!$&*+,;=%]*/gi, twH = {};   // twH: card heights already known, so a redraw doesn't jump
+function twShow(f, h){ f.style.height = h + "px"; f.classList.add("on"); var b = f.closest(".sc-body"); if (!b) return;
+  b.querySelectorAll('.sc-twl[data-tw="' + f.dataset.tw + '"]').forEach(function(x){ x.hidden = true; });
+  var tx = b.querySelector(".sc-tx"); if (tx && ![].some.call(tx.childNodes, function(n){ return !n.hidden && n.textContent.trim(); })) tx.hidden = true; }
+function twCards(tx, body){   // tx: the post's text, already on screen. Characters are only wrapped, never changed, so highlighter positions still match
+  var ids = [], w = document.createTreeWalker(tx, NodeFilter.SHOW_TEXT), ns = [], n; while ((n = w.nextNode())) ns.push(n);
+  ns.forEach(function(t){
+    var v = t.nodeValue, fr = document.createDocumentFragment(), at = 0, m; TW_RE.lastIndex = 0;
+    while ((m = TW_RE.exec(v))){
+      if (ids.indexOf(m[1]) < 0){ if (ids.length >= 4) break; ids.push(m[1]); }
+      var e = m.index + m[0].length, nl = (m.index === 0 || v.charAt(m.index - 1) === "\n") && v.charAt(e) === "\n" ? "\n" : "";   // a link on its own line takes its line break along
+      var sp = el("span", "sc-twl"), a = el("a", "", m[0]); sp.dataset.tw = m[1]; a.href = m[0]; a.target = "_blank"; a.rel = "noopener noreferrer"; sp.append(a); if (nl) sp.append(nl);
+      fr.append(v.slice(at, m.index), sp); at = e + nl.length; TW_RE.lastIndex = at;
+    }
+    if (at){ fr.append(v.slice(at)); t.replaceWith(fr); }
+  });
+  ids.forEach(function(id){
+    var f = el("iframe", "sc-tw"); f.dataset.tw = id; f.title = "트윗"; f.loading = "lazy"; f.referrerPolicy = "no-referrer"; f.setAttribute("scrolling", "no"); f.allowFullscreen = true;
+    f.src = "https://platform.twitter.com/embed/Tweet.html?id=" + id + "&dnt=true&lang=ko&theme=light"; body.append(f); if (twH[id]) twShow(f, twH[id]); });
+}
+window.addEventListener("message", function(e){
+  if (e.origin !== "https://platform.twitter.com" && e.origin !== "https://platform.x.com") return;
+  var d = e.data && e.data["twttr.embed"], q = d && d.params && d.params[0], h = q && Math.ceil(Number(q.height));
+  if (!d || d.method !== "twttr.private.resize" || !(h > 0)) return; h = Math.min(h, 4000);
+  document.querySelectorAll("iframe.sc-tw").forEach(function(f){ if (f.contentWindow === e.source){ twH[f.dataset.tw] = h; twShow(f, h); } });
+});
 function scCanWrite(){ return editing || meCanEdit || !db; }
 /* Members write in Secret too. The owner's own threads stay inside the pair doc (pd.secret); every other post, and the owner's
    answers inside a member's thread, is a document of its own in "scposts": { pair, th (thread it belongs to), t, q, imgs, at, by, liked, hl }.
@@ -4077,7 +4109,7 @@ function secretView(root, A, B, nm, nameOf){
       };
       qb2.addEventListener("click", function(){ scPickQuote(A, B, function(st){ scEditQ = st.id; edraw(); }); });
       add(body, et, eth, add(el("div", "sc-acts"), qb2, no, ok)); edraw();
-    } else if (p.t){ var tx = el("p", "sc-tx"); hl(tx, p.t, q); body.append(tx); if (!q){ var p1 = p; hlPaint(tx, p.t, p.hl, function(n){ if (p1.g) gpSet(p1, { hl:n }); else { p1.hl = n; touchPair(); flushPair(); } renderPair(); }); } }
+    } else if (p.t){ var tx = el("p", "sc-tx"); hl(tx, p.t, q); body.append(tx); if (!q){ var p1 = p; hlPaint(tx, p.t, p.hl, function(n){ if (p1.g) gpSet(p1, { hl:n }); else { p1.hl = n; touchPair(); flushPair(); } renderPair(); }); } twCards(tx, body); }
     if (scEdit !== p.id && p.imgs && p.imgs.length){
       var g = el("div", "sc-imgs n" + p.imgs.length);
       p.imgs.forEach(function(m, mk){ var b = el("button"), im = el("img"); b.type = "button"; b.setAttribute("aria-label", "사진 크게 보기"); im.alt = ""; im.loading = "lazy"; im.src = imgSrc(m.id);
