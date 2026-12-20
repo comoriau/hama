@@ -1622,7 +1622,7 @@ body[data-theme="glass"][data-view="story"]{background:color-mix(in oklab,var(--
 @media (max-width:680px){.story-cols.gs-cols{grid-template-columns:minmax(0,1fr)}}
 .gs-panel{grid-area:auto}
 .gs-pics{display:none}
-@media (min-width:1101px){   /* computer: list menus three to a row; novel / card menus two to a row, with wide pictures stacked to the same height, so no cell is left empty */
+@media (min-width:1101px){   /* computer: list menus three to a row; novel / card menus two to a row, each with two wide pictures stacked, so no cell is left empty */
   .story-cols.gs-cols:has(>.wide){grid-template-columns:repeat(6,minmax(0,1fr))}
   .story-cols.gs-cols:has(>.wide)>*{grid-column:span 2}
   .story-cols.gs-cols>.gs-panel.wide{grid-column:span 3;align-self:stretch;display:flex;flex-direction:column}
@@ -1634,9 +1634,9 @@ body[data-theme="glass"][data-view="story"]{background:color-mix(in oklab,var(--
   .gs-pic .gc-in{box-sizing:border-box;height:100%}
   .gs-pic .gc-tx{max-height:calc(4 * var(--lh) * 1em);overflow:hidden}
   .gs-pic>small{padding:0 4px;min-height:1.4em;font-size:calc(10px + var(--k1,1px));color:var(--g-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .gs-pic .paper{flex:1;border-radius:12px;box-shadow:0 14px 28px -20px rgba(40,40,60,.4),inset 0 0 0 1px rgba(0,0,0,.05);background-size:auto max(100%,290px);background-position:top left;display:flex;flex-direction:column}   /* the paper is cut before its menu mark (84% across), which would cover the name */
+  .gs-pic .paper{flex:1;border-radius:12px;box-shadow:0 14px 28px -20px rgba(40,40,60,.4),inset 0 0 0 1px rgba(0,0,0,.05);background-size:cover;display:flex;flex-direction:column}   /* as tall as the card beside it; only the plain middle of the paper shows */
   .gs-pic .paper-in{flex:1;min-height:46cqw;box-sizing:border-box;padding:7cqw 12cqw 4cqw}
-  .gs-pic .paper-tr{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;font-size:calc(12.5px + var(--k1,1px));line-height:1.75}
+  .gs-pic .paper-tr{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:11;font-size:calc(12.5px + var(--k1,1px));line-height:1.75}
   .gs-pic .paper-meta{font-size:calc(10px + var(--k1,1px));top:18px;right:22px}
 }
 .gs-panel .g-head{gap:6px}
@@ -7844,8 +7844,9 @@ function gStoryPanel(it, i, items, list){ // theme 2: one glass panel per menu, 
   });
   p.append(rows);
   var pics = editing || (it.kind !== "novel" && it.kind !== "card") ? [] : list.filter(function(st){ return st.type === "quote"; });
-  pics = it.kind === "card" ? sortStories(pics, it).slice(0, 2) : pics.slice(0, 3);   // cards: the first two in the order set by hand on their page; novels: the three newest, together as tall as the two cards
-  if (pics.length){   // computer: novel and card menus take half the width and show a few posts as pictures (paper pages / the cards themselves); narrower screens keep the rows
+  if (it.kind === "card") pics.sort(function(a, b){ return (a.lay === "v") - (b.lay === "v"); });   // wide cards first (newest first among them); upright ones only fill in
+  pics = pics.slice(0, 2);
+  if (pics.length){   // computer: novel and card menus take half the width and show their two newest as pictures (a paper page / the card itself); narrower screens keep the rows
     var box = el("div", "gs-pics"); p.classList.add("wide");
     pics.forEach(function(st){
       var b = el("button", "gs-pic"), cn = chapName(st), or = glassLang === "or" && !!st.original, pic; b.type = "button"; b.setAttribute("aria-label", gMeta(st) + " 열기");
