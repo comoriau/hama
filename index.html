@@ -2817,6 +2817,8 @@ mark.uhl{--hlc:color-mix(in srgb,var(--hl) 72%,transparent);background:linear-gr
 .tls-bub mark.uhl{color:var(--tls-ink)}
 .hlbar{position:fixed;z-index:9999;display:flex;flex-direction:column;gap:8px;padding:10px 12px;max-width:min(92vw,380px);background:#fff;color:#2a2a2e;border:1px solid rgba(0,0,0,.07);border-radius:16px;box-shadow:0 16px 36px -14px rgba(30,30,45,.35)}
 .hlbar[hidden]{display:none}
+.dotbub{position:fixed;z-index:9999;min-width:52px;height:38px;padding:0 16px;border-radius:13px;border:1px solid rgba(0,0,0,.06);background:#fff;color:#1d1d20;font-family:"Pretendard KR","Pretendard JP Variable",sans-serif;font-size:19px;font-weight:500;line-height:1;cursor:pointer;box-shadow:0 10px 28px -8px rgba(30,30,50,.35)}
+.dotbub[hidden]{display:none}
 .hl-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
 .hl-row2{padding-top:8px;border-top:1px solid rgba(0,0,0,.07)}
 .hlsw{position:relative;flex:none;width:26px;height:26px;border-radius:50%;background:var(--c,#fff);border:1px solid rgba(0,0,0,.1);cursor:pointer;overflow:hidden;transition:transform .12s}
@@ -4155,7 +4157,7 @@ function secretView(root, A, B, nm, nameOf){
   };
   var drawFeed = function(){
     feed.textContent = ""; pager.textContent = ""; list = scList();   // always the live list, even after a save came back
-    var q = scQ.trim().toLowerCase(), has = function(p){ return !q || (p.t || "").toLowerCase().indexOf(q) >= 0; }, items = [];
+    var q = scQ.trim().toLowerCase(), has = function(p){ return !q || (p.t || "").split("\u2060").join("").toLowerCase().indexOf(q) >= 0; }, items = [];
     if (scMenu === "heart"){
       list.forEach(function(th){ th.posts.forEach(function(p, j){ if (p.liked && has(p)) items.push({ th:th, solo:true, at:p.at, posts:[{ p:p, j:j }] }); }); });
       items.sort(function(a, b){ return b.at - a.at; });
@@ -10383,6 +10385,67 @@ function connect(){
       else m.addedNodes.forEach(walk);
     });
   }).observe(document.body, { childList:true, subtree:true, characterData:true });
+
+  /* Choosing between "..." and "⋯" while writing, like the iPhone's text replacement: right after "..." (or "⋯") a small bubble offers the
+     other one; ignoring it keeps what was typed. Dots typed from now on carry an invisible joiner (U+2060) after every two, so the swap
+     above leaves them alone. Older "..." has none and keeps showing as "⋯"; when such text is opened for editing it is turned into "⋯", as seen on screen. */
+  var J = "\u2060", bub = null, at = null, quiet = "", busy = false;
+  var dots = function(n){ var o = ""; for (var i = 0; i < n; i++) o += (i && i % 2 === 0 ? J : "") + "."; return o; };
+  var mark = function(v){ return v.replace(/\.{3,}/g, function(x){ return dots(x.length); }); };
+  var field = function(t){ if (!t || t.nodeType !== 1) return null;
+    if (t.tagName === "TEXTAREA") return t;
+    if (t.tagName === "INPUT") return t.type === "text" && !/username|password|email|url/.test(t.autocomplete || "") ? t : null;
+    return t.isContentEditable ? t.closest("[contenteditable]") : null; };
+  var remap = function(f, fn){   // rewrites the field's text in place and keeps the cursor on the same spot
+    if (f.value !== undefined){ var v = f.value, nv = fn(v); if (nv === v) return;
+      var a = fn(v.slice(0, f.selectionStart)).length, b = fn(v.slice(0, f.selectionEnd)).length; f.value = nv; try{ f.setSelectionRange(a, b); }catch(_){} return; }
+    var sel = window.getSelection(), w = document.createTreeWalker(f, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())){ var x = n.nodeValue, y = fn(x); if (y === x) continue;
+      var here = sel.rangeCount && sel.isCollapsed && sel.anchorNode === n, o = here ? fn(x.slice(0, sel.anchorOffset)).length : 0;
+      n.nodeValue = y; if (here) sel.collapse(n, Math.min(o, y.length)); }
+  };
+  var caret = function(f){   // the text just before the cursor, or null while something is selected
+    if (f.value !== undefined) return f.selectionStart === f.selectionEnd ? { f:f, t:f.value.slice(0, f.selectionStart), e:f.selectionStart } : null;
+    var s = window.getSelection(); if (!s.rangeCount || !s.isCollapsed || !f.contains(s.anchorNode) || s.anchorNode.nodeType !== 3) return null;
+    return { f:f, n:s.anchorNode, t:s.anchorNode.nodeValue.slice(0, s.anchorOffset), e:s.anchorOffset }; };
+  var rectOf = function(c, from){
+    if (c.n){ var g = document.createRange(); g.setStart(c.n, from); g.setEnd(c.n, c.e); return g.getBoundingClientRect(); }
+    var cs = getComputedStyle(c.f), r = c.f.getBoundingClientRect(), k = c.f.offsetWidth ? r.width / c.f.offsetWidth : 1, m = el("div"), sp = el("span", "", c.t.slice(from));
+    ["fontFamily","fontSize","fontWeight","fontStyle","letterSpacing","lineHeight","textAlign","textIndent","paddingTop","paddingRight","paddingBottom","paddingLeft","wordBreak","overflowWrap","lineBreak"].forEach(function(q){ m.style[q] = cs[q]; });
+    m.style.cssText += ";position:absolute;visibility:hidden;left:0;top:0;box-sizing:border-box;width:" + (c.f.clientWidth) + "px;white-space:" + (c.f.tagName === "INPUT" ? "pre" : "pre-wrap");
+    m.append(document.createTextNode(c.t.slice(0, from)), sp); c.f.parentNode.append(m);
+    var mr = m.getBoundingClientRect(), q = sp.getBoundingClientRect(), L = r.left + c.f.clientLeft * k + (q.left - mr.left) - c.f.scrollLeft * k, T = r.top + c.f.clientTop * k + (q.top - mr.top) - c.f.scrollTop * k;
+    m.remove(); return { left:L, top:T, width:q.width, bottom:T + q.height }; };
+  var hide = function(){ if (bub) bub.hidden = true; at = null; };
+  var swap = function(){ var a = at; if (!a) return; hide();
+    var c = caret(a.f); if (!c || c.t !== a.t) return;
+    if (c.n) window.getSelection().setBaseAndExtent(c.n, a.from, c.n, c.e); else c.f.setSelectionRange(a.from, c.e);
+    quiet = c.t.slice(0, a.from) + a.to; document.execCommand("insertText", false, a.to); hide(); };
+  var look = function(){
+    var f = field(document.activeElement), c = f && caret(f), m = c && /(?:\.\u2060?){2,}\.$|⋯+$/.exec(c.t);
+    if (!m || c.t === quiet){ if (!m) quiet = ""; hide(); return; }
+    quiet = "";
+    var mid = m[0].charAt(0) === "⋯", to = mid ? dots(m[0].length * 3) : "⋯".repeat(Math.max(1, Math.round(m[0].split(J).join("").length / 3)));
+    at = { f:f, t:c.t, from:m.index, to:to };
+    if (!bub){ bub = el("button", "dotbub"); bub.type = "button"; bub.tabIndex = -1;
+      bub.addEventListener("pointerdown", function(e){ e.preventDefault(); }); bub.addEventListener("mousedown", function(e){ e.preventDefault(); });   // the keyboard and cursor stay
+      bub.addEventListener("click", swap); document.body.append(bub); }
+    bub.textContent = to; bub.setAttribute("aria-label", mid ? "점 세 개(...)로 바꾸기" : "가운데 점(⋯)으로 바꾸기"); bub.title = bub.getAttribute("aria-label"); bub.hidden = false;
+    var r = rectOf(c, m.index), w = bub.offsetWidth, h = bub.offsetHeight, top = r.top - h - 8; if (top < 6) top = r.bottom + 8;
+    bub.style.top = Math.round(top) + "px"; bub.style.left = Math.round(Math.max(6, Math.min(document.documentElement.clientWidth - w - 6, r.left + r.width / 2 - w / 2))) + "px"; };
+  document.addEventListener("focusin", function(e){ var f = field(e.target); if (f) remap(f, hlDisp); }, true);
+  document.addEventListener("focusout", function(){ setTimeout(look, 0); });
+  document.addEventListener("beforeinput", function(e){
+    if (busy || e.inputType !== "insertText" || e.data !== "." || e.isComposing || !e.cancelable) return;
+    var f = field(e.target), c = f && caret(f); if (!c || c.t.slice(-2) !== ".." || (f.maxLength > 0 && f.value.length + 2 > f.maxLength)) return;
+    e.preventDefault(); busy = true; try{ document.execCommand("insertText", false, J + "."); } finally{ busy = false; } }, true);
+  document.addEventListener("input", function(e){   // runs before the field's own handlers, so they store the finished text
+    var f = field(e.target); if (!f || busy || e.isComposing) { if (f) setTimeout(look, 0); return; }
+    if (/^delete/.test(e.inputType || "")){ var c = caret(f); if (c && c.t.slice(-1) === J){ busy = true; try{ document.execCommand("delete"); } finally{ busy = false; } } }   // one press takes the dot and its joiner
+    remap(f, mark); setTimeout(look, 0); }, true);
+  document.addEventListener("selectionchange", function(){ if (field(document.activeElement)) setTimeout(look, 0); else hide(); });
+  document.addEventListener("keydown", function(e){ if (e.key === "Tab" && !e.shiftKey && at && bub && !bub.hidden){ e.preventDefault(); e.stopPropagation(); swap(); } }, true);
+  window.addEventListener("scroll", function(){ if (at) look(); }, true);
 })();
 connect();
 })();
