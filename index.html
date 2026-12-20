@@ -3412,7 +3412,7 @@ function gSharp(im, box, fullId){   // a list thumbnail smaller than the frame i
     var bw = box.clientWidth || 0, bh = box.clientHeight || 0;
     if ((!bw || !im.naturalWidth) && tries++ < 40){ requestAnimationFrame(go); return; }   // not on screen yet (a picture already in the cache loads before its card is placed): look again in a moment
     var shown = Math.max(bw, im.offsetWidth || 0, im.naturalHeight ? bh * im.naturalWidth / im.naturalHeight : 0);   // a photo filling the frame can be wider than the frame
-    var need = shown * Math.max(window.devicePixelRatio || 1, 1.5) * .9;
+    var need = shown * (window.devicePixelRatio || 1) * 1.5;   // a copy only just as large as the frame already looks soft
     if (!im.naturalWidth || !need || im.naturalWidth >= need) return;
     im.dataset.up = "1"; var f = new Image(); f.onload = function(){ if (im.isConnected) im.src = f.src; }; f.src = imgSrc(fullId);
   };
@@ -4948,7 +4948,7 @@ function renderPair(){
         if (pd.gallery.length >= 200){ toast("사진은 200장까지 넣을 수 있어요"); return; }
         var mine = pd, sh0, put = function(full, th){ if (pd !== mine) return; pd.gallery.unshift({ id:uid(), img:{ id:full }, thumb:{ id:th }, tf:true, sh:sh0, title:"", desc:"", bub:[] }); touchPair(); renderPair(); };
         (function(){ var u = URL.createObjectURL(file), p0 = new Image(); p0.onload = function(){ sh0 = galShape(p0.naturalWidth, p0.naturalHeight); URL.revokeObjectURL(u); }; p0.src = u; })();
-        shrinkImage(file, 2200, function(full){ shrinkImage(file, 1100, function(blob){   // the list shows a smaller copy of the whole picture
+        shrinkImage(file, 2200, function(full){ shrinkImage(file, 1100, function(blob){   // the list opens with a smaller copy of the whole picture
           if (!assets){
             if (db){ toast("사진을 올릴 권한이 없어요"); return; }
             var a1 = "local" + Date.now(), a2 = a1 + "t"; sessionUrls[a1] = URL.createObjectURL(full); sessionUrls[a2] = URL.createObjectURL(blob); put(a1, a2); return;
@@ -7930,16 +7930,21 @@ function dragSort(node, wrap, sel, done){ // press and hold, then slide over ano
   node.addEventListener("contextmenu", function(e){ e.preventDefault(); });
   node.addEventListener("dragstart", function(e){ e.preventDefault(); });
 }
-function shrinkImage(file, max, cb){ // very large originals make the popup slow: store at most `max` px on the long side
+var shrunk = new WeakSet();   // files that went through shrinkImage already: shrinking twice is what made big photos soft
+function shrinkImage(file, max, done){ // very large originals make the popup slow: store at most `max` px on the long side
+  var cb = function(b){ shrunk.add(b); done(b); };
   var url = URL.createObjectURL(file), im = new Image();
   im.onerror = function(){ URL.revokeObjectURL(url); cb(file); };
   im.onload = function(){
     var w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, max / Math.max(w, h));
     if (k === 1 && file.size < 1500000){ URL.revokeObjectURL(url); cb(file); return; }
     var cv = document.createElement("canvas"); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
-    try{ cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); }catch(e){ URL.revokeObjectURL(url); cb(file); return; }
+    try{ var x = cv.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, cv.width, cv.height); }catch(e){ URL.revokeObjectURL(url); cb(file); return; }
     URL.revokeObjectURL(url);
-    cv.toBlob(function(b){ cb(b && b.size < file.size ? b : file); }, "image/webp", .9);
+    var pick = function(b){ cb(b && b.size < file.size ? b : file); };
+    cv.toBlob(function(b){
+      if (b && b.type !== "image/webp" && file.type === "image/jpeg") cv.toBlob(pick, "image/jpeg", .92);   // a browser that cannot write webp hands back a heavy png
+      else pick(b); }, "image/webp", .92);
   };
   im.src = url;
 }
@@ -10039,7 +10044,7 @@ function pickedPhoto(file){
 /* ---------- slim down saved photos ---------- */
 var rawUpload = null, storiesLoaded = false, slimBusy = false;
 function slimUpload(f){ // every new upload is shrunk first: a huge original only slows the page down
-  return new Promise(function(res){ if (!f || !/^image\/(png|jpeg|webp)$/.test(f.type)){ res(f); return; } shrinkImage(f, 2000, res); });
+  return new Promise(function(res){ if (!f || shrunk.has(f) || !/^image\/(png|jpeg|webp)$/.test(f.type)){ res(f); return; } shrinkImage(f, 2000, res); });
 }
 function slimBlob(b, cap){ // smaller copy as webp, or null when it would not help
   return new Promise(function(res){
@@ -10066,7 +10071,7 @@ function slimAll(){
     note(d.thumb, 640); note(d.sdp, 480); note(d.sd, 1000); note(d.image, 1600); note(d.mark1, 800); note(d.mark2, 800); }); });
   Object.keys(pairs).forEach(function(k){ var x = pairs[k] || {};
     Object.keys(x.photos || {}).forEach(function(c){ note(x.photos[c], 800); });
-    (x.gallery || []).forEach(function(g){ note(g && g.thumb, 640); note(g && g.img, 2200); }); });
+    (x.gallery || []).forEach(function(g){ note(g && g.thumb, 1100); note(g && g.img, 2200); }); });
   stories.forEach(function(st){ if (st.img) note(st.img, 1600); (st.blocks || []).forEach(function(b){ if (b.img) note(b.img, 1400); }); });
   note(state.image, 1200);
   mapData.stories.forEach(function(ms){ note(ms.img, 1200); });   // Map banners and novel covers
