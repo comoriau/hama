@@ -696,7 +696,13 @@ body[data-view="trip"] .stage,body[data-view="trip"] .editor{display:none}
 .rn{width:18px;flex:none;text-align:center;font-size:calc(9px + var(--k1,1px));color:var(--muted);font-variant-numeric:tabular-nums}
 button.rn{padding:0;border:0;background:none;font-family:inherit;line-height:inherit;cursor:pointer}
 button.rn.on{color:var(--trip,var(--trip-def,var(--ink)));font-weight:700}
+/* a group has no ticket line above the boarding pass (its row number, or any seat, lets it go), so its SDs use that room */
 .sd-in.grp .sd-one{flex:1 1 0}
+@media (min-width:821px){   /* computer: more than three stand in two rows */
+  .sd-frame.two{aspect-ratio:24 / 37}
+  .sd-frame.two .sd-in{flex-wrap:wrap;justify-content:center;align-content:flex-end;gap:10px 0}
+  .sd-frame.two .sd-one{flex:0 0 33.33%;height:calc(50% - 5px)}
+}
 .pp.grp{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:clamp(10px,2vw,24px);justify-content:stretch}
 .pp.grp .pp-side .pp-oval{width:100%}
 @media (max-width:820px){.pp.grp{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 12px}.pp.grp>.pp-side{flex:0 0 calc((100% - 24px) / 3)}}   /* phone: 3 on top, the rest centred below */
@@ -2757,6 +2763,7 @@ body[data-theme="glass"][data-view="detail"]{background:color-mix(in oklab,var(-
   .cabin{--seat:clamp(19px,calc((100vw - 176px) / 10),30px)}
   .trip-side.left{display:grid;grid-template-columns:132px minmax(0,1fr);grid-template-rows:1fr auto auto;gap:10px 14px}
   .trip-side.left .sd-frame{grid-column:1;grid-row:1 / span 3;margin:0;aspect-ratio:1 / 1}   /* SDs sit on the floor, so the empty top of a 3:4 frame is trimmed */
+  .trip-side.left .sd-frame.grp{grid-column:1 / -1;grid-row:1;aspect-ratio:auto;height:clamp(120px,40vw,230px)}   /* a group stands in one line across the whole width */
   .trip-side.left>.tk{grid-column:2;min-height:52px}
   .trip-side.left>.tk:nth-child(2){grid-row:2}
   .trip-side.left>.tk:nth-child(3){grid-row:3}   /* last ticket ends on the SD floor */
@@ -5219,7 +5226,7 @@ function renderTrip(){
   var grid = el("div", "trip-grid"), left = el("div", "trip-side left"), mid = el("div"), right = el("div", "trip-side");
 
   /* left: SD illustrations + the two tickets */
-  var frame = el("div", "sd-frame"), fin = el("div", "sd-in" + (gm ? " grp" : picked.length ? "" : " none"));
+  var frame = el("div", "sd-frame" + (gm ? " grp" + (gm.length > 3 ? " two" : "") : "")), fin = el("div", "sd-in" + (gm ? " grp" : picked.length ? "" : " none"));
   if (gm) gm.forEach(function(c){
     var one = el("div", "sd-one"), sd = c.versions[0].data.sd || c.image;
     if (sd){ var im = el("img"); im.alt = (c.name || "캐릭터") + " SD"; im.src = imgSrc(sd.id); one.append(im); } else one.append(el("span", "ph", c.name || "이름 없음"));
@@ -5233,11 +5240,7 @@ function renderTrip(){
     fin.append(one);
   });
   left.append(add(frame, fin));
-  if (gm){   // a group rides on one ticket
-    left.append(add(el("div", "tk"), el("small", "", "GROUP"), el("span", "", tripGrp + " · " + gm.length + "명"), el("strong", "", gSeats.length ? gSeats.length + "석" : "—"),
-      xBtn("그룹 선택 해제", function(){ tripGrp = null; renderTrip(); })));
-  }
-  else [0, 1].forEach(function(i){
+  if (!gm) [0, 1].forEach(function(i){
     var p = picked[i], tk = el("div", "tk" + (p ? "" : " empty"));
     if (p){
       add(tk, el("small", "", "SEAT"), el("span", "", p.c.name || "이름 없음"), el("strong", "", p.seat),
