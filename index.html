@@ -2758,7 +2758,8 @@ body[data-theme="glass"][data-view="detail"]{background:color-mix(in oklab,var(-
   .cabin{--seat:clamp(19px,calc((100vw - 176px) / 10),30px)}
   .trip-side.left{display:grid;grid-template-columns:132px minmax(0,1fr);grid-template-rows:1fr auto auto;gap:10px 14px}
   .trip-side.left .sd-frame{grid-column:1;grid-row:1 / span 3;margin:0;aspect-ratio:1 / 1}   /* SDs sit on the floor, so the empty top of a 3:4 frame is trimmed */
-  .trip-side.left .sd-frame.grp{grid-column:1 / -1;grid-row:1;aspect-ratio:auto;height:clamp(120px,40vw,230px)}   /* a group stands in one line across the whole width */
+  .trip-side.left .sd-frame.grp{grid-column:1 / -1;grid-row:1;aspect-ratio:auto;height:132px}   /* a group stands in one line across the whole width */
+  .sd-frame.grp .sd-one img{max-width:66px}   /* each one exactly as large as in a pair: half of the 132px square above */
   .trip-side.left>.tk{grid-column:2;min-height:52px}
   .trip-side.left>.tk:nth-child(2){grid-row:2}
   .trip-side.left>.tk:nth-child(3){grid-row:3}   /* last ticket ends on the SD floor */
