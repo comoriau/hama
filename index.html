@@ -2603,6 +2603,9 @@ html:has(body[data-theme="glass"][data-view="pair"]){overflow-x:clip}
 .pair.glass .tls-open .tl-card{margin:14px 0 0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 .tls-rich{margin-top:12px}
 .tls-rich .note-tool{margin:0 0 8px}
+.tls-cut{display:block;height:0;margin:16px 0;border:0;border-top:1px dashed color-mix(in oklab,var(--tone) 35%,rgba(0,0,0,.28));font-size:0;line-height:0;overflow:hidden;user-select:none;-webkit-user-select:none}
+.tls-rich hr.tls-cut{margin:10px 0;user-select:auto;-webkit-user-select:auto}
+.tls-cutb i{display:block;width:16px;border-top:2px dashed currentColor}
 .tls-rich .rich{min-height:96px;line-height:1.7;background:rgba(255,255,255,.5)}
 .tls-desc strong{font-weight:500}
 .tls-led{margin-top:18px;padding-top:14px;border-top:1px solid var(--g-line);display:flex;flex-direction:column;gap:8px}
@@ -4573,7 +4576,7 @@ function renderPair(){
       var richDesc = function(e){   // the description editor: drag over words and press B (or Ctrl+B) to make them bold
         var box = el("div", "tls-rich"), ed = el("div", "rich"); ed.contentEditable = "true"; ed.setAttribute("role", "textbox");
         ed.setAttribute("aria-multiline", "true"); ed.setAttribute("aria-label", "설명"); ed.dataset.ph = "설명";
-        fillRuns(ed, e.desc ? descRuns(e) : []);
+        cutFill(ed, e.desc ? descRuns(e) : [], true);
         var sync = function(){ var r = readRuns(ed), tx = r.map(function(x){ return x.t; }).join("");
           if (tx.length > 3000){ toast("설명은 3000자까지 쓸 수 있어요"); tx = tx.slice(0, 3000); }
           e.desc = tx; e.descRuns = r; touchPair(); };
@@ -4591,7 +4594,20 @@ function renderPair(){
         ed.addEventListener("paste", function(ev){ ev.preventDefault(); document.execCommand("insertText", false, (ev.clipboardData || window.clipboardData).getData("text/plain")); });
         var bb = el("button", "icon-btn fmt", "B"); bb.type = "button"; bb.title = "선택한 글자 굵게"; bb.setAttribute("aria-label", "선택한 글자 굵게");
         bb.addEventListener("mousedown", function(ev){ ev.preventDefault(); }); bb.addEventListener("click", bold);
-        return add(box, add(el("div", "note-tool"), bb, el("span", "hint", "굵게 할 글자를 드래그한 뒤 B를 눌러 주세요. Ctrl+B도 돼요.")), ed);
+        var cutB = el("button", "icon-btn fmt tls-cutb"); cutB.type = "button"; cutB.title = "커서 자리에 점선 구분선 넣기"; cutB.setAttribute("aria-label", "점선 구분선 넣기"); cutB.append(el("i"));
+        cutB.addEventListener("mousedown", function(ev){ ev.preventDefault(); });   // keep the cursor where it is
+        cutB.addEventListener("click", function(){
+          if (e.desc.length + CUT.length + 1 > 3000){ toast("설명은 3000자까지 쓸 수 있어요"); return; }
+          var sel = window.getSelection();
+          if (!sel.rangeCount || !ed.contains(sel.anchorNode) || !ed.contains(sel.focusNode)){   // no cursor in the box: the divider goes at the end
+            ed.focus(); var rg = document.createRange(); rg.selectNodeContents(ed); rg.collapse(false); sel.removeAllRanges(); sel.addRange(rg); }
+          sel.collapseToEnd();   // dragged words stay; the divider goes after them
+          var rest = document.createRange(), rd = el("div"); rest.selectNodeContents(ed); rest.setStart(sel.focusNode, sel.focusOffset); rd.append(rest.cloneContents());
+          var nx = readRuns(rd).map(function(x){ return x.t; }).join("");
+          if (nx.charAt(0) === "\n") sel.modify("extend", "forward", "character");   // the divider takes the place of this line break, so no empty line is left behind
+          document.execCommand("insertHTML", false, '<hr class="tls-cut">' + (nx ? "" : "<br>")); sync();
+        });
+        return add(box, add(el("div", "note-tool"), bb, cutB, el("span", "hint", "굵게 할 글자를 드래그한 뒤 B를 눌러 주세요. Ctrl+B도 돼요.")), ed);
       };
       var setCh = tlChap(set);
       var chapQuotes = setCh ? stories.filter(function(st){ return st.type === "quote" && st.cat === set.ccat && st.chapter === set.cid && pairMem.some(function(c){ return st.chars.indexOf(c.id) >= 0; }); })
@@ -4799,7 +4815,7 @@ function renderPair(){
           } else {
             var h3 = el("h3", "", evTitle(e)); if (e.cid && linkedCh(e)) h3.append(el("span", "tl-tag", "EVENT"));
             add(top, icEl, h3, pm); card.append(top);
-            if (e.desc){ var dp = el("p", "tls-desc"), dr = descRuns(e); fillRuns(dp, dr); card.append(dp); var e1 = e;
+            if (e.desc){ var dp = el("p", "tls-desc"), dr = descRuns(e); cutFill(dp, dr); card.append(dp); var e1 = e;
               hlPaint(dp, dr.map(function(x){ return x.t; }).join(""), e.descHl, function(n){ e1.descHl = n; touchPair(); flushPair(); renderPair(); }); }
             if (lines.length){
               var ms = null;
@@ -4835,7 +4851,7 @@ function renderPair(){
         } else {
           var cb = el("button", "tls-card"), tx = el("span", "tx"), st = el("b", "", evTitle(e));
           if (e.cid && linkedCh(e)) st.append(el("span", "tl-tag", "EVENT"));
-          var sub = e.desc ? e.desc.split("\n").join(" ") : (lines.length ? (lines[0].n ? lines[0].t.split("\n").join(" ") : "“" + lines[0].t + "”") : "");
+          var sub = e.desc ? cutFlat(e.desc).split("\n").join(" ").trim() : (lines.length ? (lines[0].n ? lines[0].t.split("\n").join(" ") : "“" + lines[0].t + "”") : "");
           if (ic) cb.insertAdjacentHTML("beforeend", svgI(ic));
           add(tx, st, sub ? el("small", "", sub) : null); cb.append(tx);
           if (e.big){ var sr = el("span", "tls-star"); sr.innerHTML = svgI(STAR, true); cb.append(sr); }
@@ -7173,7 +7189,7 @@ function ntChap(x){ var c = x.cid && catOf(x.ccat); return (c && (c.chapters.fin
 function ntQuote(id){ var st = id && stories.find(function(x){ return x.id === id; }); return st ? st.translation || st.original || "" : ""; }
 function ntFlat(t){ return String(t || "").replace(/\s+/g, " ").trim(); }
 function ntScene(t, e){
-  var tx = ntFlat(e.desc);
+  var tx = ntFlat(cutFlat(e.desc));
   (e.lines || []).some(function(l){ if (!tx) tx = ntFlat(l.t || ntQuote(l.q)); return !!tx; });
   return { sub:e.title || ntChap(e) || "사건 이름", text:tx, icon:({ msg:"chat", letter:"mail", photo:"camera", heartbreak:"broken" })[e.icon] || e.icon, set:ntChap(t) || t.name || "Timeline" };
 }
@@ -8722,6 +8738,17 @@ function normRuns(x){ // section text as runs of {t:text, b:bold}; older data ke
   });
   return out;
 }
+var CUT = "\u2504\u2504\u2504\u2504\u2504";   // a dashed divider inside a scene's text, kept as these five characters so bold and highlighter positions still match
+function cutFill(parent, runs, edit){   // fillRuns for text that may hold dividers: a real <hr> while editing, a drawn line when reading
+  runs.forEach(function(r){
+    r.t.split(/(\u2504{5}\n?)/).forEach(function(t){
+      if (!t) return;
+      if (t.indexOf(CUT) !== 0){ fillRuns(parent, [{ t:t, b:r.b }]); return; }
+      if (edit) parent.append(el("hr", "tls-cut")); else { var c = el("span", "tls-cut", t); c.setAttribute("aria-hidden", "true"); parent.append(c); }
+    });
+  });
+}
+function cutFlat(t){ return String(t || "").split(CUT).join(" "); }   // one-line previews skip the divider
 function readRuns(rootEl){ // contenteditable DOM -> runs
   var out = [];
   function push(t, b){ if (t) out.push({ t:t, b:b }); }
@@ -8731,6 +8758,7 @@ function readRuns(rootEl){ // contenteditable DOM -> runs
     if (n.nodeType !== 1) return;
     var tag = n.tagName;
     if (tag === "BR"){ push("\n", b); return; }
+    if (tag === "HR"){ push(CUT + "\n", false); return; }
     var w = (n.style && n.style.fontWeight) || "";
     var nb = b || tag === "B" || tag === "STRONG" || /^(bold|[6-9]00)$/.test(w);
     if (/^(normal|[1-5]00)$/.test(w)) nb = false;
