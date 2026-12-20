@@ -4291,6 +4291,7 @@ function ppFit(root){   // the profile page fits one screen: photos and lines ce
 }
 function renderPair(){
   var root = $("pair"); root.textContent = ""; root.classList.remove("pp-fit"); tripPaint(root);
+  if (view === "pair") applyTone();   // the characters may have arrived after the page opened
   root.classList.toggle("glass", state.theme === "glass");
   root.append(add(el("div", "g-bg gs-bg"))); root.firstChild.setAttribute("aria-hidden", "true");
   root.append(backBtn("TRIP", "trip"));
@@ -8713,8 +8714,15 @@ function cardReorder(cat, grid){ // a card was dropped in a new place: number th
   renderCat();
 }
 document.addEventListener("touchmove", function(e){ if (document.querySelector(".cat-grid.sorting > .drag")) e.preventDefault(); }, { passive:false });   // while a card is held, the finger moves the card instead of scrolling the page
+/* pair and group pages take their unit's colour from the map (.unit.g-*), softened so it sits under text; two characters of different units keep the home colour */
+var UNIT_TONE = { r1ze:"#a6c6ef", day2:"#f3da83", ev3ns:"#f2b193", l4mps:"#b9ace4" };
+function pairTone(){
+  var gs = pairGroup ? [pairGroup] : (pairView || []).map(function(id){ var c = tchars().find(function(x){ return x.id === id; }); return c ? c.no || "" : ""; });
+  gs = gs.map(function(g){ return String(g).trim().toLowerCase(); });
+  return gs.length && gs.every(function(g){ return g === gs[0]; }) && UNIT_TONE[gs[0]] || null;
+}
 function applyTone(){ // a character (version) may carry its own background tone
-  var own = view === "detail" && cur && ver().data.bgColor;
+  var own = view === "detail" && cur ? ver().data.bgColor : view === "pair" ? pairTone() : null;
   document.documentElement.style.setProperty("--tone", own || state.tone);
 }
 
