@@ -698,11 +698,6 @@ button.rn{padding:0;border:0;background:none;font-family:inherit;line-height:inh
 button.rn.on{color:var(--trip,var(--trip-def,var(--ink)));font-weight:700}
 /* a group has no ticket line above the boarding pass (its row number, or any seat, lets it go), so its SDs use that room */
 .sd-in.grp .sd-one{flex:1 1 0}
-@media (min-width:821px){   /* computer: more than three stand in two rows */
-  .sd-frame.two{aspect-ratio:24 / 37}
-  .sd-frame.two .sd-in{flex-wrap:wrap;justify-content:center;align-content:flex-end;gap:10px 0}
-  .sd-frame.two .sd-one{flex:0 0 33.33%;height:calc(50% - 5px)}
-}
 .pp.grp{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:clamp(10px,2vw,24px);justify-content:stretch}
 .pp.grp .pp-side .pp-oval{width:100%}
 @media (max-width:820px){.pp.grp{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 12px}.pp.grp>.pp-side{flex:0 0 calc((100% - 24px) / 3)}}   /* phone: 3 on top, the rest centred below */
@@ -5226,7 +5221,7 @@ function renderTrip(){
   var grid = el("div", "trip-grid"), left = el("div", "trip-side left"), mid = el("div"), right = el("div", "trip-side");
 
   /* left: SD illustrations + the two tickets */
-  var frame = el("div", "sd-frame" + (gm ? " grp" + (gm.length > 3 ? " two" : "") : "")), fin = el("div", "sd-in" + (gm ? " grp" : picked.length ? "" : " none"));
+  var frame = el("div", "sd-frame" + (gm ? " grp" : "")), fin = el("div", "sd-in" + (gm ? " grp" : picked.length ? "" : " none"));
   if (gm) gm.forEach(function(c){
     var one = el("div", "sd-one"), sd = c.versions[0].data.sd || c.image;
     if (sd){ var im = el("img"); im.alt = (c.name || "캐릭터") + " SD"; im.src = imgSrc(sd.id); one.append(im); } else one.append(el("span", "ph", c.name || "이름 없음"));
