@@ -846,6 +846,7 @@ body.tg-quake>section,body.tg-quake>main{animation:tgQuake .5s linear}
 .note-tool{display:flex;align-items:center;gap:10px;margin:0 2px 10px}
 @media (max-width:820px){.pair .info{grid-template-columns:1fr}}
 .pp-side .pp-oval:hover{transform:none;box-shadow:none}
+button.pp-oval{cursor:pointer}
 .pp-side .pp-oval img{width:100%;height:100%;max-height:none;max-width:none;object-fit:cover}
 .pp-tools{justify-content:center;flex-wrap:wrap;gap:6px}
 .pp-mid{display:flex;flex-direction:column;gap:44px;min-width:0}
@@ -1268,6 +1269,16 @@ textarea.ed{border:1px dashed var(--muted);border-radius:6px;padding:8px 10px;re
 .ed:focus{outline:0;border-color:var(--ink);border-style:solid}
 .ed::placeholder{color:var(--muted);opacity:.7;font-weight:400}
 .d-faction .ed{text-align:right}
+.d-pairsec{max-width:960px;margin:56px auto 0}
+.d-pairs{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
+.d-pairs li{display:flex;align-items:center;gap:10px;min-width:0;min-height:44px;padding:0 2px;border-bottom:1px solid var(--line);font-size:calc(12.5px + var(--k1,1px));color:var(--text)}
+.dp-dot{width:11px;height:11px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.dp-dot.none{box-shadow:inset 0 0 0 1px var(--muted)}
+.dp-name{flex:none;max-width:50%;overflow-wrap:anywhere}
+.dp-pair{flex:1;min-width:0;min-height:44px;padding:6px 0;text-align:right;font-size:inherit;font-weight:400;color:var(--muted);overflow-wrap:anywhere;cursor:pointer}
+.dp-pair.has{font-weight:700;color:var(--ink)}
+.dp-pair:hover{text-decoration:underline;text-underline-offset:3px}
+@media (max-width:820px){.d-pairsec{margin-top:36px}.d-pairs{grid-template-columns:1fr}}
 .d-load{margin-top:80px;text-align:center;color:var(--muted);font-size:calc(13px + var(--k1,1px))}
 
 @media (max-width:820px){
@@ -3253,6 +3264,7 @@ function renderPage(){
   if (!storyTyping()) renderStoryViews();
   if (view === "trip" && !tripTyping()) renderTrip();
   if (view === "map") renderMap();
+  if (view === "detail") paintCharPairs();
 }
 
 /* ---------- trip: a 3-4-3 cabin; a seat holds one character, two picked seats make a pair ---------- */
@@ -4343,7 +4355,8 @@ function renderPair(){
       if (!pairGroup) root.append(add(tr1, tl1, ls));
     }
     var side = function(c){
-      var d = el("div", "pp-side"), own = pd.photos[c.id], m = own || c.image, ov = el("span", "char-oval pp-oval"), inner = el("span", "inner");
+      var d = el("div", "pp-side"), own = pd.photos[c.id], m = own || c.image, page = !editing && !c.guest, ov = el(page ? "button" : "span", "char-oval pp-oval"), inner = el("span", "inner");
+      if (page){ ov.type = "button"; ov.title = nameOf(c) + " 페이지로 가기"; ov.setAttribute("aria-label", ov.title); ov.addEventListener("click", function(){ go("c-" + c.id); }); }   // Trip-only people have no page of their own
       if (m){ var im = el("img"); im.alt = nameOf(c) + " 프로필"; im.src = imgSrc(m.id); inner.append(im); } else inner.append(el("span", "none", "NO IMAGE"));
       ov.append(inner);
       var st = el("strong", "", nameOf(c)); if (colorOf(c)) st.style.color = colorOf(c);
@@ -9177,6 +9190,24 @@ function renderDetail(){
   }
 
   root.append(add(el("div", "d-grid"), left, info));
+  var ps = section("페어", "PAIR"), pl = el("ul", "d-pairs"); ps.classList.add("d-pairsec"); pl.id = "dPairs"; ps.append(pl); root.append(ps); paintCharPairs();
+}
+/* bottom of a character's page: everyone else with their colour dot and, when the pair has a name, a link to the pair page; bold once its timeline holds a scene */
+function paintCharPairs(){   // also called when names or timelines arrive later, without redrawing what is being typed above
+  var ul = $("dPairs"); if (!ul || !cur) return; ul.textContent = "";
+  tchars().forEach(function(c){
+    if (c.id === cur.id || !tripOk(cur.id, c.id)) return;
+    var li = el("li"), dot = el("span", "dp-dot"), col = c.versions[0].data.color, nm = ((state.trip.pairs || {})[pairKey(cur.id, c.id)] || "").trim();
+    var has = ((pairs[pairDocId(cur.id, c.id)] || {}).timelines || []).some(function(t){ return t && Array.isArray(t.events) && t.events.length; });
+    if (col) dot.style.background = col; else dot.classList.add("none");
+    add(li, dot, el("span", "dp-name", c.name || "이름 없음"));
+    if (nm || has){
+      var b = el("button", "dp-pair" + (has ? " has" : ""), nm || "이름 없는 페어"); b.type = "button"; b.setAttribute("aria-label", (nm || "이름 없는 페어") + " 페어 페이지로 가기" + (has ? " (타임라인 있음)" : ""));
+      b.addEventListener("click", function(){ go("p-" + cur.id + "-" + c.id); }); li.append(b);
+    }
+    ul.append(li);
+  });
+  ul.parentNode.hidden = !ul.children.length;
 }
 $("vFile").addEventListener("change", function(){
   var file = this.files[0]; this.value = "";
@@ -10319,6 +10350,7 @@ function connect(){
     pairsRef = db.collection("pairs");
     pairsRef.onSnapshot(function(snap){
       var m = {}; snap.docs.forEach(function(d){ m[d.id] = d.data(); }); pairs = m; pairsLoaded = true;
+      if (view === "detail") paintCharPairs();
       if (view === "home") renderGlass();
       if (view === "pair" && pairView && !editing && !pSaving && !pPending && !snap.metadata.hasPendingWrites && !pairTyping()){ loadPd(); renderPair(); }
     }, function(){});
