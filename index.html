@@ -1643,7 +1643,7 @@ body[data-theme="glass"][data-view="story"]{background:color-mix(in oklab,var(--
 .gs-panel .kind-sel{margin-top:12px}
 .gs-panel .g-ev-add{margin-top:10px}
 .gs-panel.add{display:grid;place-items:center;min-height:120px}
-@media (max-width:760px){.gs-panel .g-row{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.gs-panel .g-row{grid-template-columns:minmax(0,1fr)}.gs-panel .g-rows>:nth-child(n+4){display:none}}   /* phone: three posts per menu, five on a computer */
 /* theme picker in the editor */
 .th-list{display:flex;flex-direction:column;gap:8px}
 .th{display:flex;align-items:center;gap:12px;width:100%;padding:8px;border:1px solid var(--line);border-radius:10px;text-align:left}
