@@ -390,6 +390,8 @@ body[data-view="write"] .edit-toggle{display:none}
 @keyframes vw1{0%,20%{opacity:1}32%,48%{opacity:0}60%,100%{opacity:1}}
 .q-card.big .voice-btn{width:29px;height:29px}
 .q-card.big .or-w.has-v{padding-right:44px}
+.voice-btn.bare{display:inline-grid;vertical-align:middle;width:44px;height:44px;margin:-14px 0 -14px -4px;border-radius:12px}
+.voice-btn.bare svg{width:17px;height:17px}
 .voice-row{align-items:center;gap:12px}
 .voice-player{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
 .notes-lab{margin:0 4px 4px;font-size:calc(10px + var(--k1,1px));font-weight:500;letter-spacing:normal;color:var(--muted)}
@@ -3876,7 +3878,7 @@ function scQuoteBox(st){   // one row of the home's random-quote panel; press it
   var c = gChar(st), box = el("div", "sc-quote"), r = el("button", "g-row on"); r.type = "button";
   var tx = el("span", "g-txt"), main = el("b", "", gText(st)); main.lang = glassLang === "or" && st.original ? "ja" : "ko";
   add(tx, main, el("small", "", chapName(st) || ((catOf(st.cat) || {}).name || "")));
-  add(r, st.vid && st.vid.id ? add(el("span", "g-code"), scVoiceBtn(st, c)) : el("span", "g-code", st.episode || "—"), tx, gNameTag(c), gFace(c, "g-face"),
+  add(r, st.vid && st.vid.id && st.type !== "log" ? add(el("span", "g-code"), scVoiceBtn(st, c)) : el("span", "g-code", st.episode || "—"), tx, gNameTag(c), gFace(c, "g-face"),
     svgNode('<svg class="g-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'));
   r.setAttribute("aria-label", "인용한 대사 열기");
   r.addEventListener("click", function(){ if (st.type === "log") go("l-" + st.id); else openQuote(st); });
@@ -6754,7 +6756,7 @@ function storyImages(st){ return (st.blocks || []).map(function(b){ return b.img
 function storyPayload(st){ var d = storyPayload0(st); d.by = st.by || ""; if (st.ord != null) d.ord = st.ord; return d; }   // ord: the place set by hand in a card list   // who made it; empty = the owner (made before authors were kept)
 function storyPayload0(st){
   if (st.type === "log") return { cat:st.cat, type:"log", chapter:st.chapter, episode:st.episode || "", date:st.date || "", chars:st.chars.slice(), main:mainId(st),
-    title:st.title || "", blocks:st.blocks.map(function(b){ var o = { id:b.id, t:b.t }; if (b.t === "say"){ o.c = b.c || ""; o.name = b.name || ""; if (!o.c && b.img) o.img = b.img; if (!o.c && gcHex(b.col)) o.col = gcHex(b.col); } if (b.t === "img") o.img = b.img; else { o.runs = packRuns(b.runs || []); if (b.oruns && b.oruns.length) o.oruns = packRuns(b.oruns); } return o; }), size:st.size || 14, notes:clone(st.notes || []), createdAt:st.createdAt };
+    title:st.title || "", blocks:st.blocks.map(function(b){ var o = { id:b.id, t:b.t }; if (b.t === "say"){ o.c = b.c || ""; o.name = b.name || ""; if (!o.c && b.img) o.img = b.img; if (!o.c && gcHex(b.col)) o.col = gcHex(b.col); } if (b.t === "img") o.img = b.img; else { o.runs = packRuns(b.runs || []); if (b.oruns && b.oruns.length) o.oruns = packRuns(b.oruns); } return o; }), size:st.size || 14, notes:clone(st.notes || []), createdAt:st.createdAt, vid:st.vid && st.vid.id ? (st.vid.snd ? { id:st.vid.id, snd:true } : { id:st.vid.id }) : null };
   if (st.type === "quote"){
     var q = { cat:st.cat, type:"quote", chapter:st.chapter, episode:st.episode || "", date:st.date || "", chars:st.chars.slice(), main:mainId(st), original:st.original, translation:st.translation, notes:clone(st.notes || []), createdAt:st.createdAt };
     [["trRuns", "translation"], ["orRuns", "original"]].forEach(function(k){ // keep formatting only while it still matches the text
@@ -6958,7 +6960,7 @@ function bubbleFill(b, st){
   var txt = cardTexts(st), tr = el("span", "tr", txt[0]), or = el("span", "or", txt[1]); tr.lang = "ko"; if (st.type === "quote" || (st.type === "log" && !st.title)) or.lang = "ja";
   richText(tr, st, txt[0], st.translation ? "trRuns" : "orRuns"); richText(or, st, txt[1], "orRuns");
   var ow = add(el("span", "or-w"), or);
-  if (st.vid && st.vid.id){ ow.classList.add("has-v"); ow.append(voiceBtn(st, true)); }   // voice: the play button sits in the Japanese half
+  if (st.vid && st.vid.id && st.type !== "log"){ ow.classList.add("has-v"); ow.append(voiceBtn(st, true)); }   // voice: the play button sits in the Japanese half
   return add(b, add(el("span", "tr-w"), tr), ow);
 }
 /* sorting of one menu's list */
@@ -8123,7 +8125,7 @@ function renderWrite(){
   add(qtool, qbb, el("span", "hint", "굵게 할 글자를 드래그한 뒤 B를 눌러 주세요. Ctrl+B도 돼요.")); qtool.style.marginBottom = "12px";
   add(s3, el("h2", "f-label", "대사"), qtool, duo); root.append(s3);
   }
-  if (!isLog && cat.kind !== "card") root.append(voiceField());   // main, event, novel and voice: a video's sound can go with the line (optional)
+  if (cat.kind !== "card") root.append(voiceField());   // main, event, novel, voice and logs: a video's sound can go with the line (optional)
 
   var acts = el("div", "f-actions"), ok = el("button", "btn solid", draft.id ? "수정 저장" : "저장해서 카드 만들기"), no = el("button", "btn", "취소");
   ok.id = "qSave"; ok.addEventListener("click", saveDraft); no.addEventListener("click", leave);
@@ -8539,6 +8541,8 @@ function renderLog(){
   right.append(add(sw, document.createTextNode("원문"), cb, knob)); top.append(right);
   if (editing){ var eb = el("button", "btn", "수정"); eb.style.marginTop = "18px"; eb.addEventListener("click", function(){ go("x-" + st.id); }); }
   var sub = el("p", "page-sub", epLabel(st)); sub.style.marginTop = "34px";
+  if (st.vid && st.vid.id){   // the log's sound: just a speaker, no ring, right after the chapter and episode
+    var vb = voiceBtn(st); vb.classList.add("bare"); vb.innerHTML = VOICE_SVG.replace(/<circle[^>]*>/, "").replace("0 0 40 40", "9 9.5 21 21"); sub.append(vb); }
   add(root, top, sub, st.title ? el("h1", "log-title", st.title) : null);   // untitled: no heading at all
   var row = el("div", "pick-row"); row.style.marginTop = "22px"; row.style.gap = "14px";
   st.chars.forEach(function(id){
