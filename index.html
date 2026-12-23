@@ -2044,16 +2044,25 @@ button.mp-card:hover{border-color:color-mix(in oklab,var(--muted) 60%,transparen
 .mp-hosts{display:flex;gap:12px 24px}
 .mp-hosts .mp-wrow{min-width:0}
 /* read switch: a pill with a round knob, the word inside */
-.mr-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.mr-tip{font-size:calc(11px + var(--k1,1px));color:var(--muted)}
-.mr-sw{position:relative;box-sizing:border-box;width:88px;height:38px;padding:0 14px 0 40px;border-radius:999px;background:color-mix(in oklab,var(--muted) 22%,#fff);color:color-mix(in oklab,var(--muted) 85%,#2a2d35);font-size:calc(12px + var(--k1,1px));font-weight:500;line-height:38px;text-align:center;white-space:nowrap;transition:background .25s,color .2s,padding .25s}
-.mr-sw::before{content:"";position:absolute;inset:-4px}
-.mr-knob{position:absolute;left:5px;top:5px;width:28px;height:28px;border-radius:50%;background:#fff;color:transparent;display:grid;place-items:center;box-shadow:0 1px 3px rgba(40,30,40,.16);transition:left .25s cubic-bezier(.22,1,.36,1),color .2s}
-.mr-knob svg{width:14px;height:14px;display:block}
-.mr-sw[aria-checked="true"]{background:var(--mp-acc);color:#fff;padding:0 40px 0 14px}
-.mr-sw[aria-checked="true"] .mr-knob{left:55px;color:var(--mp-acc)}
+.mp-last{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.mp-last.only{margin-top:0;padding-top:0;border-top:0}
+.mp-rel{display:flex;align-items:baseline;gap:10px;flex:none}
+.mp-rel small{font-size:calc(10.5px + var(--k1,1px));color:var(--muted)}
+.mp-rel b{font-size:calc(12.5px + var(--k1,1px));font-weight:500}
+.mr-top{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
+.mr-tip{font-size:calc(10.5px + var(--k1,1px));line-height:1.4;text-align:right;color:var(--muted);word-break:keep-all}
+.mr-sw{position:relative;flex:none;box-sizing:border-box;width:60px;height:26px;padding:0 7px 0 25px;border-radius:999px;background:color-mix(in oklab,var(--muted) 22%,#fff);color:color-mix(in oklab,var(--muted) 85%,#2a2d35);font-size:calc(10px + var(--k1,1px));font-weight:500;line-height:26px;text-align:center;white-space:nowrap;transition:background .25s,color .2s,padding .25s}
+.mr-sw::before{content:"";position:absolute;inset:-9px}   /* a finger-sized target */
+.mr-knob{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;color:transparent;display:grid;place-items:center;box-shadow:0 1px 3px rgba(40,30,40,.16);transition:left .25s cubic-bezier(.22,1,.36,1),color .2s}
+.mr-knob svg{width:11px;height:11px;display:block}
+.mr-sw[aria-checked="true"]{background:var(--mp-acc);color:#fff;padding:0 25px 0 7px}
+.mr-sw[aria-checked="true"] .mr-knob{left:37px;color:var(--mp-acc)}
 .mr-sw:disabled{opacity:.75}
-.mr-box{display:flex;flex-direction:column;gap:16px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.mr-box{display:flex;flex-direction:column;gap:16px;margin-top:14px;padding-top:16px;border-top:1px solid var(--line)}
+.mr-box[hidden]{display:none}
+.mr-who .link{margin-left:auto;flex:none;font-size:calc(10.5px + var(--k1,1px))}
+.mr-foot .link{margin-left:auto}
+.mr-mine:empty{display:none}
 .mr-mine{display:flex;flex-direction:column;gap:12px}
 .mr-date{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:calc(11.5px + var(--k1,1px));color:var(--muted)}
 .mr-date .inp{width:auto;min-width:150px;min-height:40px;box-sizing:border-box}
@@ -9573,8 +9582,7 @@ function mpDetail(box, s){   // what opens under a story's row; its kind, title 
   else if (s.img){ var hi = el("img"); hi.alt = ""; hi.decoding = "async"; hi.src = imgSrc(s.img.id); hero.append(hi); } else hero = null;
   var tags = el("div", "mp-tags mp-k " + mpKc(s));
   add(tags, s.key ? el("span", "mp-tag key", "키 스토리") : null, past[s.id] ? el("span", "mp-tag past", "과거편") : null);
-  var dl = add(el("div", "mp-dl one"), add(el("div"), el("small", "", "공개일"), el("b", "", mpYMD(s.rel) || "–")));
-  add(box, hero, tags.childNodes.length ? tags : null, dl);
+  add(box, hero, tags.childNodes.length ? tags : null);
   var whoRow = function(label, ids, names, into){
     var row = el("div", "mp-who");
     (names || []).forEach(function(n){ row.append(el("span", "grp" + mpGc(n), n)); });
@@ -9604,7 +9612,10 @@ function mpPane(s){
   var p = el("div", "mp-pane" + (readsOn && mrMine(s.id) ? " read" : "")), inn = el("div", "mp-pin2"), info = el("div", "mp-form mp-info"), top = el("div", "mp-ptop"), clip = el("div", "mp-pclip");
   mpDetail(info, s); var hero = info.querySelector(".mp-hero");
   if (hero){ top.classList.add("has-pic"); if (hero.classList.contains("cov")) top.classList.add("tall"); top.append(hero); }
-  top.append(info); inn.append(top); if (readsOn && me) inn.append(mrBox(s));
+  if (info.childNodes.length) top.append(info); else top.classList.remove("has-pic", "tall");
+  var last = el("div", "mp-last"), slot = el("div", "mr-top"); add(last, add(el("div", "mp-rel"), el("small", "", "공개일"), el("b", "", mpYMD(s.rel) || "–")), slot);
+  if (top.childNodes.length) inn.append(top); else last.classList.add("only");
+  inn.append(last); if (readsOn && me) inn.append(mrBox(s, slot));
   return add(p, add(clip, inn));
 }
 function mpFold(){ var root = $("mapv"); mapOpenSt = null; root.querySelectorAll(".mp-pane").forEach(function(x){ x.remove(); }); root.querySelectorAll(".mp-tr.open").forEach(function(x){ x.classList.remove("open"); x.querySelector(".mp-card").setAttribute("aria-expanded", "false"); }); }
@@ -9635,58 +9646,72 @@ function mrFail(){ toast("저장하지 못했어요. 다시 눌러 주세요"); 
 function mrSave(s, d, m, pv){
   var ref = readsRef.doc(me + "_" + s.id), old = mrMine(s.id), data = { s:s.id, d:d || "", m:(m || "").trim(), pv:!!pv, by:me, at:Date.now() };
   var go = function(){ return ref.set(data); };
-  return pv && old && !old.pv ? ref.delete().then(go) : go();   // turning private: taking it away first also clears it from pages other members have open
+  return (pv && old && !old.pv ? ref.delete().then(go) : go()).then(function(){   // turning private: taking it away first also clears it from pages other members have open
+    (mapReads[s.id] = mapReads[s.id] || {})[me] = { d:data.d, m:data.m, pv:data.pv, at:data.at }; });
 }
-function mrDrop(s){ delete mrDrafts[s.id]; return readsRef.doc(me + "_" + s.id).delete(); }
+function mrDrop(s){ return readsRef.doc(me + "_" + s.id).delete().then(function(){ delete mrDrafts[s.id]; if (mapReads[s.id]) delete mapReads[s.id][me]; }); }
 function mrNick(then){ if (myNick()) then(); else askNick(then); }   // the record is shown under a nickname
 var MR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg>';
 function mrPaint(){   // read stories are tinted. In place: a note being typed stays untouched
   document.querySelectorAll("#mapv .mp-tr").forEach(function(row){ var on = readsOn && !!mrMine(row.dataset.sid), nx = row.nextElementSibling; row.classList.toggle("read", on); if (nx && nx.classList.contains("mp-pane")) nx.classList.toggle("read", on); });
   if (mrRedraw) mrRedraw();
 }
-function mrBox(s){   // inside an opened story: my record, then everyone else's
-  var box = el("section", "mr-box"), mine = el("div", "mr-mine"), rest = el("div", "mr-rest"), sig = null;
+function mrBox(s, slot){   // inside an opened story: my record, then everyone else's. slot: where the switch goes (the line with the release date)
+  var box = el("section", "mr-box"), mine = el("div", "mr-mine"), rest = el("div", "mr-rest"), sig = null, busy = false, edit = !!mrDrafts[s.id];
   add(box, mine, rest);
-  var drawMine = function(){
-    var my = mrMine(s.id), j = JSON.stringify(my); if (j === sig) return; sig = j;
-    mine.textContent = "";
+  var one = function(id, x, fix){   // a record as everybody sees it
+    var c = nickCols()[id], dot = el("i", "mp-dot"); if (c) dot.style.background = c; else dot.classList.add("own");
+    return add(el("div", "mr-one"), add(el("div", "mr-who"), dot, el("b", "", nickOf(id)), x.d ? el("small", "", mpYMD(x.d)) : null, x.pv ? el("small", "mr-pv", "나만 보기") : null, fix || null), x.m ? el("p", "", x.m) : null);
+  };
+  var run = function(job, ok, bad){ busy = true; job.then(function(){ busy = false; ok(); mrPaint(); }, function(){ busy = false; bad(); mrFail(); mrPaint(); }); };
+  var drawSwitch = function(my){
+    slot.textContent = "";
     var sure = false, b = el("button", "mr-sw"), ic = el("span", "mr-knob"), tip = el("span", "mr-tip"); b.type = "button"; ic.innerHTML = MR_SVG; b.setAttribute("role", "switch"); b.setAttribute("aria-checked", String(!!my)); add(b, el("span", "", "읽음"), ic);
     b.addEventListener("click", function(){
-      if (b.disabled) return;
+      if (b.disabled || busy) return;
       if (my && (my.d || my.m || mrDrafts[s.id]) && !sure){ sure = true; tip.textContent = "한 번 더 누르면 날짜랑 감상평도 지워져요"; return; }
-      mrNick(function(){ b.disabled = true; b.setAttribute("aria-checked", String(!my)); (my ? mrDrop(s) : mrSave(s, "", "", false)).then(null, function(){ b.disabled = false; b.setAttribute("aria-checked", String(!!my)); mrFail(); }); });
+      mrNick(function(){ b.disabled = true; b.setAttribute("aria-checked", String(!my));
+        run(my ? mrDrop(s) : mrSave(s, "", "", false), function(){ edit = !my; }, function(){ sig = null; }); });
     });
-    mine.append(add(el("div", "mr-top"), b, tip));
-    if (!my) return;
-    var dr = mrDrafts[s.id] || { d:my.d, m:my.m, pv:my.pv };
-    var di = el("input", "inp"), ta = el("textarea", "inp"), cb = el("input"), sw = el("label", "switch"), ok = el("button", "btn solid", "저장"), td = el("button", "link", "오늘");
-    di.type = "date"; di.value = dr.d; di.setAttribute("aria-label", "읽은 날짜"); td.type = ok.type = "button";
+    add(slot, tip, b);
+  };
+  var drawForm = function(my){
+    var dr = mrDrafts[s.id] || { d:my.d, m:my.m, pv:my.pv }, had = !!(my.d || my.m);
+    var di = el("input", "inp"), ta = el("textarea", "inp"), cb = el("input"), sw = el("label", "switch"), ok = el("button", "btn solid", "저장"), no = el("button", "link", had ? "취소" : "닫기"), td = el("button", "link", "오늘");
+    di.type = "date"; di.value = dr.d; di.setAttribute("aria-label", "읽은 날짜"); td.type = ok.type = no.type = "button";
     ta.value = dr.m; ta.maxLength = 2000; ta.rows = 3; ta.placeholder = "감상평 (안 써도 돼요)"; ta.setAttribute("aria-label", "감상평");
     cb.type = "checkbox"; cb.checked = dr.pv; add(sw, cb, el("i"), document.createTextNode("나만 보기"));
     var fit = function(){ ta.style.height = "auto"; ta.style.height = Math.max(84, ta.scrollHeight + 2) + "px"; };
     var chg = function(){ var n = { d:di.value, m:ta.value, pv:cb.checked }, same = n.d === my.d && n.m.trim() === my.m && n.pv === my.pv; if (same) delete mrDrafts[s.id]; else mrDrafts[s.id] = n; ok.disabled = same; };
     di.addEventListener("change", chg); di.addEventListener("input", chg); ta.addEventListener("input", function(){ chg(); fit(); }); cb.addEventListener("change", chg);
     td.addEventListener("click", function(){ var n = new Date(); di.value = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0"); chg(); });
+    no.addEventListener("click", function(){ if (busy) return; delete mrDrafts[s.id]; edit = false; draw(); });
     ok.addEventListener("click", function(){
-      var d = di.value; if (d && !validDate(d)){ toast("날짜를 다시 확인해 주세요"); return; }
-      ok.disabled = true; ok.textContent = "저장하는 중…"; var keep = mrDrafts[s.id];
-      mrSave(s, d, ta.value, cb.checked).then(function(){ if (mrDrafts[s.id] === keep) delete mrDrafts[s.id]; ok.textContent = "저장"; toast("저장했어요"); },
-        function(){ ok.disabled = false; ok.textContent = "다시 저장"; mrFail(); });
+      var d = di.value; if (busy) return; if (d && !validDate(d)){ toast("날짜를 다시 확인해 주세요"); return; }
+      ok.disabled = true; ok.textContent = "저장하는 중…";
+      run(mrSave(s, d, ta.value, cb.checked), function(){ delete mrDrafts[s.id]; edit = false; toast("저장했어요"); }, function(){ ok.disabled = false; ok.textContent = "다시 저장"; });
     });
-    add(mine, add(el("div", "mr-date"), el("span", "", "읽은 날짜"), di, td), ta, add(el("div", "mr-foot"), sw, ok));
+    add(mine, add(el("div", "mr-date"), el("span", "", "읽은 날짜"), di, td), ta, add(el("div", "mr-foot"), sw, no, ok));
     chg(); requestAnimationFrame(fit);
+  };
+  var drawMine = function(){
+    if (busy) return;   // a save is on its way: the form stays as it is until it lands
+    var my = mrMine(s.id), j = JSON.stringify([my, edit, my && nickOf(me)]); if (j === sig) return; sig = j;
+    drawSwitch(my); mine.textContent = "";
+    if (!my) return;
+    if (edit){ drawForm(my); return; }
+    var fx = el("button", "link", my.d || my.m ? "수정" : "날짜 · 감상평 쓰기"); fx.type = "button";
+    fx.addEventListener("click", function(){ edit = true; draw(); });
+    mine.append(one(me, my, fx));
   };
   var drawRest = function(){
     rest.textContent = "";
-    var m = mapReads[s.id] || {}, ids = Object.keys(m).filter(function(id){ return id !== me; }).sort(function(a, b){ return m[b].at - m[a].at; }), cols = nickCols();
+    var m = mapReads[s.id] || {}, ids = Object.keys(m).filter(function(id){ return id !== me; }).sort(function(a, b){ return m[b].at - m[a].at; });
     if (!ids.length) return;
     rest.append(el("div", "mp-sec", "함께 읽은 사람 " + ids.length));
-    ids.forEach(function(id){
-      var x = m[id], dot = el("i", "mp-dot"); if (cols[id]) dot.style.background = cols[id]; else dot.classList.add("own");
-      rest.append(add(el("div", "mr-one"), add(el("div", "mr-who"), dot, el("b", "", nickOf(id)), x.d ? el("small", "", mpYMD(x.d)) : null), x.m ? el("p", "", x.m) : null));
-    });
+    ids.forEach(function(id){ rest.append(one(id, m[id])); });
   };
-  var draw = function(){ drawMine(); drawRest(); }; draw();
+  var draw = function(){ drawMine(); drawRest(); box.hidden = !mine.childNodes.length && !rest.childNodes.length; }; draw();
   mrRedraw = function(){ if (box.isConnected) draw(); };
   return box;
 }
