@@ -146,7 +146,7 @@ begin
 
   -- 페어 > Secret 에 회원이 쓰는 글(scposts): 글 하나가 문서 하나. 자기 글만 쓰고, 고치고, 지울 수 있음
   if tg_op = 'DELETE' then
-    if old.coll = 'scposts' and old.data->>'by' = me then return old; end if;
+    if old.coll in ('scposts', 'mapreads') and old.data->>'by' = me then return old; end if;
     raise exception '삭제 권한이 없어요' using errcode = '42501';
   end if;
   if new.coll = 'scposts' then
@@ -171,6 +171,24 @@ begin
     if char_length(new.data->>'t') > 2000 or (new.data->>'t' = '' and new.data->>'q' = '' and coalesce(jsonb_array_length(new.data->'imgs'), 0) = 0) then
       raise exception '글은 1~2000자로 써 주세요' using errcode = '42501';
     end if;
+    new.updated_at := now();
+    return new;
+  end if;
+
+  -- 맵 > 읽음 기록(mapreads): 회원 한 명이 스토리 하나에 문서 하나. 날짜(d)·감상평(m)은 비워도 됨. pv = 나만 보기
+  if new.coll = 'mapreads' then
+    if coalesce(new.data->>'s', '') !~ '^[A-Za-z0-9_-]{1,40}$' or new.path <> 'mapreads/' || me || '_' || (new.data->>'s') then
+      raise exception '내 기록만 쓸 수 있어요' using errcode = '42501';
+    end if;
+    if tg_op = 'UPDATE' then
+      if old.coll <> 'mapreads' or old.path <> new.path then raise exception '내 기록만 고칠 수 있어요' using errcode = '42501'; end if;
+    end if;
+    if coalesce(new.data->>'d', '') !~ '^([0-9]{4}-[0-9]{2}-[0-9]{2})?$' or char_length(coalesce(new.data->>'m', '')) > 2000 then
+      raise exception '날짜나 감상평을 저장할 수 없어요' using errcode = '42501';
+    end if;
+    new.data := jsonb_build_object('s', new.data->>'s', 'd', coalesce(new.data->>'d', ''), 'm', btrim(coalesce(new.data->>'m', '')),
+      'pv', coalesce(new.data->>'pv', 'false') = 'true', 'by', me, 'at', floor(extract(epoch from clock_timestamp()) * 1000)::bigint);
+    new.updated_by := auth.uid();
     new.updated_at := now();
     return new;
   end if;
@@ -201,7 +219,8 @@ create trigger guard_docs before insert or update or delete on public.docs
 
 drop policy if exists "docs: 회원만 보기" on public.docs;
 create policy "docs: 회원만 보기" on public.docs
-  for select to authenticated using (public.is_member());
+  for select to authenticated using (public.is_member()
+    and (coll <> 'mapreads' or coalesce(data->>'pv', 'false') <> 'true' or data->>'by' = auth.uid()::text));   -- '나만 보기' 읽음 기록은 쓴 사람에게만
 drop policy if exists "docs: 회원 쓰기" on public.docs;
 create policy "docs: 회원 쓰기" on public.docs
   for insert to authenticated with check (public.is_member());
@@ -214,6 +233,11 @@ create policy "docs: 관리자 삭제" on public.docs
 drop policy if exists "docs: 내 Secret 글 삭제" on public.docs;
 create policy "docs: 내 Secret 글 삭제" on public.docs
   for delete to authenticated using (public.is_member() and coll = 'scposts' and data->>'by' = auth.uid()::text);
+drop policy if exists "docs: 내 읽음 기록 삭제" on public.docs;
+create policy "docs: 내 읽음 기록 삭제" on public.docs
+  for delete to authenticated using (public.is_member() and coll = 'mapreads' and data->>'by' = auth.uid()::text);
+-- 이 문서가 있어야 Map에 읽음 체크가 보임
+insert into public.docs (path, coll, data) values ('site/mapreads', 'site', '{"open":true}') on conflict (path) do nothing;
 -- 이 문서가 있어야 회원에게 Secret 글쓰기 칸이 보임 (open 을 false 로 바꾸면 칸이 숨겨짐)
 insert into public.docs (path, coll, data) values ('site/secret', 'site', '{"open":true}') on conflict (path) do nothing;
 
