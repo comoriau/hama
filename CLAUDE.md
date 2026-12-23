@@ -29,6 +29,7 @@
 - 페어 > Secret: 승인 회원도 글을 써요(2026-12-19). 주인 글은 페어 문서 안(`secret`), 회원 글은 `scposts/*` 문서 하나씩 → 화면에서 `scList()`가 합쳐요. 회원은 자기 글만 수정·삭제, 사진은 아직 불가(주인이 고민 중). `site/secret`의 `open`이 true일 때만 회원에게 글쓰기 칸이 보여요.
 - Secret 하트(2026-12-23): 각자 자기 것만 보여요. 주인 하트는 글의 `liked`, 회원 하트는 `schearts/<회원id>` = `{ids:[글 id]}`(본인만 읽기). `site/secret`의 `hearts`가 true(SQL 실행됨)일 때만 회원에게 하트가 보여요.
 - Map > 읽음 기록(2026-12-23): 회원마다 스토리 하나에 문서 하나 `mapreads/<회원id>_<스토리id>` = `{s, d(날짜, 2026-12-23부터 안 씀), m(감상평), pv(나만 보기), by, at}`. `pv`면 서버가 주인에게도 안 보내요. `site/mapreads`의 `open`이 true(SQL 실행됨)일 때만 화면에 보여요.
+- 홈 EDIT의 "이름"·"메뉴" 탭은 없앴어요(2026-12-24). `state.menu.items`는 홈 위쪽 아이콘과 Character·Map 제목에 쓰이니 지우지 말 것. 네 메뉴(story·character·trip·map)가 빠져 있으면 `normalize()`가 채워요.
 - 주인 프로필(2026-12-23): 어디서나 닉네임 `OWNER_NICK`("r") + 단색 원 `OWNER_COL`(#c7ff48). 페어마다 따로 두던 Secret 이름·사진(`scName`·`scPhoto`)은 이제 화면에 안 써요(저장된 값은 그대로 둠).
 - 회원 프로필 색: 닉네임 문서(`nicks/*`)의 `c`. 닉네임 정할 때 `window.__nickPicker()`로 골라요(방명록도 같은 것). 안 고른 예전 회원은 `nickCols()`가 가입 순서대로 겹치지 않게 정해요.
 - 사진은 공개 저장소에 넣지 않아요 (공식 일러스트 등은 Supabase 잠금 버킷으로).

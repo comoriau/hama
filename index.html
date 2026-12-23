@@ -165,9 +165,7 @@ input[type=color]{width:30px;height:26px;padding:0;border:1px solid var(--line);
 .switch input:checked+i{background:var(--ink)}
 .switch input:checked+i::after{transform:translateX(13px)}
 .switch input:focus-visible+i{outline:2px solid var(--ink);outline-offset:2px}
-.m-list,.q-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.m-list li{display:flex;align-items:center;gap:4px}
-.m-list .no{font-size:calc(10px + var(--k1,1px));color:var(--muted);width:18px;font-variant-numeric:tabular-nums}
+.q-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .q-list li{display:flex;gap:6px;align-items:flex-start;padding:7px 8px;border:1px solid var(--line);border-radius:6px}
 .q-list p{margin:0;flex:1;font-size:calc(11.5px + var(--k1,1px));line-height:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .q-list small{display:block;color:var(--muted);margin-top:2px}
@@ -2974,20 +2972,20 @@ html:has(.modal-bg){overflow:hidden}
 <main class="stage" id="stage">
 
   <div class="col-left">
-    <h1 class="home-title" id="homeTitle" data-edit="title"></h1>
+    <h1 class="home-title" id="homeTitle"></h1>
   </div>
 
   <section class="home-q" id="homeQ" aria-label="랜덤 대사"></section>
 
   <nav class="col-right" aria-label="메뉴">
-    <ul class="menu" id="menu" data-edit="menu"></ul>
+    <ul class="menu" id="menu"></ul>
   </nav>
 </main>
 
 <main class="g-stage" id="gStage" aria-label="홈">
   <div class="g-bg" id="gBg" aria-hidden="true"></div>
-  <header class="g-brand"><span class="g-line" aria-hidden="true"></span><strong id="gTitle" data-edit="title"></strong></header>
-  <nav class="g-rail g-glass-dark" id="gRail" aria-label="메뉴" data-edit="menu"></nav>
+  <header class="g-brand"><span class="g-line" aria-hidden="true"></span><strong id="gTitle"></strong></header>
+  <nav class="g-rail g-glass-dark" id="gRail" aria-label="메뉴"></nav>
   <div class="g-bar g-glass-dark">
     <div class="g-note" id="gNote"></div>
     <div class="g-seg" role="group" aria-label="대사 표시 언어">
@@ -3068,8 +3066,6 @@ html:has(.modal-bg){overflow:hidden}
   </div>
   <div class="tabs" role="tablist">
     <button role="tab" data-tab="theme">테마</button>
-    <button role="tab" data-tab="title">이름</button>
-    <button role="tab" data-tab="menu">메뉴</button>
     <button role="tab" data-tab="tone">색상</button>
     <button role="tab" data-tab="slim">최적화</button>
   </div>
@@ -3081,23 +3077,6 @@ html:has(.modal-bg){overflow:hidden}
     <div class="row" style="margin-top:12px"><span class="lab">사진 확대</span><input type="range" id="gZoom" min="100" max="250" step="5" aria-label="테마 2 프로필 사진 확대"><span class="val" id="gZoomVal"></span></div>
     <p class="hint">사진 확대는 테마 2 홈의 동그란 프로필 사진에만 적용돼요.</p>
     <p class="hint">고른 테마는 홈을 여는 모든 사람에게 똑같이 보여요.</p>
-  </div>
-
-  <div class="pane" data-pane="title">
-    <label class="field"><span>홈 이름</span>
-      <textarea class="inp" id="tText" rows="2"></textarea></label>
-    <div class="row"><span class="lab">크기</span><input type="range" id="tSize" min="20" max="110" step="1"><span class="val" id="tSizeVal"></span></div>
-    <div class="row"><span class="lab">굵게</span><label class="switch"><input type="checkbox" id="tBold"><i></i></label></div>
-    <div class="row"><span class="lab">색상</span><input type="color" id="tColor"><button class="btn ghost" id="tColorAuto">홈 색상에 맞추기</button></div>
-  </div>
-
-  <div class="pane" data-pane="menu">
-    <ul class="m-list" id="mList"></ul>
-    <div><button class="btn" id="mAdd">+ 메뉴 추가</button></div>
-    <hr>
-    <div class="row"><span class="lab">크기</span><input type="range" id="mSize" min="12" max="44" step="1"><span class="val" id="mSizeVal"></span></div>
-    <div class="row"><span class="lab">굵게</span><label class="switch"><input type="checkbox" id="mBold"><i></i></label></div>
-    <div class="row"><span class="lab">색상</span><input type="color" id="mColor"><button class="btn ghost" id="mColorAuto">홈 색상에 맞추기</button></div>
   </div>
 
   <div class="pane" data-pane="photo">
@@ -3173,7 +3152,7 @@ var me = null, meOwner = false, meCanEdit = false, nicks = {}, nicksRef = null, 
 var OWNER_COL = "#c7ff48";   // the owner's profile everywhere: one flat colour
 var OWNER_NICK = "r";   // the owner's nickname; comments written before nicknames existed are the owner's
 var sessionUrls = {};     // asset id -> url returned this visit
-var editing = false, tab = "title";
+var editing = false, tab = "theme";
 var chars = [], charsRef = null, confirmDel = null, view = "home";
 var cur = null, curId = null, curVerId = null, charsLoaded = false, homeSeen = false;
 var newLay = "h", cgSel = null, draft = null, entryId = null, chapEdit = false, pendingRead = null, newType = "quote";
@@ -3225,6 +3204,8 @@ function normalize(d){
       var ti = s.menu.items.findIndex(function(x){ return x.id === "trip"; });
       s.menu.items.splice(ti < 0 ? s.menu.items.length : ti + 1, 0, {id:"map", name:"Map"});
     }
+    /* the menu has no edit screen any more (2026-12-24), so the four pages can never drop out of it */
+    clone(DEFAULT).menu.items.forEach(function(x){ if (["story", "character", "trip", "map"].indexOf(x.id) >= 0 && !s.menu.items.some(function(y){ return y.id === x.id; })) s.menu.items.push(x); });
   }
   var migCard = !(d.story && d.story.v >= 2);   // older homes: the "card" menu becomes a picture-card menu once
   if (d.story && Array.isArray(d.story.items)) s.story.items = d.story.items.slice(0,30).map(function(it,i){
@@ -10083,35 +10064,11 @@ function renderEditor(){
   document.querySelectorAll(".tabs button").forEach(function(b){ b.setAttribute("aria-selected", b.dataset.tab === tab); });
   document.querySelectorAll(".pane").forEach(function(p){ p.classList.toggle("on", p.dataset.pane === tab); });
 
-  if (document.activeElement !== $("tText")) $("tText").value = state.title.text;
   $("gZoom").value = state.glassZoom; $("gZoomVal").textContent = state.glassZoom + "%";
-  $("tSize").value = state.title.size; $("tSizeVal").textContent = state.title.size + "px";
-  $("tBold").checked = state.title.bold;
-  $("tColor").value = state.title.color || toHex(cssVar("--ink"));
-
-  $("mSize").value = state.menu.size; $("mSizeVal").textContent = state.menu.size + "px";
-  $("mBold").checked = state.menu.bold;
-  $("mColor").value = state.menu.color || toHex(cssVar("--muted"));
-
   $("toneColor").value = state.tone;
   document.querySelectorAll("#themeList .th").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.theme === state.theme); });
   document.querySelectorAll("#swatches button").forEach(function(b){
     b.setAttribute("aria-pressed", b.dataset.c.toLowerCase() === state.tone.toLowerCase());
-  });
-}
-function renderMenuList(){
-  var ul = $("mList"); ul.textContent = "";
-  state.menu.items.forEach(function(it, i){
-    var li = document.createElement("li");
-    var no = document.createElement("span"); no.className = "no"; no.textContent = String(i+1).padStart(2,"0");
-    var inp = document.createElement("input"); inp.className = "inp"; inp.value = it.name; inp.id = "mName-" + it.id;
-    inp.setAttribute("aria-label", (i+1) + "번 메뉴 이름"); inp.maxLength = 60;
-    inp.addEventListener("input", function(){ it.name = inp.value; renderPage(); save(); });
-    li.append(no, inp,
-      mini("↑", "위로", i === 0, function(){ move(i,-1); }),
-      mini("↓", "아래로", i === state.menu.items.length-1, function(){ move(i,1); }),
-      mini("×", "삭제", false, function(){ state.menu.items.splice(i,1); changedMenu(); }));
-    ul.append(li);
   });
 }
 function mini(txt, label, disabled, fn){
@@ -10120,11 +10077,6 @@ function mini(txt, label, disabled, fn){
   if (disabled) b.style.opacity = .3;
   b.addEventListener("click", fn); return b;
 }
-function move(i, d){
-  var a = state.menu.items, j = i + d; if (j < 0 || j >= a.length) return;
-  var x = a[i]; a[i] = a[j]; a[j] = x; changedMenu();
-}
-function changedMenu(){ renderMenuList(); renderPage(); save(); }
 function renderQuoteList(){
   var ul = $("qList"); ul.textContent = "";
   if (!quotes.length){ var e = document.createElement("li"); e.style.border = "0"; e.style.padding = "0";
@@ -10313,7 +10265,7 @@ function setEditing(on, which){
   editing = on; if (which) tab = which;
   document.body.classList.toggle("editing", on);
   $("editToggle").textContent = on ? "DONE" : "EDIT";
-  if (on){ renderMenuList(); renderQuoteList(); }
+  if (on) renderQuoteList();
   renderPage(); renderEditor();
   confirmDel = null; renderChars();
   if (!on) flushChar();
@@ -10354,24 +10306,7 @@ document.querySelectorAll("[data-edit]").forEach(function(el){
   });
 });
 
-$("tText").addEventListener("input", function(){ state.title.text = this.value.slice(0,200); renderPage(); save(); });
 $("gZoom").addEventListener("input", function(){ state.glassZoom = +this.value; $("gZoomVal").textContent = this.value + "%"; document.documentElement.style.setProperty("--g-zoom", state.glassZoom / 100); save(); });
-$("tSize").addEventListener("input", function(){ state.title.size = +this.value; changed(); });
-$("tBold").addEventListener("change", function(){ state.title.bold = this.checked; changed(); });
-$("tColor").addEventListener("input", function(){ state.title.color = this.value; changed(); });
-$("tColorAuto").addEventListener("click", function(){ state.title.color = null; changed(); });
-
-$("mAdd").addEventListener("click", function(){
-  if (state.menu.items.length >= 30){ toast("메뉴는 30개까지 만들 수 있어요"); return; }
-  var it = { id:"m" + Date.now().toString(36), name:"New" };
-  state.menu.items.push(it); changedMenu();
-  var inp = $("mName-" + it.id); if (inp){ inp.focus(); inp.select(); }
-});
-$("mSize").addEventListener("input", function(){ state.menu.size = +this.value; changed(); });
-$("mBold").addEventListener("change", function(){ state.menu.bold = this.checked; changed(); });
-$("mColor").addEventListener("input", function(){ state.menu.color = this.value; changed(); });
-$("mColorAuto").addEventListener("click", function(){ state.menu.color = null; changed(); });
-
 $("pPick").addEventListener("click", function(){ $("pFile").click(); });
 $("pFile").addEventListener("change", function(){ pickedPhoto(this.files[0]); this.value = ""; });
 $("pClear").addEventListener("click", function(){
@@ -10447,7 +10382,7 @@ function connect(){
       mpSyncChapters(next);
       if (JSON.stringify(next) === JSON.stringify(state)){ markReady(); return; }   // our own save echoing back: keep the objects inputs are bound to
       state = next;
-      renderPage(); renderEditor(); if (editing) renderMenuList(); markReady();
+      renderPage(); renderEditor(); markReady();
       if (view === "write" && !storyTyping()) renderWrite();
     }, function(){ clearTimeout(slow); markReady(); toast("저장소에 연결하지 못했어요"); });
 
