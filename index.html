@@ -2064,8 +2064,6 @@ button.mp-card:hover{border-color:color-mix(in oklab,var(--muted) 60%,transparen
 .mr-foot .link{margin-left:auto}
 .mr-mine:empty{display:none}
 .mr-mine{display:flex;flex-direction:column;gap:12px}
-.mr-date{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:calc(11.5px + var(--k1,1px));color:var(--muted)}
-.mr-date .inp{width:auto;min-width:150px;min-height:40px;box-sizing:border-box}
 .mr-mine textarea.inp{width:100%;box-sizing:border-box;min-height:84px;padding:10px 12px;resize:none;overflow:hidden;line-height:1.7}
 .mr-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .mr-foot .btn.solid{background:color-mix(in oklab,var(--tone) 38%,#ffffff);border-color:color-mix(in oklab,var(--tone) 50%,#ffffff);color:color-mix(in oklab,var(--tone) 45%,#2a2d35);font-weight:500}
@@ -9637,17 +9635,17 @@ function mpOpenStory(s){   // from a link inside another story, or a check that 
 }
 
 
-/* ---- reading log: every member checks off what they have read; a date and a few words are optional ----
-   one document per person and story, "mapreads/<viewer>_<story>": { s, d, m, pv, by, at }. pv = only the writer gets it (the server never sends it to
+/* ---- reading log: every member checks off what they have read; a few words are optional ----
+   one document per person and story, "mapreads/<viewer>_<story>": { s, d, m, pv, by, at } (d, a reading date, is no longer used). pv = only the writer gets it (the server never sends it to
    anyone else). Shown only once the SQL that sets those rules has been run (site/mapreads). */
 var mapReads = {}, readsRef = null, readsOn = false, mrDrafts = {}, mrRedraw = null;   // mapReads: story id -> { viewer id -> record }; mrDrafts: typed but not saved yet
 function mrMine(id){ return (mapReads[id] || {})[me] || null; }
 function mrFail(){ toast("저장하지 못했어요. 다시 눌러 주세요"); }
-function mrSave(s, d, m, pv){
-  var ref = readsRef.doc(me + "_" + s.id), old = mrMine(s.id), data = { s:s.id, d:d || "", m:(m || "").trim(), pv:!!pv, by:me, at:Date.now() };
+function mrSave(s, m, pv){
+  var ref = readsRef.doc(me + "_" + s.id), old = mrMine(s.id), data = { s:s.id, d:"", m:(m || "").trim(), pv:!!pv, by:me, at:Date.now() };
   var go = function(){ return ref.set(data); };
   return (pv && old && !old.pv ? ref.delete().then(go) : go()).then(function(){   // turning private: taking it away first also clears it from pages other members have open
-    (mapReads[s.id] = mapReads[s.id] || {})[me] = { d:data.d, m:data.m, pv:data.pv, at:data.at }; });
+    (mapReads[s.id] = mapReads[s.id] || {})[me] = { m:data.m, pv:data.pv, at:data.at }; });
 }
 function mrDrop(s){ return readsRef.doc(me + "_" + s.id).delete().then(function(){ delete mrDrafts[s.id]; if (mapReads[s.id]) delete mapReads[s.id][me]; }); }
 function mrNick(then){ if (myNick()) then(); else askNick(then); }   // the record is shown under a nickname
@@ -9661,7 +9659,7 @@ function mrBox(s, slot){   // inside an opened story: my record, then everyone e
   add(box, mine, rest);
   var one = function(id, x, fix){   // a record as everybody sees it
     var c = nickCols()[id], dot = el("i", "mp-dot"); if (c) dot.style.background = c; else dot.classList.add("own");
-    return add(el("div", "mr-one"), add(el("div", "mr-who"), dot, el("b", "", nickOf(id)), x.d ? el("small", "", mpYMD(x.d)) : null, x.pv ? el("small", "mr-pv", "나만 보기") : null, fix || null), x.m ? el("p", "", x.m) : null);
+    return add(el("div", "mr-one"), add(el("div", "mr-who"), dot, el("b", "", nickOf(id)), x.pv ? el("small", "mr-pv", "나만 보기") : null, fix || null), x.m ? el("p", "", x.m) : null);
   };
   var run = function(job, ok, bad){ busy = true; job.then(function(){ busy = false; ok(); mrPaint(); }, function(){ busy = false; bad(); mrFail(); mrPaint(); }); };
   var drawSwitch = function(my){
@@ -9669,29 +9667,28 @@ function mrBox(s, slot){   // inside an opened story: my record, then everyone e
     var sure = false, b = el("button", "mr-sw"), ic = el("span", "mr-knob"), tip = el("span", "mr-tip"); b.type = "button"; ic.innerHTML = MR_SVG; b.setAttribute("role", "switch"); b.setAttribute("aria-checked", String(!!my)); add(b, el("span", "", "읽음"), ic);
     b.addEventListener("click", function(){
       if (b.disabled || busy) return;
-      if (my && (my.d || my.m || mrDrafts[s.id]) && !sure){ sure = true; tip.textContent = "한 번 더 누르면 날짜랑 감상평도 지워져요"; return; }
+      if (my && (my.m || mrDrafts[s.id]) && !sure){ sure = true; tip.textContent = "한 번 더 누르면 감상평도 지워져요"; return; }
       mrNick(function(){ b.disabled = true; b.setAttribute("aria-checked", String(!my));
-        run(my ? mrDrop(s) : mrSave(s, "", "", false), function(){ edit = !my; }, function(){ sig = null; }); });
+        run(my ? mrDrop(s) : mrSave(s, "", false), function(){ edit = !my; }, function(){ sig = null; }); });
     });
     add(slot, tip, b);
   };
   var drawForm = function(my){
-    var dr = mrDrafts[s.id] || { d:my.d, m:my.m, pv:my.pv }, had = !!(my.d || my.m);
-    var di = el("input", "inp"), ta = el("textarea", "inp"), cb = el("input"), sw = el("label", "switch"), ok = el("button", "btn solid", "저장"), no = el("button", "link", had ? "취소" : "닫기"), td = el("button", "link", "오늘");
-    di.type = "date"; di.value = dr.d; di.setAttribute("aria-label", "읽은 날짜"); td.type = ok.type = no.type = "button";
+    var dr = mrDrafts[s.id] || { m:my.m, pv:my.pv }, had = !!my.m;
+    var ta = el("textarea", "inp"), cb = el("input"), sw = el("label", "switch"), ok = el("button", "btn solid", "저장"), no = el("button", "link", had ? "취소" : "닫기");
+    ok.type = no.type = "button";
     ta.value = dr.m; ta.maxLength = 2000; ta.rows = 3; ta.placeholder = "감상평 (안 써도 돼요)"; ta.setAttribute("aria-label", "감상평");
     cb.type = "checkbox"; cb.checked = dr.pv; add(sw, cb, el("i"), document.createTextNode("나만 보기"));
     var fit = function(){ ta.style.height = "auto"; ta.style.height = Math.max(84, ta.scrollHeight + 2) + "px"; };
-    var chg = function(){ var n = { d:di.value, m:ta.value, pv:cb.checked }, same = n.d === my.d && n.m.trim() === my.m && n.pv === my.pv; if (same) delete mrDrafts[s.id]; else mrDrafts[s.id] = n; ok.disabled = same; };
-    di.addEventListener("change", chg); di.addEventListener("input", chg); ta.addEventListener("input", function(){ chg(); fit(); }); cb.addEventListener("change", chg);
-    td.addEventListener("click", function(){ var n = new Date(); di.value = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0"); chg(); });
+    var chg = function(){ var n = { m:ta.value, pv:cb.checked }, same = n.m.trim() === my.m && n.pv === my.pv; if (same) delete mrDrafts[s.id]; else mrDrafts[s.id] = n; ok.disabled = same; };
+    ta.addEventListener("input", function(){ chg(); fit(); }); cb.addEventListener("change", chg);
     no.addEventListener("click", function(){ if (busy) return; delete mrDrafts[s.id]; edit = false; draw(); });
     ok.addEventListener("click", function(){
-      var d = di.value; if (busy) return; if (d && !validDate(d)){ toast("날짜를 다시 확인해 주세요"); return; }
+      if (busy) return;
       ok.disabled = true; ok.textContent = "저장하는 중…";
-      run(mrSave(s, d, ta.value, cb.checked), function(){ delete mrDrafts[s.id]; edit = false; toast("저장했어요"); }, function(){ ok.disabled = false; ok.textContent = "다시 저장"; });
+      run(mrSave(s, ta.value, cb.checked), function(){ delete mrDrafts[s.id]; edit = false; toast("저장했어요"); }, function(){ ok.disabled = false; ok.textContent = "다시 저장"; });
     });
-    add(mine, add(el("div", "mr-date"), el("span", "", "읽은 날짜"), di, td), ta, add(el("div", "mr-foot"), sw, no, ok));
+    add(mine, ta, add(el("div", "mr-foot"), sw, no, ok));
     chg(); requestAnimationFrame(fit);
   };
   var drawMine = function(){
@@ -9700,7 +9697,7 @@ function mrBox(s, slot){   // inside an opened story: my record, then everyone e
     drawSwitch(my); mine.textContent = "";
     if (!my) return;
     if (edit){ drawForm(my); return; }
-    var fx = el("button", "link", my.d || my.m ? "수정" : "날짜 · 감상평 쓰기"); fx.type = "button";
+    var fx = el("button", "link", my.m ? "수정" : "감상평 쓰기"); fx.type = "button";
     fx.addEventListener("click", function(){ edit = true; draw(); });
     mine.append(one(me, my, fx));
   };
@@ -10534,7 +10531,7 @@ function connect(){
 
     readsRef = db.collection("mapreads");
     readsRef.onSnapshot(function(snap){
-      var m = {}; snap.docs.forEach(function(d){ var x = d.data() || {}; if (!x.s || !x.by) return; (m[x.s] = m[x.s] || {})[x.by] = { d:validDate(x.d) ? x.d : "", m:String(x.m || ""), pv:x.pv === true, at:Number(x.at) || 0 }; });
+      var m = {}; snap.docs.forEach(function(d){ var x = d.data() || {}; if (!x.s || !x.by) return; (m[x.s] = m[x.s] || {})[x.by] = { m:String(x.m || ""), pv:x.pv === true, at:Number(x.at) || 0 }; });
       mapReads = m; if (readsOn && view === "map") mrPaint();
     }, function(){});
     db.doc("site/mapreads").onSnapshot(function(snap){
