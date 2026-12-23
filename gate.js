@@ -287,6 +287,8 @@
     ".gt-tabs button[aria-selected=true]{color:var(--ink,#222);text-decoration:underline;text-underline-offset:4px}",
     ".gt-mem{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 2px;border-bottom:1px dotted var(--line,#ddd)}",
     ".gt-mem strong{flex:1;min-width:90px;font-size:13.5px;font-weight:500;overflow-wrap:anywhere}",
+    ".gt-mnick{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;font-weight:400;line-height:1.4;color:var(--muted,#999)}",
+    ".gt-mnick i{flex:none;width:9px;height:9px;border-radius:50%}",
     ".gt-mem small{font-size:10.5px;color:var(--muted,#999);margin-right:4px}",
     ".gt-mem .gt-btn{width:auto;padding:6px 11px;font-size:11.5px;border-radius:8px}",
     ".gt-mem .gt-btn.line{background:transparent;color:var(--ink,#222);border-color:var(--line,#ddd)}",
@@ -712,7 +714,7 @@
      ============================================================ */
   function openMembers(){
     modal("Members", function(body){
-      var tabs = el("div", "gt-tabs"), list = el("div", "gt-list"), cur = "pending", rows = [];
+      var tabs = el("div", "gt-tabs"), list = el("div", "gt-list"), cur = "pending", rows = [], nicks = null;   // nicks: member id -> { name }, null until they are here
       var T = [["pending", "대기"], ["approved", "승인됨"], ["rejected", "거절됨"]];
       T.forEach(function(t){
         var b = el("button", "", t[1]); b.dataset.k = t[0];
@@ -755,7 +757,12 @@
         if (!show.length){ list.appendChild(el("p", "gt-empty", cur === "pending" ? "새 가입 신청이 없어요" : "아무도 없어요")); return; }
         show.forEach(function(r){
           var row = el("div", "gt-mem");
-          add(row, el("strong", "", r.username), el("small", "", ymd(r.created_at)));
+          var who = el("strong", "", r.username), nk = nicks && nicks[r.id] && nicks[r.id].name;
+          if (nk){   // the nickname they chose, with their colour
+            var nl = el("span", "gt-mnick"), dot = el("i"); dot.style.background = (window.__nickCol && window.__nickCol(r.id)) || "#d5d7de";
+            add(nl, dot, el("span", "", nk)); who.appendChild(nl);
+          } else if (nicks && r.status === "approved") who.appendChild(el("span", "gt-mnick", "닉네임 아직 없음"));
+          add(row, who, el("small", "", ymd(r.created_at)));
           if (r.memo) row.appendChild(el("p", "gt-memo", r.memo));
           if (r.status === "pending") add(row, btn("수락", "", function(){ setStatus(r, "approved"); }), btn("거절", "line", function(){ setStatus(r, "rejected"); }));
           if (r.status === "approved") add(row, btn("비번 초기화", "line", function(){ resetPw(r); }), btn("내보내기", "line", function(){ if (confirm(r.username + " 님을 거절 목록으로 옮길까요? 더 이상 홈을 볼 수 없어요.")) setStatus(r, "rejected"); }));
@@ -767,6 +774,7 @@
       sb.from("profiles").select("*").order("created_at", { ascending:false }).then(function(q){
         if (q.error){ list.textContent = ""; list.appendChild(el("p", "gt-empty", "목록을 불러오지 못했어요")); return; }
         rows = q.data || []; draw();
+        nickMap().then(function(m){ nicks = m; draw(); }, function(){});
       });
 
       /* 용량: how full the free plan is, in plain words */
