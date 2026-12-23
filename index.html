@@ -3827,6 +3827,32 @@ function gpAdd(th, t, q, imgs, done){   // done() runs only once it is really sa
   scBusy = true;
   scPostsRef.add(data).then(function(r){ scBusy = false; if (!gposts.some(function(p){ return p.id === r.id; })) gposts.push(gpNorm(r.id, data)); done(); }, function(e){ scBusy = false; gpFail(e); });
 }
+/* hearts are everyone's own. The owner's stay on the posts (liked); each member keeps a private list of post ids in "schearts/<viewer>",
+   which the server gives to nobody else. scHeartsOn: the SQL that sets this up has been run (site/secret.hearts). */
+var scHearts = {}, scHeartsOn = false, scHeartsIn = false, scHeartsRef = null, scHBusy = false, scHAgain = false, scHSaved = [];
+function scLiked(p){ return scCanWrite() ? !!p.liked : !!scHearts[p.id]; }
+function scCanHeart(){ return scCanWrite() || (scHeartsOn && scHeartsIn); }
+function scHeartsLoad(){
+  if (!db || !me || meOwner || meCanEdit || scHeartsRef) return; scHeartsRef = db.doc("schearts/" + me);
+  scHeartsRef.onSnapshot(function(snap){
+    if (scHBusy) return;   // my own taps are still being saved
+    var ids = snap.exists && (snap.data() || {}).ids; ids = Array.isArray(ids) ? ids.filter(function(x){ return typeof x === "string"; }) : [];
+    var had = scHeartsIn; scHeartsIn = true; if (had && JSON.stringify(ids) === JSON.stringify(scHSaved)) return;
+    scHSaved = ids; scHearts = {}; ids.forEach(function(x){ scHearts[x] = 1; });
+    if (view === "pair" && pairTab === "secret" && scFeedDraw) scFeedDraw();
+  }, function(){});
+}
+function scHeartsSave(){   // one save at a time; taps made meanwhile go with the next one
+  if (scHBusy){ scHAgain = true; return; } scHBusy = true; scHAgain = false;
+  var ids = Object.keys(scHearts).slice(-5000);
+  scHeartsRef.set({ ids:ids }).then(function(){ scHSaved = ids; scHBusy = false; if (scHAgain) scHeartsSave(); }, function(){
+    scHBusy = false; scHearts = {}; scHSaved.forEach(function(x){ scHearts[x] = 1; }); toast("하트를 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요"); if (scFeedDraw) scFeedDraw(true); });
+}
+function scHeart(p){   // tap: returns whether it is on now
+  if (scCanWrite()){ if (p.g) gpSet(p, { liked:!p.liked }); else { p.liked = !p.liked; touchPair(); } return p.liked; }
+  if (scHearts[p.id]) delete scHearts[p.id]; else scHearts[p.id] = 1;
+  scHeartsSave(); return !!scHearts[p.id];
+}
 function gpSet(p, patch){   // change one post; put back if the server refuses
   var old = {}; Object.keys(patch).forEach(function(k){ old[k] = p[k]; }); Object.assign(p, patch);
   scPostsRef.doc(p.id).update(clone(patch)).catch(function(e){ var q = gposts.find(function(x){ return x.id === p.id; }); if (q) Object.assign(q, old); gpFail(e); });
@@ -4187,14 +4213,15 @@ function secretView(root, A, B, nm, nameOf){
     }
     if (scEdit !== p.id && p.q){ var qst = stories.find(function(s){ return s.id === p.q; }); body.append(qst ? scQuoteBox(qst) : el("p", "sc-qgone", "지워진 대사예요")); }
     var act = el("div", "sc-act");
-    if (can || p.liked){
-      var lb = el("button", "sc-like" + (p.liked ? " on" : "")); lb.type = "button"; lb.innerHTML = scIco(SC_HEART, 18);
-      lb.setAttribute("aria-label", "하트"); lb.setAttribute("aria-pressed", String(!!p.liked)); lb.disabled = !can;
+    if (scCanHeart()){
+      var lk = scLiked(p);
+      var lb = el("button", "sc-like" + (lk ? " on" : "")); lb.type = "button"; lb.innerHTML = scIco(SC_HEART, 18);
+      lb.setAttribute("aria-label", "하트"); lb.setAttribute("aria-pressed", String(lk));
       lb.addEventListener("click", function(){
-        if (p.g) gpSet(p, { liked:!p.liked }); else { p.liked = !p.liked; touchPair(); }
+        lk = scHeart(p);
         if (scMenu === "heart"){ drawFeed(); return; }
-        lb.classList.toggle("on", p.liked); lb.setAttribute("aria-pressed", String(p.liked));
-        if (p.liked){ lb.classList.remove("pop"); void lb.offsetWidth; lb.classList.add("pop"); }
+        lb.classList.toggle("on", lk); lb.setAttribute("aria-pressed", String(lk));
+        if (lk){ lb.classList.remove("pop"); void lb.offsetWidth; lb.classList.add("pop"); }
       });
       act.append(lb);
     }
@@ -4226,7 +4253,7 @@ function secretView(root, A, B, nm, nameOf){
     feed.textContent = ""; pager.textContent = ""; list = scList();   // always the live list, even after a save came back
     var q = scQ.trim().toLowerCase(), has = function(p){ return !q || (p.t || "").split("\u2060").join("").toLowerCase().indexOf(q) >= 0; }, items = [];
     if (scMenu === "heart"){
-      list.forEach(function(th){ th.posts.forEach(function(p, j){ if (p.liked && has(p)) items.push({ th:th, solo:true, at:p.at, posts:[{ p:p, j:j }] }); }); });
+      list.forEach(function(th){ th.posts.forEach(function(p, j){ if (scLiked(p) && has(p)) items.push({ th:th, solo:true, at:p.at, posts:[{ p:p, j:j }] }); }); });
       items.sort(function(a, b){ return b.at - a.at; });
     } else list.forEach(function(th){ if (th.posts.some(has)) items.push({ th:th, posts:th.posts.map(function(p, j){ return { p:p, j:j }; }) }); });
     if (scSort === "old") items.reverse();
@@ -10462,6 +10489,7 @@ function connect(){
     var call = function(f){ try{ return Promise.resolve(user && typeof user[f] === "function" ? user[f]() : null); }catch(e){ return Promise.resolve(null); } };
     Promise.all([call("id"), call("isOwner"), call("canEdit")]).then(function(w){
       me = w[0] || null; meOwner = w[1] === true; meCanEdit = w[2] === true || meOwner;
+      scHeartsLoad();
       mpReady();
       if (me && meOwner && nicksLoaded && !(nicks[me] && nicks[me].owner)) nicksRef.doc(me).set({ name:OWNER_NICK, owner:true, at:Date.now() }).catch(function(){});
       redrawNotes(); renderStoryViews(); if (view === "log" && !storyTyping()) renderLog(); if (view === "pair" && pairTab === "secret" && !pairTyping()) renderPair(); maybeAskNick();
@@ -10525,7 +10553,7 @@ function connect(){
       if (pairTab === "secret" && scFeedDraw) scFeedDraw();
     }, function(){});
     db.doc("site/secret").onSnapshot(function(snap){   // made by the SQL that lets members write; without it they only read
-      var on = snap.exists && (snap.data() || {}).open === true; if (on === scOpen) return; scOpen = on;
+      var sd = snap.exists && snap.data() || {}, on = sd.open === true, ho = sd.hearts === true; if (on === scOpen && ho === scHeartsOn) return; scOpen = on; scHeartsOn = ho;
       if (view === "pair" && pairTab === "secret" && !scCanWrite() && !pairTyping()) renderPair();
     }, function(){});
 

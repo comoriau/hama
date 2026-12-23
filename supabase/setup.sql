@@ -193,6 +193,22 @@ begin
     return new;
   end if;
 
+  -- 페어 > Secret 하트(schearts): 회원마다 문서 하나, 하트 누른 글 id 목록. 본인만 쓰고 봄
+  if new.coll = 'schearts' then
+    if new.path <> 'schearts/' || me or (tg_op = 'UPDATE' and (old.coll <> 'schearts' or old.path <> new.path)) then
+      raise exception '내 하트만 바꿀 수 있어요' using errcode = '42501';
+    end if;
+    if jsonb_typeof(new.data->'ids') is distinct from 'array' then raise exception '하트를 저장할 수 없어요' using errcode = '42501'; end if;
+    if jsonb_array_length(new.data->'ids') > 5000
+       or exists (select 1 from jsonb_array_elements(new.data->'ids') x where jsonb_typeof(x) <> 'string' or x#>>'{}' !~ '^[A-Za-z0-9_-]{1,40}$') then
+      raise exception '하트를 저장할 수 없어요' using errcode = '42501';
+    end if;
+    new.data := jsonb_build_object('ids', new.data->'ids');
+    new.updated_by := auth.uid();
+    new.updated_at := now();
+    return new;
+  end if;
+
   if new.path = 'nicks/' || me and new.coll = 'nicks' then
     if coalesce(new.data->>'owner', 'false') = 'true' then
       raise exception '권한이 없어요' using errcode = '42501';
@@ -220,7 +236,8 @@ create trigger guard_docs before insert or update or delete on public.docs
 drop policy if exists "docs: 회원만 보기" on public.docs;
 create policy "docs: 회원만 보기" on public.docs
   for select to authenticated using (public.is_member()
-    and (coll <> 'mapreads' or coalesce(data->>'pv', 'false') <> 'true' or data->>'by' = auth.uid()::text));   -- '나만 보기' 읽음 기록은 쓴 사람에게만
+    and (coll <> 'mapreads' or coalesce(data->>'pv', 'false') <> 'true' or data->>'by' = auth.uid()::text)   -- '나만 보기' 읽음 기록은 쓴 사람에게만
+    and (coll <> 'schearts' or path = 'schearts/' || auth.uid()::text));   -- Secret 하트는 본인에게만
 drop policy if exists "docs: 회원 쓰기" on public.docs;
 create policy "docs: 회원 쓰기" on public.docs
   for insert to authenticated with check (public.is_member());
@@ -240,6 +257,8 @@ create policy "docs: 내 읽음 기록 삭제" on public.docs
 insert into public.docs (path, coll, data) values ('site/mapreads', 'site', '{"open":true}') on conflict (path) do nothing;
 -- 이 문서가 있어야 회원에게 Secret 글쓰기 칸이 보임 (open 을 false 로 바꾸면 칸이 숨겨짐)
 insert into public.docs (path, coll, data) values ('site/secret', 'site', '{"open":true}') on conflict (path) do nothing;
+-- 회원별 하트 켜기
+update public.docs set data = data || '{"hearts":true}' where path = 'site/secret';
 
 -- 문서 일부만 바꾸기 (코멘트 저장 등)
 create or replace function public.doc_merge(p_path text, p_patch jsonb) returns jsonb
