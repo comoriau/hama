@@ -242,7 +242,7 @@
     ".gt-note.wait{opacity:0}",
     "@media (hover:hover){.gt-note:hover{transform:rotate(-1.5deg) translateY(-3px);filter:drop-shadow(0 2px 2px rgba(40,50,45,.14)) drop-shadow(0 18px 16px rgba(40,50,45,.17))}}",
     ".gt-note:focus-visible{outline:2px solid #9db5aa;outline-offset:8px}",
-    ".gt-note.off{opacity:0;transform:rotate(1deg) translateY(-22px);pointer-events:none}",
+    ".gt-note.off{opacity:0}",
     ".gt-card.in{animation:gtIn .3s ease both}@keyframes gtIn{from{opacity:0;transform:translateY(10px)}}",
     "@media (prefers-reduced-motion:reduce){.gt-note,.gt-card.in{transition:none;animation:none}}",
     ".gt-sub{margin:0 0 10px;font-size:11.5px;color:var(--muted,#888);text-align:center;line-height:1.45;white-space:pre-line}",
