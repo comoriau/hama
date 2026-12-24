@@ -9579,18 +9579,30 @@ function mpOpenStory(s){   // from a link inside another story, or a check that 
 
 
 /* ---- reading log: every member checks off what they have read; a few words are optional ----
-   one document per person and story, "mapreads/<viewer>_<story>": { s, d, m, pv, by, at } (d, a reading date, is no longer used). pv = only the writer gets it (the server never sends it to
-   anyone else). Shown only once the SQL that sets those rules has been run (site/mapreads). */
-var mapReads = {}, readsRef = null, readsOn = false, mrDrafts = {}, mrRedraw = null;   // mapReads: story id -> { viewer id -> record }; mrDrafts: typed but not saved yet
-function mrMine(id){ return (mapReads[id] || {})[me] || null; }
+   one document per person and story, "mapreads/<viewer>_<story>": { s, d, m, pv, by, at } (d, a reading date, is no longer used).
+   Everyone sees who has read a story. Words kept to oneself live apart, in "mapmemos/<viewer>_<story>": { s, m, by, at }, which the server sends to their writer only.
+   Records with pv:true are from before that split (or before its SQL was run: site/mapreads.memo): the server hides those whole until they are saved again. */
+var mapReads = {}, readsRef = null, readsOn = false, mapMemos = {}, memosRef = null, memoOn = false, mrDrafts = {}, mrRedraw = null;   // mapReads: story id -> { viewer id -> record }; mrDrafts: typed but not saved yet
+function mrMine(id){
+  var r = (mapReads[id] || {})[me] || null, w = mapMemos[id];
+  return r && !r.m && w ? { m:w, pv:true, at:r.at } : r;   // words in the shared record win: they are what others see
+}
 function mrFail(){ toast("저장하지 못했어요. 다시 눌러 주세요"); }
 function mrSave(s, m, pv){
+  if (memoOn){
+    var id = me + "_" + s.id, t = (m || "").trim(), own = !!(pv && t), now = Date.now();
+    var share = function(){ return readsRef.doc(id).set({ s:s.id, d:"", m:own ? "" : t, pv:false, by:me, at:now }).then(function(){ (mapReads[s.id] = mapReads[s.id] || {})[me] = { m:own ? "" : t, pv:false, at:now }; }); };
+    if (own) return memosRef.doc(id).set({ s:s.id, m:t, by:me, at:now }).then(function(){ mapMemos[s.id] = t; return share(); });
+    return share().then(function(){ if (mapMemos[s.id] != null) return memosRef.doc(id).delete().then(function(){ delete mapMemos[s.id]; }); });
+  }
   var ref = readsRef.doc(me + "_" + s.id), old = mrMine(s.id), data = { s:s.id, d:"", m:(m || "").trim(), pv:!!pv, by:me, at:Date.now() };
   var go = function(){ return ref.set(data); };
   return (pv && old && !old.pv ? ref.delete().then(go) : go()).then(function(){   // turning private: taking it away first also clears it from pages other members have open
     (mapReads[s.id] = mapReads[s.id] || {})[me] = { m:data.m, pv:data.pv, at:data.at }; });
 }
-function mrDrop(s){ return readsRef.doc(me + "_" + s.id).delete().then(function(){ delete mrDrafts[s.id]; if (mapReads[s.id]) delete mapReads[s.id][me]; }); }
+function mrDrop(s){
+  var first = mapMemos[s.id] != null ? memosRef.doc(me + "_" + s.id).delete().then(function(){ delete mapMemos[s.id]; }) : Promise.resolve();
+  return first.then(function(){ return readsRef.doc(me + "_" + s.id).delete(); }).then(function(){ delete mrDrafts[s.id]; if (mapReads[s.id]) delete mapReads[s.id][me]; }); }
 function mrNick(then){ if (myNick()) then(); else askNick(then); }   // the record is shown under a nickname
 var MR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg>';
 function mrPaint(){   // read stories are tinted. In place: a note being typed stays untouched
@@ -9602,7 +9614,7 @@ function mrBox(s, slot){   // inside an opened story: my record, then everyone e
   add(box, mine, rest);
   var one = function(id, x, fix){   // a record as everybody sees it
     var c = nickCols()[id], dot = el("i", "mp-dot"); if (c) dot.style.background = c; else dot.classList.add("own");
-    return add(el("div", "mr-one"), add(el("div", "mr-who"), dot, el("b", /^[acemnorsuvwxz\s.]+$/.test(nickOf(id)) ? "low" : "", nickOf(id)), x.pv ? el("small", "mr-pv", "나만 보기") : null, fix || null), x.m ? el("p", "", x.m) : null);
+    return add(el("div", "mr-one"), add(el("div", "mr-who"), dot, el("b", /^[acemnorsuvwxz\s.]+$/.test(nickOf(id)) ? "low" : "", nickOf(id)), x.pv ? el("small", "mr-pv", mapMemos[s.id] != null ? "감상평은 나만 보기" : "나만 보기") : null, fix || null), x.m ? el("p", "", x.m) : null);
   };
   var run = function(job, ok, bad){ busy = true; job.then(function(){ busy = false; ok(); mrPaint(); }, function(){ busy = false; bad(); mrFail(); mrPaint(); }); };
   var drawSwitch = function(my){
@@ -9621,9 +9633,10 @@ function mrBox(s, slot){   // inside an opened story: my record, then everyone e
     var ta = el("textarea", "inp"), cb = el("input"), sw = el("label", "switch"), ok = el("button", "btn solid", "저장"), no = el("button", "link", had ? "취소" : "닫기");
     ok.type = no.type = "button";
     ta.value = dr.m; ta.maxLength = 2000; ta.rows = 3; ta.placeholder = "감상평 (안 써도 돼요)"; ta.setAttribute("aria-label", "감상평");
-    cb.type = "checkbox"; cb.checked = dr.pv; add(sw, cb, el("i"), document.createTextNode("나만 보기"));
+    cb.type = "checkbox"; cb.checked = dr.pv; add(sw, cb, el("i"), document.createTextNode(memoOn ? "감상평은 나만 보기" : "나만 보기"));
     var fit = function(){ ta.style.height = "auto"; ta.style.height = Math.max(84, ta.scrollHeight + 2) + "px"; };
-    var chg = function(){ var n = { m:ta.value, pv:cb.checked }, same = n.m.trim() === my.m && n.pv === my.pv; if (same) delete mrDrafts[s.id]; else mrDrafts[s.id] = n; ok.disabled = same; };
+    var chg = function(){ var n = { m:ta.value, pv:cb.checked }, same = n.m.trim() === my.m && n.pv === my.pv, old = memoOn && my.pv && mapMemos[s.id] == null; if (old && same){ ok.disabled = false; return; }   // an old record hidden whole: saving it as it is shows the reading
+      if (same) delete mrDrafts[s.id]; else mrDrafts[s.id] = n; ok.disabled = same; };
     ta.addEventListener("input", function(){ chg(); fit(); }); cb.addEventListener("change", chg);
     no.addEventListener("click", function(){ if (busy) return; delete mrDrafts[s.id]; edit = false; draw(); });
     ok.addEventListener("click", function(){
@@ -9636,7 +9649,7 @@ function mrBox(s, slot){   // inside an opened story: my record, then everyone e
   };
   var drawMine = function(){
     if (busy) return;   // a save is on its way: the form stays as it is until it lands
-    var my = mrMine(s.id), j = JSON.stringify([my, edit, my && nickOf(me)]); if (j === sig) return; sig = j;
+    var my = mrMine(s.id), j = JSON.stringify([my, edit, memoOn, my && nickOf(me)]); if (j === sig) return; sig = j;
     drawSwitch(my); mine.textContent = "";
     if (!my) return;
     if (edit){ drawForm(my); return; }
@@ -10432,8 +10445,13 @@ function connect(){
       var m = {}; snap.docs.forEach(function(d){ var x = d.data() || {}; if (!x.s || !x.by) return; (m[x.s] = m[x.s] || {})[x.by] = { m:String(x.m || ""), pv:x.pv === true, at:Number(x.at) || 0 }; });
       mapReads = m; if (readsOn && view === "map") mrPaint();
     }, function(){});
+    memosRef = db.collection("mapmemos");
+    memosRef.onSnapshot(function(snap){
+      var m = {}; snap.docs.forEach(function(d){ var x = d.data() || {}; if (x.s && x.by === me && x.m) m[x.s] = String(x.m); });
+      mapMemos = m; if (readsOn && view === "map") mrPaint();
+    }, function(){});
     db.doc("site/mapreads").onSnapshot(function(snap){
-      var on = snap.exists && (snap.data() || {}).open === true; if (on === readsOn) return; readsOn = on; if (view === "map") renderMap();
+      var sd = snap.exists && snap.data() || {}, on = sd.open === true, mo = sd.memo === true; if (on === readsOn && mo === memoOn) return; readsOn = on; memoOn = mo; if (view === "map") renderMap();
     }, function(){});
 
     mapRef = db.doc("site/map"); mapStoriesRef = db.collection("mapStories");

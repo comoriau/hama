@@ -146,7 +146,7 @@ begin
 
   -- 페어 > Secret 에 회원이 쓰는 글(scposts): 글 하나가 문서 하나. 자기 글만 쓰고, 고치고, 지울 수 있음
   if tg_op = 'DELETE' then
-    if old.coll in ('scposts', 'mapreads') and old.data->>'by' = me then return old; end if;
+    if old.coll in ('scposts', 'mapreads', 'mapmemos') and old.data->>'by' = me then return old; end if;
     raise exception '삭제 권한이 없어요' using errcode = '42501';
   end if;
   if new.coll = 'scposts' then
@@ -188,6 +188,19 @@ begin
     end if;
     new.data := jsonb_build_object('s', new.data->>'s', 'd', coalesce(new.data->>'d', ''), 'm', btrim(coalesce(new.data->>'m', '')),
       'pv', coalesce(new.data->>'pv', 'false') = 'true', 'by', me, 'at', floor(extract(epoch from clock_timestamp()) * 1000)::bigint);
+    new.updated_by := auth.uid();
+    new.updated_at := now();
+    return new;
+  end if;
+
+  -- 맵 > 나만 보는 감상평(mapmemos): 읽음 기록과 따로 둠. 본인만 쓰고 봄
+  if new.coll = 'mapmemos' then
+    if coalesce(new.data->>'s', '') !~ '^[A-Za-z0-9_-]{1,40}$' or new.path <> 'mapmemos/' || me || '_' || (new.data->>'s')
+       or (tg_op = 'UPDATE' and (old.coll <> 'mapmemos' or old.path <> new.path)) then
+      raise exception '내 감상평만 쓸 수 있어요' using errcode = '42501';
+    end if;
+    if char_length(btrim(coalesce(new.data->>'m', ''))) not between 1 and 2000 then raise exception '감상평을 저장할 수 없어요' using errcode = '42501'; end if;
+    new.data := jsonb_build_object('s', new.data->>'s', 'm', btrim(new.data->>'m'), 'by', me, 'at', floor(extract(epoch from clock_timestamp()) * 1000)::bigint);
     new.updated_by := auth.uid();
     new.updated_at := now();
     return new;
@@ -237,6 +250,7 @@ drop policy if exists "docs: 회원만 보기" on public.docs;
 create policy "docs: 회원만 보기" on public.docs
   for select to authenticated using (public.is_member()
     and (coll <> 'mapreads' or coalesce(data->>'pv', 'false') <> 'true' or data->>'by' = auth.uid()::text)   -- '나만 보기' 읽음 기록은 쓴 사람에게만
+    and (coll <> 'mapmemos' or data->>'by' = auth.uid()::text)   -- 나만 보는 감상평은 쓴 사람에게만 (주인도 못 봄)
     and (coll <> 'schearts' or path = 'schearts/' || auth.uid()::text));   -- Secret 하트는 본인에게만
 drop policy if exists "docs: 회원 쓰기" on public.docs;
 create policy "docs: 회원 쓰기" on public.docs
@@ -252,9 +266,11 @@ create policy "docs: 내 Secret 글 삭제" on public.docs
   for delete to authenticated using (public.is_member() and coll = 'scposts' and data->>'by' = auth.uid()::text);
 drop policy if exists "docs: 내 읽음 기록 삭제" on public.docs;
 create policy "docs: 내 읽음 기록 삭제" on public.docs
-  for delete to authenticated using (public.is_member() and coll = 'mapreads' and data->>'by' = auth.uid()::text);
+  for delete to authenticated using (public.is_member() and coll in ('mapreads', 'mapmemos') and data->>'by' = auth.uid()::text);
 -- 이 문서가 있어야 Map에 읽음 체크가 보임
 insert into public.docs (path, coll, data) values ('site/mapreads', 'site', '{"open":true}') on conflict (path) do nothing;
+-- 읽음은 모두에게, 감상평만 나만 보기
+update public.docs set data = data || '{"memo":true}' where path = 'site/mapreads';
 -- 이 문서가 있어야 회원에게 Secret 글쓰기 칸이 보임 (open 을 false 로 바꾸면 칸이 숨겨짐)
 insert into public.docs (path, coll, data) values ('site/secret', 'site', '{"open":true}') on conflict (path) do nothing;
 -- 회원별 하트 켜기
