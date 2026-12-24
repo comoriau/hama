@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <script src="lib/supabase.js"></script>
 <script src="config.js?v=202612170119"></script>
-<script src="gate.js?v=202612241503"></script>
+<script src="gate.js?v=202612241508"></script>
 <style>
 /* Layout idea: one quiet screen. Title top-left, framed picture dead centre,
    numbered menu right-centre, quote widget pinned top-right.
@@ -8739,6 +8739,7 @@ function applyTone(){ // a character (version) may carry its own background tone
 /* ---------- views ---------- */
 function go(v){ try{ location.hash = v === "home" ? "" : v; }catch(e){} applyView(v); }
 var heldView = null;   // a write page asked for before we knew this is the owner
+window.__toHome = function(){ heldView = null; pendingRead = null; go("home"); };   // called by gate.js on sign-in
 function applyView(v){
   flushChar(); flushPair();
   if (v && /^[wgx]-/.test(v) && !meOwner && window.claude){ heldView = v; v = "home"; try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){} }   // write/edit pages: owner only

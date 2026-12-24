@@ -385,7 +385,8 @@
       job.then(function(r){
         if (r.error) throw r.error;
         if (!r.data.session){ throw { message:"__confirm" }; }
-        me = r.data.user; afterLogin();
+        me = r.data.user; if (window.__toHome) window.__toHome();   // signing in always lands on the main page, not on whatever page the address still names
+        afterLogin();
       }).catch(function(e){
         go.disabled = false;
         var m = (e && e.message) || "";
