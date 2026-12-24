@@ -232,11 +232,19 @@
      ============================================================ */
   var css = [
     "#gate{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;visibility:visible!important;",
-    "  background:linear-gradient(180deg,var(--bg-top,#f6f6f7),var(--bg-bot,#ececee));font-family:var(--font,sans-serif);color:var(--ink,#1c1c1e)}",
+    "  background:#fff;font-family:var(--font,sans-serif);color:var(--ink,#1c1c1e)}",
     "#gate[hidden]{display:none!important}",
     ".gt-card{width:min(340px,100%);background:var(--panel,#fff);border:1px solid var(--line,#e4e4e6);border-radius:18px;padding:30px 26px 24px;",
     "  box-shadow:0 24px 50px -34px rgba(30,30,40,.45);display:flex;flex-direction:column;gap:12px}",
-    ".gt-title{margin:0 0 -6px;font-size:20px;font-weight:700;text-align:center;letter-spacing:normal}",
+    /* first screen: a paper note stuck on a white page; a tap opens the login card */
+    ".gt-note{width:min(600px,88vw);padding:0;border:0;background:none;cursor:pointer;transform:rotate(-1.5deg);filter:drop-shadow(0 1px 1px rgba(40,50,45,.16)) drop-shadow(0 12px 12px rgba(40,50,45,.15));transition:transform .28s ease,filter .28s ease,opacity .28s ease;-webkit-tap-highlight-color:transparent}",
+    ".gt-note img{display:block;width:100%;height:auto;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none}",
+    ".gt-note.wait{opacity:0}",
+    "@media (hover:hover){.gt-note:hover{transform:rotate(-1.5deg) translateY(-3px);filter:drop-shadow(0 2px 2px rgba(40,50,45,.14)) drop-shadow(0 18px 16px rgba(40,50,45,.17))}}",
+    ".gt-note:focus-visible{outline:2px solid #9db5aa;outline-offset:8px}",
+    ".gt-note.off{opacity:0;transform:rotate(1deg) translateY(-22px);pointer-events:none}",
+    ".gt-card.in{animation:gtIn .3s ease both}@keyframes gtIn{from{opacity:0;transform:translateY(10px)}}",
+    "@media (prefers-reduced-motion:reduce){.gt-note,.gt-card.in{transition:none;animation:none}}",
     ".gt-sub{margin:0 0 10px;font-size:11.5px;color:var(--muted,#888);text-align:center;line-height:1.45;white-space:pre-line}",
     ".gt-pw{position:relative}",
     ".gt-pw .gt-in{padding-right:50px}",
@@ -329,12 +337,19 @@
     gate.hidden = false; gate.textContent = "";
     var card = el("div", "gt-card"); gate.appendChild(card); return card;
   }
-  function titleOf(){ return CFG.title || document.title || "HOME"; }
+  function showNote(){   // the very first screen for a visitor who isn't signed in
+    gateBox().remove();
+    var b = el("button", "gt-note wait"), im = el("img"), gone = false; b.type = "button"; b.setAttribute("aria-label", "로그인 화면 열기");
+    var open = function(wait){ if (gone) return; gone = true; b.classList.add("off"); setTimeout(function(){ showLogin("login"); gate.querySelector(".gt-card").classList.add("in"); }, wait); };
+    im.alt = "僕らの旅をもう一度始めようか"; im.draggable = false; im.width = 1500; im.height = 457;
+    im.onload = function(){ b.classList.remove("wait"); }; im.onerror = function(){ open(0); };   // no picture: straight to the login card
+    im.src = "note.webp?v=1"; b.addEventListener("click", function(){ open(220); });
+    b.appendChild(im); gate.appendChild(b);
+  }
 
   function showLogin(mode, msg){
     var card = gateBox(), signup = mode === "signup";
-    add(card, el("h1", "gt-title", titleOf()),
-      el("p", "gt-sub", signup ? "가입 신청을 하면 주인이 확인한 뒤\n들어올 수 있어요." : "회원만 볼 수 있는 홈이에요."));
+    add(card, el("p", "gt-sub", signup ? "가입 신청을 하면 주인이 확인한 뒤\n들어올 수 있어요." : "회원만 볼 수 있는 홈이에요."));
     var id = el("input", "gt-in"); id.placeholder = "아이디"; id.autocomplete = "username"; id.autocapitalize = "none"; id.spellcheck = false; id.maxLength = 20;
     var pw = el("input", "gt-in"); pw.type = "password"; pw.placeholder = "비밀번호"; pw.autocomplete = signup ? "new-password" : "current-password";
     var pw2 = null;
@@ -388,8 +403,7 @@
 
   function showWaiting(kind){
     var card = gateBox();
-    add(card, el("h1", "gt-title", titleOf()),
-      el("p", "gt-sub", kind === "rejected"
+    add(card, el("p", "gt-sub", kind === "rejected"
         ? "가입 신청이 받아들여지지 않았어요."
         : "가입 신청이 접수됐어요 ♪\n주인이 수락하면 들어올 수 있어요.\n\n아이디: " + (profile ? profile.username : "")));
     var again = el("button", "gt-btn", "다시 확인하기"), out = el("button", "gt-btn ghost", "로그아웃");
@@ -431,7 +445,7 @@
   }
   function enter(){
     if (entered) return; entered = true;
-    if (gate){ var c = gate.querySelector(".gt-card"); if (c){ c.textContent = ""; add(c, el("h1", "gt-title", titleOf()), el("p", "gt-sub", "불러오는 중…")); } }
+    if (gate){ var c = gate.querySelector(".gt-card"); if (c){ c.textContent = ""; add(c, el("p", "gt-sub", "불러오는 중…")); } }
     window.__canNote = true;
     if (!(profile && profile.is_admin)) guardImages();
     preloadUrls().then(function(){
@@ -870,7 +884,7 @@
   function start(){
     sb.auth.getSession().then(function(r){
       var s = r.data && r.data.session;
-      if (s){ me = s.user; afterLogin(); } else showLogin("login");
+      if (s){ me = s.user; afterLogin(); } else showNote();
     }, function(){ showLogin("login"); });
   }
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);

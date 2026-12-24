@@ -32,6 +32,7 @@
 - 홈 EDIT의 "이름"·"메뉴" 탭은 없앴어요(2026-12-24). `state.menu.items`는 홈 위쪽 아이콘과 Character·Map 제목에 쓰이니 지우지 말 것. 네 메뉴(story·character·trip·map)가 빠져 있으면 `normalize()`가 채워요.
 - 주인 프로필(2026-12-23): 어디서나 닉네임 `OWNER_NICK`("r") + 단색 원 `OWNER_COL`(#c7ff48). 페어마다 따로 두던 Secret 이름·사진(`scName`·`scPhoto`)은 이제 화면에 안 써요(저장된 값은 그대로 둠).
 - 회원 프로필 색: 닉네임 문서(`nicks/*`)의 `c`. 닉네임 정할 때 `window.__nickPicker()`로 골라요(방명록도 같은 것). 안 고른 예전 회원은 `nickCols()`가 가입 순서대로 겹치지 않게 정해요.
+- 첫 화면(2026-12-24): 흰 배경 + 포스트잇(`note.webp`), 누르면 로그인 카드(`showNote()` → `showLogin()`). 로그인 전에 누구나 보는 그림이라 이 파일만 주인 요청으로 저장소에 있어요.
 - 사진은 공개 저장소에 넣지 않아요 (공식 일러스트 등은 Supabase 잠금 버킷으로).
 - 바꾸기 전에 가능하면 헤드리스 크롬 + 가짜 Supabase(목)로 화면을 확인하고, SQL은 로컬 Postgres에서 확인해요.
 - 커밋 후 `git push origin main` 하면 반영돼요.
