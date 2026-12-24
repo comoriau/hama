@@ -237,22 +237,14 @@
     ".gt-card{width:min(340px,100%);background:var(--panel,#fff);border:1px solid var(--line,#e4e4e6);border-radius:18px;padding:30px 26px 24px;",
     "  box-shadow:0 24px 50px -34px rgba(30,30,40,.45);display:flex;flex-direction:column;gap:12px}",
     /* first screen: a paper note stuck on a white page; a tap opens the login card */
-    ".gt-note{--w:min(600px,88vw);--a:0deg;--s:0;position:relative;width:var(--w);padding:0;border:0;background:none;cursor:pointer;transform:rotate(-1.5deg);transition:opacity .28s ease;-webkit-tap-highlight-color:transparent}",
-    /* the paper is the picture's left part plus thin strips, each hanging on the one before: a small turn on every strip bends the right side up */
-    ".gt-pp{display:block;position:relative;perspective:calc(var(--w)*2.2);perspective-origin:35% -40%;filter:drop-shadow(0 1px 1px rgba(40,50,45,.16)) drop-shadow(0 10px 10px rgba(40,50,45,.14))}",
-    ".gt-pp img{display:block;width:100%;height:auto;clip-path:inset(0 calc(100% - var(--from)) 0 0);-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none}",
-    ".gt-st{position:absolute;top:0;left:100%;height:100%;width:calc(var(--w)*var(--sw));transform-origin:0 50%;transform-style:preserve-3d;transform:rotateY(var(--a));transition:transform .5s cubic-bezier(.3,.7,.3,1);pointer-events:none}",
-    ".gt-pp>.gt-st{left:var(--from)}",
-    ".gt-st>i{position:absolute;inset:0 -1px 0 0;background:var(--pic) var(--x) 0/var(--w) 100% no-repeat;-webkit-mask:var(--pic) var(--x) 0/var(--w) 100% no-repeat;mask:var(--pic) var(--x) 0/var(--w) 100% no-repeat}",
-    ".gt-st>i::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(38,58,48,var(--d)),rgba(38,58,48,var(--e)));opacity:var(--s);transition:opacity .5s ease}",
-    /* what the lifted side leaves on the page */
-    ".gt-sh{position:absolute;left:52%;right:1%;top:12%;bottom:-3%;background:linear-gradient(90deg,transparent,rgba(40,50,45,.34) 55%,rgba(40,50,45,.12));filter:blur(9px);opacity:0;transition:opacity .5s ease}",
+    ".gt-note{width:min(600px,88vw);padding:0;border:0;background:none;cursor:pointer;transform:rotate(-1.5deg);filter:drop-shadow(0 1px 1px rgba(40,50,45,.16)) drop-shadow(0 12px 12px rgba(40,50,45,.15));transition:transform .28s ease,filter .28s ease,opacity .28s ease;-webkit-tap-highlight-color:transparent}",
+    ".gt-note img{display:block;width:100%;height:auto;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none}",
     ".gt-note.wait{opacity:0}",
-    "@media (hover:hover){.gt-note:hover{--a:-5deg;--s:1}.gt-note:hover .gt-sh{opacity:1}}",
+    "@media (hover:hover){.gt-note:hover{transform:rotate(-1.5deg) translateY(-3px);filter:drop-shadow(0 2px 2px rgba(40,50,45,.14)) drop-shadow(0 18px 16px rgba(40,50,45,.17))}}",
     ".gt-note:focus-visible{outline:2px solid #9db5aa;outline-offset:8px}",
-    ".gt-note.off{--a:-9deg;--s:1;opacity:0;transition-delay:.2s;pointer-events:none}.gt-note.off .gt-sh{opacity:1}",
+    ".gt-note.off{opacity:0;transform:rotate(1deg) translateY(-22px);pointer-events:none}",
     ".gt-card.in{animation:gtIn .3s ease both}@keyframes gtIn{from{opacity:0;transform:translateY(10px)}}",
-    "@media (prefers-reduced-motion:reduce){.gt-note,.gt-note *,.gt-note i::after,.gt-card.in{transition:none!important;animation:none!important}}",
+    "@media (prefers-reduced-motion:reduce){.gt-note,.gt-card.in{transition:none;animation:none}}",
     ".gt-sub{margin:0 0 10px;font-size:11.5px;color:var(--muted,#888);text-align:center;line-height:1.45;white-space:pre-line}",
     ".gt-pw{position:relative}",
     ".gt-pw .gt-in{padding-right:50px}",
@@ -351,15 +343,8 @@
     var open = function(wait){ if (gone) return; gone = true; b.classList.add("off"); setTimeout(function(){ showLogin("login"); gate.querySelector(".gt-card").classList.add("in"); }, wait); };
     im.alt = "僕らの旅をもう一度始めようか"; im.draggable = false; im.width = 1500; im.height = 457;
     im.onload = function(){ b.classList.remove("wait"); }; im.onerror = function(){ open(0); };   // no picture: straight to the login card
-    im.src = "note.webp?v=1"; b.addEventListener("click", function(){ open(460); });
-    var paper = el("span", "gt-pp"), at = paper, N = 14, FROM = .44, W = (1 - FROM) / N, dim = function(i){ return (.14 * Math.pow(Math.sin(Math.PI * i / N), 2)).toFixed(4); };   // the shade runs on smoothly from strip to strip
-    b.style.setProperty("--pic", 'url("' + im.src + '")'); b.style.setProperty("--from", FROM * 100 + "%"); b.style.setProperty("--sw", W);
-    paper.appendChild(im);
-    for (var k = 0; k < N; k++){   // strip k hangs on strip k-1
-      var st = el("span", "gt-st"), f = el("i"); f.style.setProperty("--x", "calc(var(--w)*" + -(FROM + W * k) + ")"); f.style.setProperty("--d", dim(k)); f.style.setProperty("--e", dim(k + 1));
-      st.appendChild(f); at.appendChild(st); at = st;
-    }
-    add(b, el("span", "gt-sh"), paper); gate.appendChild(b);
+    im.src = "note.webp?v=1"; b.addEventListener("click", function(){ open(220); });
+    b.appendChild(im); gate.appendChild(b);
   }
 
   function showLogin(mode, msg){
