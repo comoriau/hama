@@ -6197,6 +6197,15 @@ function openGal(gi, A, B, nameOf, low){
   }, true);
 }
 function domOpacity(n, stop){ var o = 1; while (n && n.nodeType === 1){ o *= +getComputedStyle(n).opacity || 0; if (n === stop) break; n = n.parentElement; } return o; }
+/* Safari tells where a letter is only in whole pixels; blown up, that turns into uneven gaps. So each line is measured afresh at full size and
+   its letters are set from that; a line whose measure doesn't agree with the page (off by more than the rounding) keeps the page's own positions. */
+function evenLine(x, line, ls, k){
+  if (line.length < 2 || line.some(function(g){ var d = g.l0 - line[0].l0; return Math.abs(d - Math.round(d)) > .01; })) return;   // exact positions already: nothing to mend
+  var str = "", at = line.map(function(g, i){ if (i && g.sp) str += " "; var w = str ? x.measureText(str + g.ch).width - x.measureText(g.ch).width : 0; str += g.ch; return w / k + ls * (Array.from(str).length - 1); });
+  var off = 0; line.forEach(function(g, i){ off += g.l - at[i]; }); off /= line.length;
+  if (line.every(function(g, i){ return Math.abs(g.l - at[i] - off) < 1.1; })) line.forEach(function(g, i){ g.l = at[i] + off; });
+  else if (str.indexOf(" ") > 0){ var ws = []; line.forEach(function(g, i){ if (!i || g.sp) ws.push([]); ws[ws.length - 1].push(g); }); ws.forEach(function(w){ evenLine(x, w, ls, k); }); }   // justified text: word by word
+}
 function drawDomText(x, root, org, k){ // paints every letter exactly where the page laid it out, scaled by k
   var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), node, rg = document.createRange(), styles = new Map();
   while ((node = walker.nextNode())){
@@ -6205,11 +6214,17 @@ function drawDomText(x, root, org, k){ // paints every letter exactly where the 
     if (!st){
       var cs = getComputedStyle(pe), clip = null, a = pe;
       while (a && a !== root.parentElement){ var ac = getComputedStyle(a); if (ac.overflow === "hidden" || ac.overflowX === "hidden"){ clip = a.getBoundingClientRect(); break; } if (a === root) break; a = a.parentElement; }
-      st = { f:cs.fontStyle + " " + cs.fontWeight + " " + (parseFloat(cs.fontSize) * k).toFixed(2) + "px " + cs.fontFamily, c:cs.color, o:domOpacity(pe, root), clip:clip, hide:cs.visibility === "hidden" || cs.display === "none", sw:parseFloat(cs.webkitTextStrokeWidth) || 0 };
+      st = { f:cs.fontStyle + " " + cs.fontWeight + " " + (parseFloat(cs.fontSize) * k).toFixed(2) + "px " + cs.fontFamily, c:cs.color, o:domOpacity(pe, root), clip:clip, hide:cs.visibility === "hidden" || cs.display === "none", ls:parseFloat(cs.letterSpacing) || 0, sw:parseFloat(cs.webkitTextStrokeWidth) || 0 };
       styles.set(pe, st);
     }
     if (st.hide) continue;
-    var t = node.nodeValue, i = 0;
+    var t = node.nodeValue, i = 0, line = [], sp = false, flush = function(){
+      x.font = st.f; x.fillStyle = st.c; x.globalAlpha = st.o; x.textBaseline = "alphabetic"; evenLine(x, line, st.ls, k);
+      line.forEach(function(g){
+        if (st.clip && (g.r > st.clip.right + 1 || g.l0 < st.clip.left - 1)) return;
+        var gx = (g.l - org.left) * k; x.fillText(g.ch, gx, g.y);
+        if (st.sw){ x.lineWidth = st.sw * k; x.strokeStyle = st.c; x.lineJoin = "round"; x.strokeText(g.ch, gx, g.y); }   // the same hairline outline as on screen
+      }); line = []; };
     while (i < t.length){
       var cp = t.codePointAt(i), len = cp > 0xffff ? 2 : 1, ch = t.substr(i, len);
       if (!/\s/.test(ch)){
@@ -6217,18 +6232,17 @@ function drawDomText(x, root, org, k){ // paints every letter exactly where the 
         var rs = rg.getClientRects(), r = null;   // a letter right after a line break can also report a box at the end of the line above: the letter itself is the last box with any width
         for (var ri = rs ? rs.length - 1 : -1; ri >= 0; ri--) if (rs[ri].width > .5){ r = rs[ri]; break; }
         if (!r && rs && rs.length) r = rs[rs.length - 1];
-        if (r && r.width + r.height > 0 && !(st.clip && (r.right > st.clip.right + 1 || r.left < st.clip.left - 1))){
-          x.font = st.f; x.fillStyle = st.c; x.globalAlpha = st.o;
-          var m = x.measureText(ch), asc = m.fontBoundingBoxAscent, dsc = m.fontBoundingBoxDescent;
+        if (r && r.width + r.height > 0){
+          x.font = st.f;
+          var m = x.measureText(ch), asc = m.fontBoundingBoxAscent, dsc = m.fontBoundingBoxDescent, pv = line[line.length - 1];
           if (!(asc > 0)){ asc = r.height * k * .8; dsc = r.height * k * .2; }
-          x.textBaseline = "alphabetic";
-          var gx = (r.left - org.left) * k, gy = (r.top - org.top) * k + (r.height * k - (asc + dsc)) / 2 + asc;
-          x.fillText(ch, gx, gy);
-          if (st.sw){ x.lineWidth = st.sw * k; x.strokeStyle = st.c; x.lineJoin = "round"; x.strokeText(ch, gx, gy); }   // the same hairline outline as on screen
+          if (pv && (r.left < pv.l0 || Math.abs(r.top - pv.t) > r.height / 2)) flush();
+          line.push({ ch:ch, l:r.left, l0:r.left, r:r.right, t:r.top, sp:sp, y:(r.top - org.top) * k + (r.height * k - (asc + dsc)) / 2 + asc }); sp = false;
         }
-      }
+      } else sp = true;
       i += len;
     }
+    flush();
   }
   x.globalAlpha = 1;
 }
