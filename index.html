@@ -9793,7 +9793,11 @@ function mpShot(s, btn){
       boxPath(x, 0, 0, cv.width, cv.height, [rad * k, rad * k, rad * k, rad * k]); x.clip();   // outside the round corners stays see-through
       x.fillStyle = cs.backgroundColor; x.fillRect(0, 0, cv.width, cv.height);
       [c, p2].forEach(function(n){ drawDomBoxes(x, n, org, k, pics); }); [c, p2].forEach(function(n){ drawDomText(x, n, org, k); });
-      return Promise.resolve(cv);
+      var pad = Math.round(56 * k), o = document.createElement("canvas"), y = o.getContext("2d"); o.width = cv.width + pad * 2; o.height = cv.height + pad * 2;   // see-through room for a soft shadow, so the card floats
+      y.fillStyle = cs.backgroundColor;
+      [[18, 38, .24], [2, 8, .12]].forEach(function(d){ y.shadowColor = "rgba(0,0,0," + d[2] + ")"; y.shadowOffsetY = d[0] * k; y.shadowBlur = d[1] * k; boxPath(y, pad + 1, pad + 1, cv.width - 2, cv.height - 2, [rad * k, rad * k, rad * k, rad * k]); y.fill(); });
+      y.shadowColor = "transparent"; y.drawImage(cv, pad, pad);
+      return Promise.resolve(o);
     }, fileName(s.title || "story"), (s.title || "스토리") + " 카드");
   }).then(done, function(){ done(); toast("이미지를 만들지 못했어요. 다시 시도해 주세요"); });
 }
