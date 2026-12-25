@@ -1653,7 +1653,7 @@ body[data-home="tape"][data-view="home"] .t3{display:flex}
 .t3 button{font-weight:inherit}
 .t3 .t3-tx{font-weight:400;letter-spacing:-.03em}
 .t3.wait{opacity:0}
-.t3-w{container-type:inline-size;width:min(782px,94vw,max(460px,calc((100vh - 72px)*.746)))}
+.t3-w{container-type:inline-size;width:min(600px,86vw,max(370px,calc((100vh - 72px)*.58)))}
 .t3-s{position:relative;height:134.02cqw}
 .t3-s>*{position:absolute;margin:0}
 .t3 img{-webkit-user-drag:none;user-select:none}
@@ -1663,7 +1663,7 @@ body[data-home="tape"][data-view="home"] .t3{display:flex}
 .t3-yr{right:4.73cqw;bottom:82.86cqw;font-size:max(12.5px,2.75cqw)}
 .t3-gl{left:91.18cqw;top:54.60cqw;width:4.09cqw;height:4.09cqw}
 .t3-nav{right:10.10cqw;top:3.07cqw;height:42.20cqw;display:flex;flex-direction:row-reverse}
-.t3-nav button{writing-mode:vertical-rl;width:2.76cqw;height:100%;padding:0.64cqw 0 0;font-family:inherit;font-size:2.69cqw;line-height:1;letter-spacing:inherit;text-align:start;white-space:nowrap;color:#6b6b6b;-webkit-tap-highlight-color:transparent}
+.t3-nav button{writing-mode:vertical-rl;width:max(16px,2.76cqw);height:100%;padding:0.64cqw 0 0;font-family:inherit;font-size:max(14px,2.69cqw);line-height:1;letter-spacing:inherit;text-align:start;white-space:nowrap;color:#6b6b6b;-webkit-tap-highlight-color:transparent}
 .t3-nav button:hover,.t3-nav button[aria-pressed="true"]{color:#111}
 .t3-tx{left:8.18cqw;top:4.09cqw;font-size:max(11px,2.69cqw);line-height:1.03}
 .t3-sm{left:5.63cqw;top:4.09cqw;font-size:max(9px,1.36cqw);letter-spacing:0}
@@ -1674,9 +1674,24 @@ body[data-home="tape"][data-view="home"] .t3{display:flex}
 .t3-tape{left:2.05cqw;top:73.66cqw;width:95.40cqw;aspect-ratio:746/472;filter:drop-shadow(0 1.15cqw 1.66cqw rgba(0,0,0,.24))}
 .t3-tape img{position:absolute;inset:0;width:100%;height:100%;transition:opacity .4s ease}
 .t3-tape img.off{opacity:0}
+/* the label's photo: the cassette below, the photo printed on its label, then the same cassette again, cut to the raised part with the reels */
+.t3-pt{position:absolute;left:6.34%;top:27.42%;width:88.12%;height:63.94%;border-radius:0.77cqw;overflow:hidden;mix-blend-mode:multiply;transition:opacity .4s ease}
+.t3-pt.off{opacity:0;pointer-events:none}
+.t3-tape .t3-pt img{inset:auto;max-width:none;filter:brightness(1.1);transition:none}
+.t3-tape img.t3-pl2{clip-path:inset(43.47% 22.23% 34.70% 22.60% round 6.59cqw);pointer-events:none}
+.t3.adj .t3-pt:not(.off){cursor:grab;touch-action:none}
+.t3.adj .t3-pt.drag{cursor:grabbing}
+.t3.adj .t3-go{visibility:hidden}
+.t3-adj{position:fixed;z-index:40;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);box-sizing:border-box;width:min(420px,calc(100vw - 24px));padding:12px 16px;border-radius:18px;background:#fff;color:#222;box-shadow:0 0 0 1px #e3e3e3,0 14px 34px -12px rgba(0,0,0,.35);font:400 13px/1.45 var(--font);letter-spacing:normal}
+.t3-adj p{margin:0 0 8px;color:#666}
+.t3-adj div{display:flex;align-items:center;gap:12px}
+.t3-adj input{flex:1;min-width:0;height:36px}
+.t3-adj button{flex:none;min-height:36px;padding:0 4px;font-size:13px;color:#555}
+.t3-adj button.ok{padding:0 16px;border-radius:18px;background:#222;color:#fff}
+body.t3adj .edit-toggle{display:none}
 .t3-lb{position:absolute;left:0;right:0;top:18.93cqw;text-align:center;font-size:max(9px,2.25cqw);line-height:1.03;white-space:pre}
 .t3 button:focus-visible{outline:2px solid #2f6bff;outline-offset:-1px;border-radius:3px}
-@media (max-width:600px){.t3-nav button{width:40px;font-size:17px}}
+@media (max-width:600px){.t3-nav button{width:37px;font-size:16px}.t3-ti,.t3-yr{font-size:11.5px}.t3 .t3-tx{font-size:9.8px}}
 @media (max-width:820px){.t3{min-height:calc(100vh - 170px);padding:28px 0}}   /* the members menu follows below */
 @media (prefers-reduced-motion:reduce){.t3,.t3-tape img{transition:none}}
 .th-prev.tape{background:#fff}
@@ -3116,7 +3131,7 @@ html:has(.modal-bg){overflow:hidden}
       <button type="button" class="th" data-theme="glass"><span class="th-prev glass" aria-hidden="true"></span><span><b>테마 2 · 글래스</b><small>반투명 패널 · 대사 목록 · 달력</small></span></button>
       <button type="button" class="th" data-theme="tape"><span class="th-prev tape" aria-hidden="true"></span><span><b>테마 3 · 카세트</b><small id="t3State">메인만 카세트로 · 다른 페이지는 테마 2</small></span></button>
     </div>
-    <div class="row" style="margin-top:12px"><button class="btn" id="t3Pick">테마 3 그림 넣기 (.zip)</button><input type="file" id="t3File" accept=".zip,application/zip" hidden></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="t3Pick">테마 3 그림 넣기 (.zip)</button><input type="file" id="t3File" accept=".zip,application/zip" hidden><button class="btn" id="t3Adj" hidden>카세트 사진 위치 맞추기</button></div>
     <div class="row" style="margin-top:12px"><span class="lab">사진 확대</span><input type="range" id="gZoom" min="100" max="250" step="5" aria-label="테마 2 프로필 사진 확대"><span class="val" id="gZoomVal"></span></div>
     <p class="hint">사진 확대는 테마 2 홈의 동그란 프로필 사진에만 적용돼요.</p>
     <p class="hint">고른 테마는 홈을 여는 모든 사람에게 똑같이 보여요.</p>
@@ -3187,6 +3202,7 @@ var TONES = [
 ];
 
 var T3_KEYS = ["case", "tape", "character", "map", "story", "trip"];   // theme 3's pictures: the case, the blank cassette, and the cassette with each menu's photo
+var T3_PH = T3_KEYS.slice(2), T3_POS = { character:{x:.5,y:1,z:1}, map:{x:.5,y:.35,z:1}, story:{x:.5,y:.95,z:1}, trip:{x:.5,y:.4,z:1} };   // where each photo sits on the label at first: x, y 0-1 along the part that is cut off, z zoom
 var NT_MAX = 5;   // how many picked posts the home's notifications hold
 var state = clone(DEFAULT);
 var quotes = [];          // [{id,text,who,from}]
@@ -3273,7 +3289,9 @@ function normalize(d){
   s.theme = "glass";   // theme 1 (basic) is retired: every home opens in theme 2
   var h3 = d.home3 && d.home3.img;   // theme 3: stored picture ids, and whether the main page shows it. Kept while it is off, so it can come back with one tap
   if (h3 && T3_KEYS.every(function(k){ return typeof h3[k] === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(h3[k]); })){
-    s.home3 = { on:d.home3.on === true, img:{} }; T3_KEYS.forEach(function(k){ s.home3.img[k] = h3[k]; });
+    s.home3 = { on:d.home3.on === true, img:{}, raw:d.home3.raw === true, pos:{} };   // raw: plain photos that can be moved on the label; otherwise ready-made cassette pictures
+    T3_PH.forEach(function(k){ var o = (d.home3.pos || {})[k] || {}, z = T3_POS[k]; s.home3.pos[k] = { x:num(o.x, 0, 1, z.x), y:num(o.y, 0, 1, z.y), z:num(o.z, 1, 3, z.z) }; });
+    T3_KEYS.forEach(function(k){ s.home3.img[k] = h3[k]; });
   }
   s.glassZoom = Math.round(num(d.glassZoom, 100, 250, 130));
   if (typeof d.secretPin === "string" && /^\d{4}$/.test(d.secretPin)) s.secretPin = d.secretPin;   // one 4-digit lock for every pair's Secret
@@ -7191,14 +7209,14 @@ function gDay(){
 }
 function gUrl(u){ return typeof u === "string" && /^https?:\/\/[^\s]+$/i.test(u.trim()) ? u.trim() : ""; }
 /* ---------- theme 3 ---------- */
-var t3Sig = null, t3Cur = "character", t3Bad = false;
+var t3Sig = null, t3Cur = "character", t3Bad = false, t3Place = null, t3AdjOn = false;
 function t3On(){ return !!(state.home3 && state.home3.on) && !t3Bad; }
 function renderT3(){
   var on = t3On(), box = $("t3"); if (on) document.body.dataset.home = "tape"; else delete document.body.dataset.home;
-  if (!on){ t3Sig = null; box.textContent = ""; return; }
-  var im = state.home3.img, list = ["character", "map", "story", "trip"].map(function(id){ var m = state.menu.items.find(function(x){ return x.id === id; }); return { id:id, name:(m && m.name) || id }; });
+  if (!on){ t3Sig = null; t3Place = null; t3AdjEnd(); box.textContent = ""; return; }
+  var im = state.home3.img, raw = state.home3.raw, list = ["character", "map", "story", "trip"].map(function(id){ var m = state.menu.items.find(function(x){ return x.id === id; }); return { id:id, name:(m && m.name) || id }; });
   if (window.__openGuestbook) list.push({ id:"guest", name:"Guest" });
-  var sig = JSON.stringify([im, list]); if (sig === t3Sig) return; t3Sig = sig;
+  var sig = JSON.stringify([im, list, raw]); if (sig === t3Sig){ if (t3Place) t3Place(); return; } t3Sig = sig;
   if (!list.some(function(x){ return x.id === t3Cur; })) t3Cur = "character";
   box.textContent = ""; box.classList.add("wait");
   var S = el("div", "t3-s"), pic = function(id, alt){ var i = el("img"); i.alt = alt || ""; i.draggable = false; i.decoding = "async"; i.src = imgSrc(id); return i; };
@@ -7214,17 +7232,53 @@ function renderT3(){
     line("t3-po", "0 0 60 50", '<path stroke-width="1.1" d="M4 6L55 3L57 45L7 48Z M32 5L33.5 46 M44 9H52V19H44Z M11 17L27 16 M11 25L26 24 M12 33L22 32.5"/>'), bc, go1, tape);
   var show = function(){
     list.forEach(function(x){ bs[x.id].setAttribute("aria-pressed", String(x.id === t3Cur)); if (ph[x.id]) ph[x.id].classList.toggle("off", x.id !== t3Cur); });
-    var c = list.find(function(x){ return x.id === t3Cur; }); go1.textContent = c.name + "\n열기 →"; go1.setAttribute("aria-label", c.name + " 열기");
+    var c = list.find(function(x){ return x.id === t3Cur; }); lb.hidden = t3Cur !== "guest"; go1.textContent = c.name + "\n열기 →"; go1.setAttribute("aria-label", c.name + " 열기");
   };
   list.forEach(function(x, i){
-    var b = bs[x.id] = el("button", "", "0" + (i + 1) + " " + x.name); b.type = "button"; b.addEventListener("click", function(){ t3Cur = x.id; show(); }); nav.append(b);
-    if (im[x.id]){ ph[x.id] = pic(im[x.id]); tape.append(ph[x.id]); }
+    var b = bs[x.id] = el("button", "", "0" + (i + 1) + " " + x.name); b.type = "button"; b.addEventListener("click", function(){ if (t3AdjOn && x.id === "guest") return; t3Cur = x.id; show(); if (t3Place) t3Place(); }); nav.append(b);
+    if (!im[x.id]) return;
+    if (!raw){ ph[x.id] = pic(im[x.id]); tape.append(ph[x.id]); return; }
+    var w = ph[x.id] = el("div", "t3-pt"), i = w.firstPic = pic(im[x.id]); w.append(i); tape.append(w); i.addEventListener("load", function(){ if (t3Place) t3Place(); });
+    t3Drag(w, x.id);
   });
+  if (raw){ var top = pic(im.tape); top.className = "t3-pl2"; tape.append(top); }
+  t3Place = raw ? function(){ T3_PH.forEach(function(k){
+    var i = ph[k].firstPic, o = state.home3 && state.home3.pos[k]; if (!o || !i.naturalWidth) return;
+    var R = i.naturalWidth / i.naturalHeight / T3_BOX, W = 100 * o.z * Math.max(1, R), H = 100 * o.z * Math.max(1, 1 / R);
+    i.style.width = W + "%"; i.style.height = H + "%"; i.style.left = (100 - W) * o.x + "%"; i.style.top = (100 - H) * o.y + "%";
+  }); if (t3AdjOn) $("t3Zoom").value = Math.round((state.home3.pos[t3Cur] || {z:1}).z * 100); } : null;
+  if (t3Place) t3Place();
   go1.addEventListener("click", function(){ if (editing) return; if (t3Cur === "guest") window.__openGuestbook(); else go(t3Cur); });
   show(); box.append(add(el("div", "t3-w"), S));
   var left = 3, ok = function(){ if (--left === 0) box.classList.remove("wait"); }, fail = function(){ if (sig !== t3Sig) return; t3Bad = true; renderT3(); };   // pictures that will not load: this visit falls back to theme 2
-  [cs, base, ph[t3Cur] || base].forEach(function(i){ var come = function(){ if (i.naturalWidth > 1) ok(); else fail(); };   // 1px: the stand-in for a picture this visit has no address for yet
+  [cs, base, ph[t3Cur] ? ph[t3Cur].firstPic || ph[t3Cur] : base].forEach(function(i){ var come = function(){ if (i.naturalWidth > 1) ok(); else fail(); };   // 1px: the stand-in for a picture this visit has no address for yet
     if (i.complete && i.naturalWidth) setTimeout(come, 0); else { i.addEventListener("load", come, { once:true }); i.addEventListener("error", fail, { once:true }); } });
+}
+var T3_BOX = 657.4 / 301.8;   // the label's shape
+function t3Drag(w, k){   // owner, while adjusting: the photo follows the finger
+  var p = null;
+  w.addEventListener("pointerdown", function(e){ if (!t3AdjOn || p) return; e.preventDefault(); p = { id:e.pointerId, x:e.clientX, y:e.clientY }; try{ w.setPointerCapture(e.pointerId); }catch(x){} w.classList.add("drag"); });
+  w.addEventListener("pointermove", function(e){
+    if (!p || e.pointerId !== p.id) return; var o = state.home3.pos[k], i = w.firstPic, dw = i.offsetWidth - w.clientWidth, dh = i.offsetHeight - w.clientHeight;
+    if (dw > 1) o.x = num(o.x - (e.clientX - p.x) / dw, 0, 1, .5); if (dh > 1) o.y = num(o.y - (e.clientY - p.y) / dh, 0, 1, .5);
+    p.x = e.clientX; p.y = e.clientY; t3Place();
+  });
+  var up = function(e){ if (!p || e.pointerId !== p.id) return; p = null; w.classList.remove("drag"); save(); };
+  w.addEventListener("pointerup", up); w.addEventListener("pointercancel", up);
+}
+function t3AdjEnd(){ if (!t3AdjOn) return; t3AdjOn = false; $("t3").classList.remove("adj"); document.body.classList.remove("t3adj"); var b = $("t3AdjBar"); if (b) b.remove(); }
+function t3AdjStart(){
+  if (!t3On() || !state.home3.raw || !meCanEdit && db || t3AdjOn) return;
+  setEditing(false); if (view !== "home") go("home");
+  if (t3Cur === "guest") $("t3").querySelector(".t3-nav button").click();
+  t3AdjOn = true; $("t3").classList.add("adj"); document.body.classList.add("t3adj");
+  var bar = el("div", "t3-adj"), row = el("div"), z = el("input"), re = el("button", "", "처음대로"), ok = el("button", "ok", "완료"); bar.id = "t3AdjBar"; re.type = ok.type = "button";
+  z.type = "range"; z.id = "t3Zoom"; z.min = 100; z.max = 300; z.step = 1; z.setAttribute("aria-label", "사진 크기");
+  z.addEventListener("input", function(){ state.home3.pos[t3Cur].z = z.value / 100; t3Place(); }); z.addEventListener("change", save);
+  re.addEventListener("click", function(){ state.home3.pos[t3Cur] = clone(T3_POS[t3Cur]); t3Place(); save(); });
+  ok.addEventListener("click", function(){ t3AdjEnd(); toast("저장했어요"); });
+  add(bar, el("p", "", "사진을 끌어서 옮겨요. 좌우로 옮기려면 먼저 조금 키워 주세요. 다른 사진은 위 메뉴를 누르면 나와요."), add(row, el("span", "", "크기"), z, re, ok)); document.body.append(bar);
+  t3Place(); var tp = $("t3").querySelector(".t3-tape"); if (tp) tp.scrollIntoView({ block:"center" });
 }
 function t3Load(file){   // the owner picks one zip; its pictures go to the members-only storage, never to the public repository
   var btn = $("t3Pick"), lab = "테마 3 그림 넣기 (.zip)", say = function(t){ btn.textContent = t; }, end = function(msg){ btn.disabled = false; say(lab); toast(msg); };
@@ -7233,12 +7287,13 @@ function t3Load(file){   // the owner picks one zip; its pictures go to the memb
   btn.disabled = true; say("여는 중…");
   var lib = window.JSZip ? Promise.resolve() : new Promise(function(res, rej){ var x = document.createElement("script"); x.src = "lib/jszip.min.js"; x.onload = res; x.onerror = rej; document.head.append(x); });
   lib.then(function(){ return JSZip.loadAsync(file); }).then(function(zip){
-    var fs = T3_KEYS.map(function(k){ return zip.file(new RegExp("(^|/)" + k + "\\.webp$"))[0]; });
+    var find = function(k){ return zip.file(new RegExp("(^|/)" + k + "\\.webp$"))[0]; }, raw = T3_PH.every(function(k){ return find("photo-" + k); });
+    var fs = T3_KEYS.map(function(k){ return find(raw && T3_PH.indexOf(k) >= 0 ? "photo-" + k : k); });
     if (fs.some(function(f){ return !f; })) throw { t3:"테마 3 그림 파일이 아니에요" };
     var img = {}, n = 0, old = state.home3 && state.home3.img; say("올리는 중… 0 / " + fs.length);
     return fs.reduce(function(p, f, i){ return p.then(function(){ return f.async("blob"); }).then(function(b){ return (rawUpload || function(x){ return assets.upload(x); })(new Blob([b], { type:"image/webp" })); })
       .then(function(a){ sessionUrls[a.id] = a.url; img[T3_KEYS[i]] = a.id; say("올리는 중… " + (++n) + " / " + fs.length); }); }, Promise.resolve()).then(function(){
-        t3Bad = false; state.home3 = { on:true, img:img }; changed(); end("테마 3으로 바꿨어요");
+        t3Bad = false; state.home3 = { on:true, img:img, raw:raw, pos:clone(T3_POS) }; changed(); end("테마 3으로 바꿨어요");
         if (old) T3_KEYS.forEach(function(k){ assets.delete(old[k]).catch(function(){}); });
       });
   }).catch(function(e){ end(e && e.t3 || "그림을 올리지 못했어요. 다시 시도해 주세요"); });
@@ -8843,6 +8898,7 @@ function go(v){ try{ location.hash = v === "home" ? "" : v; }catch(e){} applyVie
 var heldView = null;   // a write page asked for before we knew this is the owner
 window.__toHome = function(){ heldView = null; pendingRead = null; go("home"); };   // called by gate.js on sign-in
 function applyView(v){
+  if (v && v !== "home") t3AdjEnd();
   flushChar(); flushPair();
   if (v && /^[wgx]-/.test(v) && !meOwner && window.claude){ heldView = v; v = "home"; try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){} }   // write/edit pages: owner only
   if (v && v.indexOf("c-") === 0){ view = "detail"; curId = v.slice(2); curVerId = null; loadCur(); }
@@ -10184,6 +10240,7 @@ function renderEditor(){
   $("toneColor").value = state.tone;
   document.querySelectorAll("#themeList .th").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.theme === (state.home3 && state.home3.on ? "tape" : "glass")); });
   $("t3State").textContent = state.home3 ? "메인만 카세트로 · 다른 페이지는 테마 2" : "아래 버튼으로 그림을 먼저 넣어 주세요";
+  $("t3Adj").hidden = !(state.home3 && state.home3.on && state.home3.raw);
   document.querySelectorAll("#swatches button").forEach(function(b){
     b.setAttribute("aria-pressed", b.dataset.c.toLowerCase() === state.tone.toLowerCase());
   });
@@ -10409,6 +10466,7 @@ document.querySelectorAll("#themeList .th").forEach(function(b){
     toast(tape ? "테마 3 · 카세트로 바꿨어요" : "테마 2 · 글래스로 바꿨어요");
   });
 });
+$("t3Adj").addEventListener("click", t3AdjStart);
 $("t3Pick").addEventListener("click", function(){ $("t3File").click(); });
 $("t3File").addEventListener("change", function(){ var f = this.files[0]; this.value = ""; t3Load(f); });
 document.querySelectorAll(".tabs button").forEach(function(b){

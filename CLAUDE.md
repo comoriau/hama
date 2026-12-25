@@ -12,7 +12,7 @@
 - `gate.js` — 그 `claude.use`를 Supabase로 바꿔 주는 층 + 로그인/가입(아이디·비번·필수 메모)/승인 대기/방명록(비밀글)/MEMBERS(수락·거절·비번 초기화·용량)/COMMENTS(새 코멘트 모아보기).
 - 테마: 테마 1은 없앴어요. 테마 2(glass)가 기본이고, 테마 3(카세트, 2026-12-25)은 **메인 화면만** 바꿔요. 다른 페이지는 계속 테마 2(`state.theme`은 늘 "glass"). 테마 2 백업은 `theme2-backup` 브랜치.
   - 테마 3: `state.home3 = {on, img:{case,tape,character,map,story,trip}}`(사진 id). `renderT3()`가 `#t3`에 그리고 `body[data-home="tape"]`로 켜져요. EDIT > 테마에서 바로 테마 2 ↔ 3 전환(그림은 남아 있음). 그림을 못 불러오면 그 방문만 테마 2로 보여요.
-  - 그림 6장은 공개 저장소에 넣지 않고, 주인이 EDIT > 테마 > "테마 3 그림 넣기 (.zip)"로 잠금 버킷에 올려요(`t3Load()`, 파일 이름 `case·tape·character·map·story·trip.webp`). Guest는 빈 카세트. 페어·알림·대사·달력은 테마 3에서 뺐어요.
+  - 그림 6장은 공개 저장소에 넣지 않고, 주인이 EDIT > 테마 > "테마 3 그림 넣기 (.zip)"로 잠금 버킷에 올려요(`t3Load()`, 파일 이름 `case·tape.webp` + `photo-character·map·story·trip.webp`). 이 사진들은 `home3.raw = true`로 라벨에 겹쳐 그리고, 위치·크기는 `home3.pos[메뉴] = {x,y,z}`예요. 주인은 EDIT > 테마 > "카세트 사진 위치 맞추기"(`t3AdjStart()`)에서 끌어서 바꿔요. (`photo-` 없는 옛 zip은 완성 그림이라 위치를 못 바꿔요.) Guest는 빈 카세트. 페어·알림·대사·달력은 테마 3에서 뺐어요.
 
 ## 종이 테마 방향 (2026-12-17에 "테마 3"으로 이야기했던 것, 아직 안 만듦. 지금의 테마 3은 카세트예요)
 - **핵심 = 종이.** 종이·노트·잡지·편지 위에 직접 써 있는 느낌. 모든 화면 디자인을 이 기준으로 판단해요.
