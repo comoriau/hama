@@ -3374,7 +3374,8 @@ function normPair(x){
   var tls = (Array.isArray(x.timelines) && x.timelines.length) ? x.timelines.slice(0,12).map(function(t){ t = t || {};
     return { id:str(t.id,20) || uid(), name:str(t.name,30), ccat:str(t.ccat,40), cid:str(t.cid,20), events:Array.isArray(t.events) ? t.events.slice(0,80).map(function(e){ e = e || {};
       return { id:str(e.id,20) || uid(), title:str(e.title,60), date:str(e.date,30), desc:str(e.desc,3000), big:e.big === true, hollow:e.hollow === true, ccat:str(e.ccat,40), cid:str(e.cid,20), icon:({ msg:"chat", letter:"mail", photo:"camera", heartbreak:"broken" })[str(e.icon,20)] || str(e.icon,20), descHl:normHl(e.descHl), notes:Array.isArray(e.notes) ? e.notes.slice(0,100).map(function(m){ m = m || {}; return { id:str(m.id,20) || uid(), text:str(m.text,1000), at:Number(m.at) || 0, by:str(m.by,120), hl:normHl(m.hl) }; }).filter(function(m){ return m.text; }) : [], descRuns:Array.isArray(e.descRuns) ? normRuns({ runs:e.descRuns }) : null,
-        lines:Array.isArray(e.lines) ? e.lines.slice(0,40).filter(function(l){ return l && typeof l.t === "string"; }).map(function(l){ return l.k === "n" ? { id:str(l.id,20) || uid(), k:"n", t:str(l.t,1500), runs:Array.isArray(l.runs) ? normRuns({ runs:l.runs }) : null, al:l.al === "c" ? "c" : "", hl:normHl(l.hl) } : l.k === "o" ? { id:str(l.id,20) || uid(), k:"o", nm:str(l.nm,20), sd:l.sd === "b" ? "b" : "a", t:str(l.t,500), hl:normHl(l.hl) } : { id:str(l.id,20) || uid(), c:str(l.c,20), t:str(l.t,500), q:str(l.q,40), hl:normHl(l.hl) }; }) : [] }; }) : [] }; }) : [{ id:"main", name:"본편", events:[] }];
+        lines:Array.isArray(e.lines) ? e.lines.slice(0,40).filter(function(l){ return l && typeof l.t === "string"; }).map(function(l){ return l.k === "n" ? { id:str(l.id,20) || uid(), k:"n", t:str(l.t,1500), runs:Array.isArray(l.runs) ? normRuns({ runs:l.runs }) : null, al:l.al === "c" ? "c" : "", hl:normHl(l.hl) } : l.k === "o" ? { id:str(l.id,20) || uid(), k:"o", nm:str(l.nm,20), sd:l.sd === "b" ? "b" : "a", t:str(l.t,500), hl:normHl(l.hl) } : { id:str(l.id,20) || uid(), c:str(l.c,20), t:str(l.t,500), q:str(l.q,40), hl:normHl(l.hl) }; }) : [] }; }) : [] }; }) : [];
+  if (tls.length === 1 && tls[0].id === "main" && tls[0].name === "본편" && !tls[0].cid && !tls[0].events.length) tls = [];   // the "본편" every pair used to start with, never touched: no timeline at all
   var photos = {}; if (x.photos && typeof x.photos === "object") Object.keys(x.photos).slice(0,12).forEach(function(k){ var p = x.photos[k]; if (p && typeof p.id === "string") photos[k.slice(0,60)] = { id:p.id }; });
   var noteTxt = str(x.note,8000), noteRuns = Array.isArray(x.noteRuns) ? normRuns({ runs:x.noteRuns }) : null;
   if (!noteRuns || noteRuns.map(function(r){ return r.t; }).join("") !== noteTxt) noteRuns = normRuns({ body:noteTxt });
@@ -4518,7 +4519,8 @@ function renderPair(){
 
   if (pairTab === "timeline"){
     var tlFull = function(t){ return !!(t.events && t.events.length); }, tlAny = meOwner || meCanEdit || !window.claude;   // members can open only timelines that have events
-    var set = pd.timelines.find(function(t){ return t.id === tlSet && (tlAny || tlFull(t)); }) || (!tlAny && pd.timelines.find(tlFull)) || pd.timelines[0]; tlSet = set.id;
+    var set = pd.timelines.find(function(t){ return t.id === tlSet && (tlAny || tlFull(t)); }) || (!tlAny && pd.timelines.find(tlFull)) || pd.timelines[0], noTl = !set; if (noTl) set = { id:"", name:"", ccat:"", cid:"", events:[] };   // no timeline yet: only the button that adds one
+    tlSet = set.id || null;
     var tlChap = function(t){ var c = t.cid && catOf(t.ccat); return c ? c.chapters.find(function(x){ return x.id === t.cid; }) || null : null; };   // a timeline made from an Event chapter
     var tlLabel = function(t){ var c = tlChap(t); return c ? (c.name || "이름 없음") : (t.name || "이름 없음"); };
     var chips = el("div", "chips"); chips.style.marginTop = "28px";
@@ -4567,13 +4569,13 @@ function renderPair(){
     var bar = el("div", "top-row"), swBox = el("div", "sorts"); bar.style.marginTop = "28px"; chips.style.marginTop = "0";
     var glTl = state.theme === "glass";
     if (!glTl) root.append(add(bar, chips, add(swBox, allSw)));
-    if (editing){
+    if (editing && !noTl){
       var nr = el("div", "ep-row"), nl = el("label", "", "타임라인 이름"), ni;
       if (tlChap(set)){ ni = el("span", "tl-fixed"); add(ni, el("b", "", tlLabel(set)), el("span", "hint", "이벤트 챕터 제목이라 바꿀 수 없어요")); }
       else { ni = edit(set, "name", opt({ ph:"예: 본편, AU · 학원", max:30, on:function(){ var b = chips.querySelector('[aria-pressed="true"]'); if (b) b.textContent = set.name || "이름 없음"; var s2 = root.querySelector('.tls-set[aria-current="true"] span'); if (s2) s2.textContent = set.name || "이름 없음"; } }));
         ni.id = "tlName"; nl.htmlFor = "tlName"; }
       add(nr, nl, ni);
-      if (pd.timelines.length > 1){ var ds = el("button", "link", "이 타임라인 삭제"); ds.addEventListener("click", function(){
+      if (pd.timelines.length){ var ds = el("button", "link", "이 타임라인 삭제"); ds.addEventListener("click", function(){
         if (set.events.length){ toast("사건이 남아 있는 타임라인은 지울 수 없어요. 사건을 먼저 지워 주세요"); return; }
         pd.timelines.splice(pd.timelines.indexOf(set), 1); tlSet = null; touchPair(); renderPair(); }); nr.append(ds); }
       root.append(nr);
@@ -4781,7 +4783,7 @@ function renderPair(){
           });
         });
         sets.append(ab); }
-      sideB.append(sets);
+      if (!noTl || editing) sideB.append(sets);
       var cur = set.events.findIndex(function(e){ return tlOpen[e.id]; });
       var openOnly = function(k){ var e = set.events[k]; if (!e) return; tlOpen = {}; tlOpen[e.id] = true; if (editing) tlEdit = e.id; tlJust = { id:e.id, open:true }; renderPair(); };
       if (n){
@@ -4795,7 +4797,7 @@ function renderPair(){
       }
       var list = el("div", "tls-list"), just = tlJust, rows = {};
       list.setAttribute("aria-label", "타임라인");
-      if (!n) list.append(el("div", "tls-empty", editing ? "아래 버튼으로 첫 장면을 추가해 주세요." : (meOwner ? "아직 장면이 없어요. EDIT를 눌러 추가해 보세요." : "아직 기록된 장면이 없어요.")));
+      if (!n) list.append(el("div", "tls-empty", noTl ? (editing ? "타임라인 추가를 눌러 만들어 주세요." : meOwner ? "아직 타임라인이 없어요. EDIT를 눌러 추가해 보세요." : "아직 타임라인이 없어요.") : editing ? "아래 버튼으로 첫 장면을 추가해 주세요." : (meOwner ? "아직 장면이 없어요. EDIT를 눌러 추가해 보세요." : "아직 기록된 장면이 없어요.")));
       set.events.forEach(function(e, i){
         var on = shown(e), ls = linked(e), oRv = otherRes(e.lines), lines = (e.lines || []).map(function(l){ return lineView(l, oRv); }).filter(Boolean), can = editing || !!e.desc || lines.length > 0 || ls.length > 0 || hasNotes(e);
         var ic = TL_ICONS[e.icon];
@@ -4999,7 +5001,7 @@ function renderPair(){
       });
       root.append(tv);
     }
-    if (editing){ var ae = el("button", "btn", "+ 사건 추가"); ae.style.marginTop = "16px";
+    if (editing && !noTl){ var ae = el("button", "btn", "+ 사건 추가"); ae.style.marginTop = "16px";
       ae.addEventListener("click", function(){ if (set.events.length >= 80){ toast("사건은 80개까지 넣을 수 있어요"); return; }
         var e = { id:uid(), title:"", date:"", desc:"", big:false, hollow:false, lines:[] }; set.events.push(e); tlOpen[e.id] = true; tlEdit = e.id; tlJust = { id:e.id, open:true }; touchPair(); renderPair();
         var f = root.querySelectorAll('[data-ev="' + e.id + '"] .tl-card input'); if (f[1]) f[1].focus(); });
