@@ -1643,6 +1643,45 @@ body[data-theme="glass"][data-view="story"]{background:color-mix(in oklab,var(--
 .gs-panel.add{display:grid;place-items:center;min-height:120px}
 @media (max-width:760px){.gs-panel .g-row{grid-template-columns:minmax(0,1fr)}.gs-panel .g-rows>:nth-child(n+4){display:none}}   /* phone: three posts per menu, five on a computer */
 /* theme picker in the editor */
+/* ---------- theme 3: the home is a cassette and its case (every other page keeps theme 2). Lengths are shares of the stage's width ---------- */
+.t3{display:none}
+body[data-home="tape"][data-view="home"]{background:#fff}
+body[data-home="tape"][data-view="home"] .g-stage{display:none}
+body[data-home="tape"][data-view="home"] .t3{display:flex}
+.t3{min-height:100vh;box-sizing:border-box;padding:44px 0 28px;align-items:center;justify-content:center;background:#fff;color:#161616;
+  font-family:"Helvetica Neue",Helvetica,"Pretendard KR","Pretendard JP Variable",sans-serif;font-weight:400;letter-spacing:-.03em;transition:opacity .3s ease}
+.t3 button{font-weight:inherit}
+.t3 .t3-tx{font-weight:400;letter-spacing:-.03em}
+.t3.wait{opacity:0}
+.t3-w{container-type:inline-size;width:min(782px,94vw,max(460px,calc((100vh - 72px)*.746)))}
+.t3-s{position:relative;height:134.02cqw}
+.t3-s>*{position:absolute;margin:0}
+.t3 img{-webkit-user-drag:none;user-select:none}
+.t3-case{left:0;top:0;width:100%;aspect-ratio:782/506;filter:drop-shadow(0 1.15cqw 1.79cqw rgba(0,0,0,.2))}
+.t3-v{writing-mode:vertical-rl;white-space:nowrap;line-height:1;font-weight:400}
+.t3-ti{right:4.73cqw;top:3.84cqw;font-size:max(12.5px,2.75cqw)}
+.t3-yr{right:4.73cqw;bottom:82.86cqw;font-size:max(12.5px,2.75cqw)}
+.t3-gl{left:91.18cqw;top:54.60cqw;width:4.09cqw;height:4.09cqw}
+.t3-nav{right:10.10cqw;top:3.07cqw;height:42.20cqw;display:flex;flex-direction:row-reverse}
+.t3-nav button{writing-mode:vertical-rl;width:2.76cqw;height:100%;padding:0.64cqw 0 0;font-family:inherit;font-size:2.69cqw;line-height:1;letter-spacing:inherit;text-align:start;white-space:nowrap;color:#6b6b6b;-webkit-tap-highlight-color:transparent}
+.t3-nav button:hover,.t3-nav button[aria-pressed="true"]{color:#111}
+.t3-tx{left:8.18cqw;top:4.09cqw;font-size:max(11px,2.69cqw);line-height:1.03}
+.t3-sm{left:5.63cqw;top:4.09cqw;font-size:max(9px,1.36cqw);letter-spacing:0}
+.t3-pl{left:12.28cqw;top:30.43cqw;width:7.93cqw}
+.t3-po{left:8.18cqw;top:40.41cqw;width:7.16cqw}
+.t3-bc{left:5.63cqw;top:54.86cqw;width:29.92cqw;height:3.71cqw;background:repeating-linear-gradient(90deg,#161616 0 .3cqw,transparent .3cqw .42cqw,#161616 .42cqw .54cqw,transparent .54cqw .92cqw,#161616 .92cqw 1.26cqw,transparent 1.26cqw 1.5cqw,#161616 1.5cqw 1.62cqw,transparent 1.62cqw 2.1cqw,#161616 2.1cqw 2.6cqw,transparent 2.6cqw 2.75cqw)}
+.t3-go{left:38.11cqw;bottom:74.81cqw;padding:10px 14px 0 0;font-family:inherit;font-size:max(14px,2.69cqw);line-height:.95;letter-spacing:inherit;text-align:left;white-space:pre;color:#161616}
+.t3-tape{left:2.05cqw;top:73.66cqw;width:95.40cqw;aspect-ratio:746/472;filter:drop-shadow(0 1.15cqw 1.66cqw rgba(0,0,0,.24))}
+.t3-tape img{position:absolute;inset:0;width:100%;height:100%;transition:opacity .4s ease}
+.t3-tape img.off{opacity:0}
+.t3-lb{position:absolute;left:0;right:0;top:18.93cqw;text-align:center;font-size:max(9px,2.25cqw);line-height:1.03;white-space:pre}
+.t3 button:focus-visible{outline:2px solid #2f6bff;outline-offset:-1px;border-radius:3px}
+@media (max-width:600px){.t3-nav button{width:40px;font-size:17px}}
+@media (max-width:820px){.t3{min-height:calc(100vh - 170px);padding:28px 0}}   /* the members menu follows below */
+@media (prefers-reduced-motion:reduce){.t3,.t3-tape img{transition:none}}
+.th-prev.tape{background:#fff}
+.th-prev.tape::before{content:"";position:absolute;left:15px;top:4px;width:33px;height:14px;border:1.5px solid #444;background:#e8e8e8}
+.th-prev.tape::after{content:"";position:absolute;left:16px;top:22px;width:31px;height:15px;border:1px solid #bbb;border-radius:2px;background:radial-gradient(circle at 9px 7px,#111 2px,transparent 2.4px),radial-gradient(circle at 21px 7px,#111 2px,transparent 2.4px),#ececec}
 .th-list{display:flex;flex-direction:column;gap:8px}
 .th{display:flex;align-items:center;gap:12px;width:100%;padding:8px;border:1px solid var(--line);border-radius:10px;text-align:left}
 .th:hover{border-color:var(--muted)}
@@ -3006,6 +3045,8 @@ html:has(.modal-bg){overflow:hidden}
   </aside>
 </main>
 
+<main class="t3 wait" id="t3" aria-label="홈"></main>
+
 <section class="chars" id="chars" aria-label="캐릭터 목록">
   <div class="g-bg gs-bg" aria-hidden="true"></div>
   <button class="back" id="charBack">
@@ -3073,7 +3114,9 @@ html:has(.modal-bg){overflow:hidden}
   <div class="pane" data-pane="theme">
     <div class="th-list" id="themeList">
       <button type="button" class="th" data-theme="glass"><span class="th-prev glass" aria-hidden="true"></span><span><b>테마 2 · 글래스</b><small>반투명 패널 · 대사 목록 · 달력</small></span></button>
+      <button type="button" class="th" data-theme="tape"><span class="th-prev tape" aria-hidden="true"></span><span><b>테마 3 · 카세트</b><small id="t3State">메인만 카세트로 · 다른 페이지는 테마 2</small></span></button>
     </div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="t3Pick">테마 3 그림 넣기 (.zip)</button><input type="file" id="t3File" accept=".zip,application/zip" hidden></div>
     <div class="row" style="margin-top:12px"><span class="lab">사진 확대</span><input type="range" id="gZoom" min="100" max="250" step="5" aria-label="테마 2 프로필 사진 확대"><span class="val" id="gZoomVal"></span></div>
     <p class="hint">사진 확대는 테마 2 홈의 동그란 프로필 사진에만 적용돼요.</p>
     <p class="hint">고른 테마는 홈을 여는 모든 사람에게 똑같이 보여요.</p>
@@ -3143,6 +3186,7 @@ var TONES = [
   ["세이지","#8fb39a"],["민트","#74bfb6"],["스카이","#7fb0e0"],["라벤더","#a99ae0"],["모카","#a58a78"]
 ];
 
+var T3_KEYS = ["case", "tape", "character", "map", "story", "trip"];   // theme 3's pictures: the case, the blank cassette, and the cassette with each menu's photo
 var NT_MAX = 5;   // how many picked posts the home's notifications hold
 var state = clone(DEFAULT);
 var quotes = [];          // [{id,text,who,from}]
@@ -3227,6 +3271,10 @@ function normalize(d){
   }
   if (isHex(d.tone)) s.tone = d.tone;
   s.theme = "glass";   // theme 1 (basic) is retired: every home opens in theme 2
+  var h3 = d.home3 && d.home3.img;   // theme 3: stored picture ids, and whether the main page shows it. Kept while it is off, so it can come back with one tap
+  if (h3 && T3_KEYS.every(function(k){ return typeof h3[k] === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(h3[k]); })){
+    s.home3 = { on:d.home3.on === true, img:{} }; T3_KEYS.forEach(function(k){ s.home3.img[k] = h3[k]; });
+  }
   s.glassZoom = Math.round(num(d.glassZoom, 100, 250, 130));
   if (typeof d.secretPin === "string" && /^\d{4}$/.test(d.secretPin)) s.secretPin = d.secretPin;   // one 4-digit lock for every pair's Secret
   if (Array.isArray(d.events)) s.events = d.events.slice(0,20).filter(function(e){ return e && typeof e === "object"; }).map(function(e){
@@ -7142,9 +7190,63 @@ function gDay(){
   var d = new Date(); return String(d.getDate()).padStart(2,"0") + " " + ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][d.getMonth()];
 }
 function gUrl(u){ return typeof u === "string" && /^https?:\/\/[^\s]+$/i.test(u.trim()) ? u.trim() : ""; }
+/* ---------- theme 3 ---------- */
+var t3Sig = null, t3Cur = "character", t3Bad = false;
+function t3On(){ return !!(state.home3 && state.home3.on) && !t3Bad; }
+function renderT3(){
+  var on = t3On(), box = $("t3"); if (on) document.body.dataset.home = "tape"; else delete document.body.dataset.home;
+  if (!on){ t3Sig = null; box.textContent = ""; return; }
+  var im = state.home3.img, list = ["character", "map", "story", "trip"].map(function(id){ var m = state.menu.items.find(function(x){ return x.id === id; }); return { id:id, name:(m && m.name) || id }; });
+  if (window.__openGuestbook) list.push({ id:"guest", name:"Guest" });
+  var sig = JSON.stringify([im, list]); if (sig === t3Sig) return; t3Sig = sig;
+  if (!list.some(function(x){ return x.id === t3Cur; })) t3Cur = "character";
+  box.textContent = ""; box.classList.add("wait");
+  var S = el("div", "t3-s"), pic = function(id, alt){ var i = el("img"); i.alt = alt || ""; i.draggable = false; i.decoding = "async"; i.src = imgSrc(id); return i; };
+  var cs = pic(im.case), nav = el("nav", "t3-nav"), go1 = el("button", "t3-go"), tape = el("div", "t3-tape"), base = pic(im.tape), lb = el("div", "t3-lb", "HAMA NICE TRIP!\nGuest ©"), ph = {}, bs = {};
+  cs.className = "t3-case"; nav.setAttribute("aria-label", "메뉴"); go1.type = "button"; add(tape, base, lb);
+  var tx = el("p", "t3-v t3-tx"); tx.lang = "ja"; ["Home tape—#2026", "僕らの旅を", "もう一度", "始めようか"].forEach(function(t, i){ if (i) tx.append(el("br")); tx.append(t); });
+  var line = function(cls, vb, inner){ var g = svgNode('<svg class="' + cls + '" viewBox="' + vb + '" fill="none" stroke="#161616" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>'); return g; };
+  var bc = el("div", "t3-bc"); bc.setAttribute("aria-hidden", "true");
+  add(S, cs, el("h1", "t3-v t3-ti", "HAMA NICE TRIP! ®"), el("div", "t3-v t3-yr", "2026©"),
+    line("t3-gl", "0 0 32 32", '<g stroke-width="1.7"><circle cx="16" cy="16" r="14.6"/><ellipse cx="16" cy="16" rx="7" ry="14.6"/><path d="M16 1.4V30.6M1.4 16H30.6M3.6 8.6H28.4M3.6 23.4H28.4"/></g>'),
+    nav, tx, el("div", "t3-v t3-sm", "Members only ©\u2003Side A"),
+    line("t3-pl", "0 0 60 46", '<path stroke-width="1.1" d="M3 24L57 4L40 42L27 29Z M57 4L27 29L24 41L32 34"/>'),
+    line("t3-po", "0 0 60 50", '<path stroke-width="1.1" d="M4 6L55 3L57 45L7 48Z M32 5L33.5 46 M44 9H52V19H44Z M11 17L27 16 M11 25L26 24 M12 33L22 32.5"/>'), bc, go1, tape);
+  var show = function(){
+    list.forEach(function(x){ bs[x.id].setAttribute("aria-pressed", String(x.id === t3Cur)); if (ph[x.id]) ph[x.id].classList.toggle("off", x.id !== t3Cur); });
+    var c = list.find(function(x){ return x.id === t3Cur; }); go1.textContent = c.name + "\n열기 →"; go1.setAttribute("aria-label", c.name + " 열기");
+  };
+  list.forEach(function(x, i){
+    var b = bs[x.id] = el("button", "", "0" + (i + 1) + " " + x.name); b.type = "button"; b.addEventListener("click", function(){ t3Cur = x.id; show(); }); nav.append(b);
+    if (im[x.id]){ ph[x.id] = pic(im[x.id]); tape.append(ph[x.id]); }
+  });
+  go1.addEventListener("click", function(){ if (editing) return; if (t3Cur === "guest") window.__openGuestbook(); else go(t3Cur); });
+  show(); box.append(add(el("div", "t3-w"), S));
+  var left = 3, ok = function(){ if (--left === 0) box.classList.remove("wait"); }, fail = function(){ if (sig !== t3Sig) return; t3Bad = true; renderT3(); };   // pictures that will not load: this visit falls back to theme 2
+  [cs, base, ph[t3Cur] || base].forEach(function(i){ var come = function(){ if (i.naturalWidth > 1) ok(); else fail(); };   // 1px: the stand-in for a picture this visit has no address for yet
+    if (i.complete && i.naturalWidth) setTimeout(come, 0); else { i.addEventListener("load", come, { once:true }); i.addEventListener("error", fail, { once:true }); } });
+}
+function t3Load(file){   // the owner picks one zip; its pictures go to the members-only storage, never to the public repository
+  var btn = $("t3Pick"), lab = "테마 3 그림 넣기 (.zip)", say = function(t){ btn.textContent = t; }, end = function(msg){ btn.disabled = false; say(lab); toast(msg); };
+  if (!file || btn.disabled) return;
+  if (!assets){ toast("사진을 올릴 권한이 없어요"); return; }
+  btn.disabled = true; say("여는 중…");
+  var lib = window.JSZip ? Promise.resolve() : new Promise(function(res, rej){ var x = document.createElement("script"); x.src = "lib/jszip.min.js"; x.onload = res; x.onerror = rej; document.head.append(x); });
+  lib.then(function(){ return JSZip.loadAsync(file); }).then(function(zip){
+    var fs = T3_KEYS.map(function(k){ return zip.file(new RegExp("(^|/)" + k + "\\.webp$"))[0]; });
+    if (fs.some(function(f){ return !f; })) throw { t3:"테마 3 그림 파일이 아니에요" };
+    var img = {}, n = 0, old = state.home3 && state.home3.img; say("올리는 중… 0 / " + fs.length);
+    return fs.reduce(function(p, f, i){ return p.then(function(){ return f.async("blob"); }).then(function(b){ return (rawUpload || function(x){ return assets.upload(x); })(new Blob([b], { type:"image/webp" })); })
+      .then(function(a){ sessionUrls[a.id] = a.url; img[T3_KEYS[i]] = a.id; say("올리는 중… " + (++n) + " / " + fs.length); }); }, Promise.resolve()).then(function(){
+        t3Bad = false; state.home3 = { on:true, img:img }; changed(); end("테마 3으로 바꿨어요");
+        if (old) T3_KEYS.forEach(function(k){ assets.delete(old[k]).catch(function(){}); });
+      });
+  }).catch(function(e){ end(e && e.t3 || "그림을 올리지 못했어요. 다시 시도해 주세요"); });
+}
 function renderGlass(){
   var stage = $("gStage"); if (!stage) return;
   document.body.dataset.theme = state.theme;
+  renderT3();
   if (state.theme !== "glass") return;
   var pool = homePool();
   glassPick = glassPick.filter(function(id){ return pool.some(function(x){ return x.id === id; }); });
@@ -10080,7 +10182,8 @@ function renderEditor(){
 
   $("gZoom").value = state.glassZoom; $("gZoomVal").textContent = state.glassZoom + "%";
   $("toneColor").value = state.tone;
-  document.querySelectorAll("#themeList .th").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.theme === state.theme); });
+  document.querySelectorAll("#themeList .th").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.theme === (state.home3 && state.home3.on ? "tape" : "glass")); });
+  $("t3State").textContent = state.home3 ? "메인만 카세트로 · 다른 페이지는 테마 2" : "아래 버튼으로 그림을 먼저 넣어 주세요";
   document.querySelectorAll("#swatches button").forEach(function(b){
     b.setAttribute("aria-pressed", b.dataset.c.toLowerCase() === state.tone.toLowerCase());
   });
@@ -10299,11 +10402,15 @@ $("gRoll").addEventListener("click", reGlass);
 $("gStory").addEventListener("click", function(){ if (!editing) go("story"); });
 document.querySelectorAll("#themeList .th").forEach(function(b){
   b.addEventListener("click", function(){
-    if (state.theme === b.dataset.theme) return;
-    state.theme = b.dataset.theme; changed();
-    toast("테마 2 · 글래스로 바꿨어요");
+    var tape = b.dataset.theme === "tape";
+    if (tape && !state.home3){ $("t3File").click(); return; }
+    if (tape === !!(state.home3 && state.home3.on)) return;
+    state.home3.on = tape; t3Bad = false; changed();
+    toast(tape ? "테마 3 · 카세트로 바꿨어요" : "테마 2 · 글래스로 바꿨어요");
   });
 });
+$("t3Pick").addEventListener("click", function(){ $("t3File").click(); });
+$("t3File").addEventListener("change", function(){ var f = this.files[0]; this.value = ""; t3Load(f); });
 document.querySelectorAll(".tabs button").forEach(function(b){
   b.addEventListener("click", function(){ tab = b.dataset.tab; renderEditor(); });
 });
