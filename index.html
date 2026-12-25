@@ -2095,6 +2095,16 @@ button.mp-card:hover{border-color:color-mix(in oklab,var(--muted) 60%,transparen
 /* reading log */
 .mp-tr.read .mp-card,.mapv.glass .mp-tr.read .mp-card,.mp-pane.read{background:color-mix(in oklab,var(--tone) 10%,#fff)}
 .mp-hosts{display:flex;gap:12px 24px}
+/* owner: the opened story saved as a picture */
+.mp-shot{position:relative;flex:none;margin-left:auto;margin-right:-4px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--muted);background:color-mix(in oklab,var(--muted) 14%,#fff)}
+.mp-shot::before{content:"";position:absolute;inset:-7px -5px}
+.mp-shot:hover{color:var(--ink)}
+.mp-shot:disabled{opacity:.45}
+.mp-shot svg{width:14px;height:14px;display:block}
+.mp-shoth{overflow:visible}
+.mp-shoth,.mp-shoth *{font-family:"Pretendard KR X","Pretendard JP X","Pretendard KR","Pretendard JP Variable",sans-serif!important;animation:none!important;transition:none!important}
+.mp-shoth .mp-tr{padding:0!important}
+.mp-shoth .mp-tr .mp-card,.mp-shoth .mp-pane{margin:0!important}
 .mp-hosts .mp-wrow{min-width:0}
 /* read switch: a pill with a round knob, the word inside */
 .mp-last{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
@@ -9727,9 +9737,69 @@ function mpPane(s){
   if (hero){ top.classList.add("has-pic"); if (hero.classList.contains("cov")) top.classList.add("tall"); top.append(hero); }
   if (info.childNodes.length) top.append(info); else top.classList.remove("has-pic", "tall");
   var last = el("div", "mp-last"), slot = el("div", "mr-top"); add(last, add(el("div", "mp-rel"), el("small", "", "공개일"), el("b", "", mpYMD(s.rel) || "–")), slot);
+  if (meOwner){ var sb = el("button", "mp-shot"); sb.type = "button"; sb.title = "이 카드를 이미지로 저장"; sb.setAttribute("aria-label", sb.title); sb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
+    sb.addEventListener("click", function(){ mpShot(s, sb); }); last.insertBefore(sb, slot); }
   if (top.childNodes.length) inn.append(top); else last.classList.add("only");
   inn.append(last); if (readsOn && me) inn.append(mrBox(s, slot));
   return add(p, add(clip, inn));
+}
+/* the opened story as a PNG with nothing behind it: laid out again off-screen without its buttons, then painted box by box */
+function boxPath(x, l, t, w, h, r){   // r: the four corners, clockwise from the top left
+  var m = Math.min(w, h) / 2; r = r.map(function(v){ return Math.max(0, Math.min(v, m)); });
+  x.beginPath(); x.moveTo(l + r[0], t); x.arcTo(l + w, t, l + w, t + h, r[1]); x.arcTo(l + w, t + h, l, t + h, r[2]); x.arcTo(l, t + h, l, t, r[3]); x.arcTo(l, t, l + w, t, r[0]); x.closePath();
+}
+function drawDomBoxes(x, root, org, k, pics){   // backgrounds, borders, photos and line icons, in page order; drawDomText adds the words
+  var radii = function(cs, w, h){ return ["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map(function(c){ var v = cs["border" + c + "Radius"], n = parseFloat(v) || 0; return (/%/.test(v) ? n / 100 * Math.min(w, h) : n) * k; }); };
+  var clear = function(c){ return !c || c === "transparent" || /(,|\/)\s*0\)$/.test(c); };
+  [root].concat([].slice.call(root.querySelectorAll("*"))).forEach(function(n){
+    if (n.ownerSVGElement) return;
+    var cs = getComputedStyle(n), b = n.getBoundingClientRect(); if (cs.display === "none" || cs.visibility === "hidden" || !b.width || !b.height) return;
+    var l = (b.left - org.left) * k, t = (b.top - org.top) * k, w = b.width * k, h = b.height * k, R = radii(cs, b.width, b.height);
+    x.save(); x.globalAlpha = domOpacity(n, root);
+    for (var a = n.parentElement; a && root.contains(a); a = a.parentElement){ var as = getComputedStyle(a); if (as.overflowX !== "visible"){ var ab = a.getBoundingClientRect(), bd = (parseFloat(as.borderTopWidth) || 0) * k; boxPath(x, (ab.left - org.left) * k + bd, (ab.top - org.top) * k + bd, ab.width * k - 2 * bd, ab.height * k - 2 * bd, radii(as, ab.width, ab.height).map(function(v){ return v - bd; })); x.clip(); } }
+    if (!clear(cs.backgroundColor)){ x.fillStyle = cs.backgroundColor; boxPath(x, l, t, w, h, R); x.fill(); }
+    if (n.tagName === "IMG"){ var im = pics.get(n); if (im){
+      var iw = im.naturalWidth, ih = im.naturalHeight, z = cs.objectFit === "contain" ? Math.min(w / iw, h / ih) : Math.max(w / iw, h / ih), op = cs.objectPosition.split(" "), px = parseFloat(op[0]) / 100, py = parseFloat(op[1]) / 100;
+      boxPath(x, l, t, w, h, R); x.clip(); x.drawImage(im, l + (w - iw * z) * (px >= 0 ? px : .5), t + (h - ih * z) * (py >= 0 ? py : .5), iw * z, ih * z); } }
+    else if (n.tagName.toLowerCase() === "svg"){ var vb = n.viewBox.baseVal, q = Math.min(w / vb.width, h / vb.height); x.translate(l + (w - vb.width * q) / 2, t + (h - vb.height * q) / 2); x.scale(q, q);
+      n.querySelectorAll("path").forEach(function(p){ var ps = getComputedStyle(p), pp = new Path2D(p.getAttribute("d")); if (ps.fill !== "none"){ x.fillStyle = ps.fill; x.fill(pp); }
+        if (ps.stroke !== "none"){ x.strokeStyle = ps.stroke; x.lineWidth = parseFloat(ps.strokeWidth) || 1; x.lineCap = ps.strokeLinecap; x.lineJoin = ps.strokeLinejoin; x.stroke(pp); } }); }
+    else {
+      var sd = ["Top", "Right", "Bottom", "Left"].map(function(d){ var c = cs["border" + d + "Color"]; return cs["border" + d + "Style"] === "none" || clear(c) ? null : { w:parseFloat(cs["border" + d + "Width"]) * k, c:c }; });
+      if (sd.every(function(d){ return d && d.w; })){ var bw = sd[0].w; x.strokeStyle = sd[0].c; x.lineWidth = bw; boxPath(x, l + bw / 2, t + bw / 2, w - bw, h - bw, R.map(function(v){ return Math.max(0, v - bw / 2); })); x.stroke(); }
+      else if (!n.classList.contains("mp-card") && !n.classList.contains("mp-pane")) sd.forEach(function(d, i){ if (!d || !d.w) return; x.fillStyle = d.c; if (i === 0) x.fillRect(l, t, w, d.w); else if (i === 1) x.fillRect(l + w - d.w, t, d.w, h); else if (i === 2) x.fillRect(l, t + h - d.w, w, d.w); else x.fillRect(l, t, d.w, h); });
+    }
+    x.restore();
+  });
+}
+function mpShot(s, btn){
+  var row = mpRowOf(s.id), pane = row && row.nextElementSibling; if (!pane || !pane.classList.contains("mp-pane") || btn.disabled) return;
+  btn.disabled = true;
+  var W0 = Math.round(row.querySelector(".mp-card").getBoundingClientRect().width), host = el("div", "gx-host mp-shoth"), r2 = row.cloneNode(true), p2 = pane.cloneNode(true);
+  p2.classList.remove("grow"); r2.classList.remove("dim"); r2.querySelectorAll(".mp-td,.mp-tdot").forEach(function(n){ n.remove(); });
+  p2.querySelectorAll(".mp-shot,.mr-tip,.mr-rest,.mr-pv,.mr-foot,textarea,.mr-who .link,.mp-go,.btn").forEach(function(n){ n.remove(); });   // no buttons, and nobody else's words
+  var on = p2.querySelector(".mr-sw"); if (on && on.getAttribute("aria-checked") !== "true") on.remove();
+  var bx = p2.querySelector(".mr-box"); if (bx && !bx.querySelector(".mr-one p")) bx.remove();
+  host.style.width = W0 + "px"; add(host, r2, p2); $("mapv").append(host);
+  var pics = new Map(), jobs = [].slice.call(host.querySelectorAll("img")).map(function(n){ return shotImg(n.src).then(function(i){ pics.set(n, i); }); });
+  var words = host.textContent || "가", ws = {}; host.querySelectorAll("*").forEach(function(n){ ws[getComputedStyle(n).fontWeight] = 1; });
+  if (document.fonts && document.fonts.load) Object.keys(ws).forEach(function(w){ ["Pretendard KR X", "Pretendard JP X"].forEach(function(f){ jobs.push(document.fonts.load(w + ' 40px "' + f + '"', words).catch(function(){})); }); });
+  var done = function(){ host.remove(); btn.disabled = false; };
+  Promise.all(jobs).then(function(){ return new Promise(function(res){ requestAnimationFrame(function(){ requestAnimationFrame(res); }); }); }).then(function(){
+    var c = r2.querySelector(".mp-card"), cs = getComputedStyle(c), a = c.getBoundingClientRect(), b = p2.getBoundingClientRect(), org = { left:a.left, top:a.top }, w = a.width, h = b.bottom - a.top, rad = parseFloat(cs.borderTopLeftRadius) || 0;
+    return pngSave(function(scale){
+      var k = (w < 560 ? 4 : 2.5) * scale, cv = document.createElement("canvas"), x = cv.getContext("2d"); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+      boxPath(x, 0, 0, cv.width, cv.height, [rad * k, rad * k, rad * k, rad * k]); x.clip();   // outside the round corners stays see-through
+      x.fillStyle = cs.backgroundColor; x.fillRect(0, 0, cv.width, cv.height);
+      [c, p2].forEach(function(n){ drawDomBoxes(x, n, org, k, pics); }); [c, p2].forEach(function(n){ drawDomText(x, n, org, k); });
+      return Promise.resolve(cv);
+    }, fileName(s.title || "story"), (s.title || "스토리") + " 카드");
+  }).then(done, function(){ done(); toast("이미지를 만들지 못했어요. 다시 시도해 주세요"); });
+}
+function shotImg(u){   // a copy of a page photo that a canvas may use
+  var load = function(src, co){ return new Promise(function(res, rej){ var i = new Image(); if (co) i.crossOrigin = "anonymous"; i.onload = function(){ res(i); }; i.onerror = rej; i.src = src; }); };
+  return fetch(u).then(function(r){ if (!r.ok) throw 0; return r.blob(); }).then(function(b){ return load(URL.createObjectURL(b)); }).catch(function(){ return load(u, true); });
 }
 function mpFold(){ var root = $("mapv"); mapOpenSt = null; root.querySelectorAll(".mp-pane").forEach(function(x){ x.remove(); }); root.querySelectorAll(".mp-tr.open").forEach(function(x){ x.classList.remove("open"); x.querySelector(".mp-card").setAttribute("aria-expanded", "false"); }); }
 function mpToggle(s, row){
