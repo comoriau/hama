@@ -9653,7 +9653,7 @@ function mrBox(s, slot){   // inside an opened story: my record, then everyone e
     drawSwitch(my); mine.textContent = "";
     if (!my) return;
     if (edit){ drawForm(my); return; }
-    var fx = el("button", "link", my.m ? "수정" : "감상평 쓰기"); fx.type = "button";
+    var fx = el("button", "link", my.m ? "수정" : "메모"); fx.type = "button";
     fx.addEventListener("click", function(){ edit = true; draw(); });
     mine.append(one(me, my, fx));
   };
