@@ -343,7 +343,7 @@
     var open = function(wait){ if (gone) return; gone = true; b.classList.add("off"); setTimeout(function(){ showLogin("login"); gate.querySelector(".gt-card").classList.add("in"); }, wait); };
     im.alt = "僕らの旅をもう一度始めようか"; im.draggable = false; im.width = 1500; im.height = 457;
     im.onload = function(){ b.classList.remove("wait"); }; im.onerror = function(){ open(0); };   // no picture: straight to the login card
-    im.src = "note.webp?v=1"; b.addEventListener("click", function(){ open(220); });
+    im.src = "note.webp?v=1"; b.addEventListener("click", function(){ open(220); }); b.addEventListener("contextmenu", function(e){ e.preventDefault(); });
     b.appendChild(im); gate.appendChild(b);
   }
 
@@ -441,7 +441,11 @@
     st2.textContent = "img:not(.gc-shot),video{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}";
     document.head.appendChild(st2);
     var mine = function(t){ return t && t.closest && !t.closest(".gc-shot") && (t.tagName === "IMG" || t.tagName === "VIDEO" || t.tagName === "CANVAS" || t.closest(".gc-fr,.ph,.frame-inner,.char-oval,.lg-av,.face,.sd-in,.pp-oval")); };
-    document.addEventListener("contextmenu", function(e){ if (mine(e.target)) e.preventDefault(); }, true);
+    document.addEventListener("contextmenu", function(e){
+      if (mine(e.target)){ e.preventDefault(); return; }
+      if (e.target.closest && e.target.closest("input,textarea,[contenteditable],.gc-shot")) return;
+      if (document.elementsFromPoint(e.clientX, e.clientY).some(function(x){ return x.tagName === "IMG" || x.tagName === "VIDEO"; })) e.preventDefault();   // a picture under a cover, a gradient or a label
+    }, true);
     document.addEventListener("dragstart", function(e){ if (mine(e.target)) e.preventDefault(); }, true);
   }
   function enter(){
