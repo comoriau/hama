@@ -2096,11 +2096,9 @@ button.mp-card:hover{border-color:color-mix(in oklab,var(--muted) 60%,transparen
 .mp-tr.read .mp-card,.mapv.glass .mp-tr.read .mp-card,.mp-pane.read{background:color-mix(in oklab,var(--tone) 10%,#fff)}
 .mp-hosts{display:flex;gap:12px 24px}
 /* owner: the opened story saved as a picture */
-.mp-shot{position:relative;flex:none;margin-left:auto;margin-right:-4px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--muted);background:none}
-.mp-shot::before{content:"";position:absolute;inset:-7px -5px}
-.mp-shot:hover{color:var(--ink)}
+.mp-shot{position:relative;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.mp-shot::before{content:"";position:absolute;inset:-12px -10px}
 .mp-shot:disabled{opacity:.45}
-.mp-shot svg{width:16px;height:16px;display:block}
 .mp-shoth{overflow:visible}
 .mp-shoth,.mp-shoth *{font-family:"Pretendard KR X","Pretendard JP X","Pretendard KR","Pretendard JP Variable",sans-serif!important;animation:none!important;transition:none!important}
 .mp-shoth .mp-tr{padding:0!important}
@@ -9750,9 +9748,8 @@ function mpPane(s){
   mpDetail(info, s); var hero = info.querySelector(".mp-hero");
   if (hero){ top.classList.add("has-pic"); if (hero.classList.contains("cov")) top.classList.add("tall"); top.append(hero); }
   if (info.childNodes.length) top.append(info); else top.classList.remove("has-pic", "tall");
-  var last = el("div", "mp-last"), slot = el("div", "mr-top"); add(last, add(el("div", "mp-rel"), el("small", "", "공개일"), el("b", "", mpYMD(s.rel) || "–")), slot);
-  if (meOwner){ var sb = el("button", "mp-shot"); sb.type = "button"; sb.title = "이 카드를 이미지로 저장"; sb.setAttribute("aria-label", sb.title); sb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
-    sb.addEventListener("click", function(){ mpShot(s, sb); }); last.insertBefore(sb, slot); }
+  var last = el("div", "mp-last"), slot = el("div", "mr-top"), rel = el(meOwner ? "button" : "div", "mp-rel"); add(last, add(rel, el("small", "", "공개일"), el("b", "", mpYMD(s.rel) || "–")), slot);
+  if (meOwner){ rel.type = "button"; rel.classList.add("mp-shot"); rel.title = "이 카드를 이미지로 저장"; rel.addEventListener("click", function(){ mpShot(s, rel); }); }   // owner: the date itself saves the card, so no extra button shows
   if (top.childNodes.length) inn.append(top); else last.classList.add("only");
   inn.append(last); if (readsOn && me) inn.append(mrBox(s, slot));
   return add(p, add(clip, inn));
@@ -9791,7 +9788,8 @@ function mpShot(s, btn){
   btn.disabled = true;
   var W0 = Math.round(row.querySelector(".mp-card").getBoundingClientRect().width), host = el("div", "gx-host mp-shoth"), r2 = row.cloneNode(true), p2 = pane.cloneNode(true);
   p2.classList.remove("grow"); r2.classList.remove("dim"); r2.querySelectorAll(".mp-td,.mp-tdot").forEach(function(n){ n.remove(); });
-  p2.querySelectorAll(".mp-shot,.mr-tip,.mr-rest,.mr-pv,.mr-foot,textarea,.mr-who .link,.mp-go,.btn").forEach(function(n){ n.remove(); });   // no buttons, and nobody else's words
+  p2.querySelectorAll(".mp-shot").forEach(function(n){ n.disabled = false; });
+  p2.querySelectorAll(".mr-tip,.mr-rest,.mr-pv,.mr-foot,textarea,.mr-who .link,.mp-go,.btn").forEach(function(n){ n.remove(); });   // no buttons, and nobody else's words
   var on = p2.querySelector(".mr-sw"); if (on && on.getAttribute("aria-checked") !== "true") on.remove();
   var bx = p2.querySelector(".mr-box"); if (bx && !bx.querySelector(".mr-one p")) bx.remove();
   host.style.width = W0 + "px"; add(host, r2, p2); $("mapv").append(host);
