@@ -9614,7 +9614,7 @@ function mrBox(s, slot){   // inside an opened story: my record, then everyone e
   add(box, mine, rest);
   var one = function(id, x, fix){   // a record as everybody sees it
     var c = nickCols()[id], dot = el("i", "mp-dot"); if (c) dot.style.background = c; else dot.classList.add("own");
-    return add(el("div", "mr-one"), add(el("div", "mr-who"), dot, el("b", /^[acemnorsuvwxz\s.]+$/.test(nickOf(id)) ? "low" : "", nickOf(id)), x.pv ? el("small", "mr-pv", mapMemos[s.id] != null ? "감상평은 나만 보기" : "나만 보기") : null, fix || null), x.m ? el("p", "", x.m) : null);
+    return add(el("div", "mr-one"), add(el("div", "mr-who"), dot, el("b", /^[acemnorsuvwxz\s.]+$/.test(nickOf(id)) ? "low" : "", nickOf(id)), x.pv ? el("small", "mr-pv", mapMemos[s.id] != null ? "후기·메모 비공개" : "나만 보기") : null, fix || null), x.m ? el("p", "", x.m) : null);
   };
   var run = function(job, ok, bad){ busy = true; job.then(function(){ busy = false; ok(); mrPaint(); }, function(){ busy = false; bad(); mrFail(); mrPaint(); }); };
   var drawSwitch = function(my){
@@ -9632,8 +9632,8 @@ function mrBox(s, slot){   // inside an opened story: my record, then everyone e
     var dr = mrDrafts[s.id] || { m:my.m, pv:my.pv }, had = !!my.m;
     var ta = el("textarea", "inp"), cb = el("input"), sw = el("label", "switch"), ok = el("button", "btn solid", "저장"), no = el("button", "link", had ? "취소" : "닫기");
     ok.type = no.type = "button";
-    ta.value = dr.m; ta.maxLength = 2000; ta.rows = 3; ta.placeholder = "감상평 (안 써도 돼요)"; ta.setAttribute("aria-label", "감상평");
-    cb.type = "checkbox"; cb.checked = dr.pv; add(sw, cb, el("i"), document.createTextNode(memoOn ? "감상평은 나만 보기" : "나만 보기"));
+    ta.value = dr.m; ta.maxLength = 2000; ta.rows = 3; ta.placeholder = "후기·메모"; ta.setAttribute("aria-label", "후기·메모");
+    cb.type = "checkbox"; cb.checked = dr.pv; add(sw, cb, el("i"), document.createTextNode(memoOn ? "후기·메모 비공개" : "나만 보기"));
     var fit = function(){ ta.style.height = "auto"; ta.style.height = Math.max(84, ta.scrollHeight + 2) + "px"; };
     var chg = function(){ var n = { m:ta.value, pv:cb.checked }, same = n.m.trim() === my.m && n.pv === my.pv, old = memoOn && my.pv && mapMemos[s.id] == null; if (old && same){ ok.disabled = false; return; }   // an old record hidden whole: saving it as it is shows the reading
       if (same) delete mrDrafts[s.id]; else mrDrafts[s.id] = n; ok.disabled = same; };
