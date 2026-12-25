@@ -9622,7 +9622,7 @@ function mrBox(s, slot){   // inside an opened story: my record, then everyone e
     var sure = false, b = el("button", "mr-sw"), ic = el("span", "mr-knob"), tip = el("span", "mr-tip"); b.type = "button"; ic.innerHTML = MR_SVG; b.setAttribute("role", "switch"); b.setAttribute("aria-checked", String(!!my)); add(b, el("span", "", "읽음"), ic);
     b.addEventListener("click", function(){
       if (b.disabled || busy) return;
-      if (my && (my.m || mrDrafts[s.id]) && !sure){ sure = true; tip.textContent = "한 번 더 누르면 감상평도 지워져요"; return; }
+      if (my && (my.m || mrDrafts[s.id]) && !sure){ sure = true; tip.textContent = "한 번 더 누르면 후기·메모도 지워져요"; return; }
       mrNick(function(){ b.disabled = true; b.setAttribute("aria-checked", String(!my));
         run(my ? mrDrop(s) : mrSave(s, "", false), function(){ edit = !my; }, function(){ sig = null; }); });
     });
@@ -9653,7 +9653,7 @@ function mrBox(s, slot){   // inside an opened story: my record, then everyone e
     drawSwitch(my); mine.textContent = "";
     if (!my) return;
     if (edit){ drawForm(my); return; }
-    var fx = el("button", "link", my.m ? "수정" : "메모"); fx.type = "button";
+    var fx = el("button", "link", my.m ? "수정" : "후기·메모"); fx.type = "button";
     fx.addEventListener("click", function(){ edit = true; draw(); });
     mine.append(one(me, my, fx));
   };
