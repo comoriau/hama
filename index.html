@@ -3190,6 +3190,7 @@ var DEFAULT = {   // what shows before (or without) the saved home: the current 
     {id:"x9dcsmvi",sub:"2026-11-24~",text:"監獄島(モンキー・ケイジ)の看守共",url:"https://x.com/18trip_official/status/2123703394518925360"},
     {id:"xgeplib3",sub:"2026-11-22~",text:"The Oracle",url:"https://x.com/18trip_official/status/2124065285413937320"} ],
   notis:[],
+  pairFace:{},
   cal:{ bdays:[], evs:[ {id:"xqacnjdd",name:"監獄島(モンキー・ケイジ)の看守共",start:"2026-11-24",end:"2026-12-03"} ] },
   image:{ id:MAIN_IMG },
   trip:{ seats:{}, pairs:{}, subs:{}, color:null, text:null, guests:[] },
@@ -3287,6 +3288,7 @@ function normalize(d){
   }
   if (isHex(d.tone)) s.tone = d.tone;
   s.theme = "glass";   // theme 1 (basic) is retired: every home opens in theme 2
+  if (d.pairFace && typeof d.pairFace === "object") Object.keys(d.pairFace).slice(0,200).forEach(function(k){ var f = d.pairFace[k]; if (k.length <= 60 && f && typeof f.id === "string" && f.id) s.pairFace[k] = { id:f.id }; });
   var h3 = d.home3 && d.home3.img;   // theme 3: stored picture ids, and whether the main page shows it. Kept while it is off, so it can come back with one tap
   if (h3 && T3_KEYS.every(function(k){ return typeof h3[k] === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(h3[k]); })){
     s.home3 = { on:d.home3.on === true, img:{}, raw:d.home3.raw === true, pos:{} };   // raw: plain photos that can be moved on the label; otherwise ready-made cassette pictures
@@ -3421,6 +3423,7 @@ function flushPair(){
   pairsRef.doc(job.id).set(job.data).then(function(){ pSaving = false; if (pPending) flushPair(); },
     function(e){ pSaving = false; toast(e && e.code === "invalid_argument" ? "이 홈을 수정할 권한이 없어요" : "저장하지 못했어요. 잠시 뒤 다시 바꿔 보세요"); });
 }
+function pairFace(c){ return pairGroup ? null : (state.pairFace || {})[c.id] || null; }   // the photo picked for every pair of this character that has none of its own (state.pairFace)
 function pairPhotoPick(cid){ // a photo of this character just for this pair page, fitted in the crop editor
   var inp = el("input"); inp.type = "file"; inp.accept = "image/*";
   inp.addEventListener("change", function(){
@@ -4413,17 +4416,22 @@ function renderPair(){
       if (!pairGroup) root.append(add(tr1, tl1, ls));
     }
     var side = function(c){
-      var d = el("div", "pp-side"), own = pd.photos[c.id], m = own || c.image, page = !editing && !c.guest, ov = el(page ? "button" : "span", "char-oval pp-oval"), inner = el("span", "inner");
+      var d = el("div", "pp-side"), own = pd.photos[c.id], m = own || pairFace(c) || c.image, page = !editing && !c.guest, ov = el(page ? "button" : "span", "char-oval pp-oval"), inner = el("span", "inner");
       if (page){ ov.type = "button"; ov.title = nameOf(c) + " 페이지로 가기"; ov.setAttribute("aria-label", ov.title); ov.addEventListener("click", function(){ go("c-" + c.id); }); }   // Trip-only people have no page of their own
       if (m){ var im = el("img"); im.alt = nameOf(c) + " 프로필"; im.src = imgSrc(m.id); inner.append(im); } else inner.append(el("span", "none", "NO IMAGE"));
       ov.append(inner);
       var st = el("strong", "", nameOf(c)); if (colorOf(c)) st.style.color = colorOf(c);
       add(d, ov, st);
       if (editing){
+        var fc = !pairGroup && pairFace(c);
         var tr = el("div", "row pp-tools"), pk = el("button", "btn", own ? "사진 바꾸기" : "사진 넣기");
         pk.addEventListener("click", function(){ pairPhotoPick(c.id); }); tr.append(pk);
         if (own){ var rm = el("button", "btn ghost", "사진 빼기"); rm.title = "빼면 캐릭터 목록의 프로필이 나와요";
           rm.addEventListener("click", function(){ var old = own.id; delete pd.photos[c.id]; touchPair(); dropImage(old); renderPair(); }); tr.append(rm); }
+        if (own && !pairGroup && !(fc && fc.id === own.id)){ var fb = el("button", "btn ghost", "사진 없는 페어에도 쓰기"); fb.title = nameOf(c) + " 사진을 안 넣은 다른 페어에 이 사진이 나와요";
+          fb.addEventListener("click", function(){ var old = fc && fc.id; state.pairFace[c.id] = { id:own.id }; save(); if (old) dropImage(old); renderPair(); toast("이제 사진이 없는 페어에서는 이 사진이 나와요"); }); tr.append(fb); }
+        else if (fc){ var fx = el("button", "btn ghost", "사진 없는 페어는 원래 프로필로"); fx.title = "사진을 안 넣은 페어에 다시 캐릭터 목록의 프로필이 나와요";
+          fx.addEventListener("click", function(){ var old = fc.id; delete state.pairFace[c.id]; save(); dropImage(old); renderPair(); toast("사진이 없는 페어는 원래 프로필로 돌아갔어요"); }); tr.append(fx); }
         d.append(tr);
       }
       return d;
@@ -5417,7 +5425,7 @@ function renderTrip(){
   /* right: passengers, live date and time, country */
   var box = function(label, id, val){ var b = el("div", "tbox"), v = el("strong", "", val || ""); if (id) v.id = id; return add(b, el("small", "", label), v); };
   var ready = picked.length === 2 || !!(gm && gm.length);
-  if (ready && !gm){ var pdoc = pairs[pairDocId(picked[0].c.id, picked[1].c.id)]; if (pdoc && pdoc.photos) Object.keys(pdoc.photos).forEach(function(k){ var p = pdoc.photos[k]; if (p && p.id) preloadImg(p.id); }); picked.forEach(function(p){ if (p.c.image) preloadImg(p.c.image.id); }); }   // start fetching the pair page photos while the boarding pass is still on screen
+  if (ready && !gm){ var pdoc = pairs[pairDocId(picked[0].c.id, picked[1].c.id)]; if (pdoc && pdoc.photos) Object.keys(pdoc.photos).forEach(function(k){ var p = pdoc.photos[k]; if (p && p.id) preloadImg(p.id); }); picked.forEach(function(p){ var f = state.pairFace[p.c.id]; if (f) preloadImg(f.id); if (p.c.image) preloadImg(p.c.image.id); }); }   // start fetching the pair page photos while the boarding pass is still on screen
   var goB = el("div", "trip-go" + (ready ? " on" : ""));   // one boarding pass holding everything; lights up and opens the pair page once the pair is complete
   goB.setAttribute("role", "button"); goB.tabIndex = ready ? 0 : -1; goB.setAttribute("aria-disabled", String(!ready));
   var tkCell = function(label, id, val){ var c = el("span", "tk-cell"), v = el("b", "", val || ""); if (id) v.id = id; return add(c, el("small", "", label), v); };
@@ -9042,6 +9050,9 @@ function flushChar(){
       toast(e && e.code === "invalid_argument" ? "이 홈을 수정할 권한이 없어요" : "저장하지 못했어요. 잠시 뒤 다시 바꿔 보세요"); });
 }
 function imageStillUsed(id){
+  if (Object.keys(pairs).some(function(k){ var ph = (pairs[k] || {}).photos || {}; return Object.keys(ph).some(function(c){ return ph[c] && ph[c].id === id; }); })) return true;   // one photo can stand in several pairs
+  if (Object.keys(state.pairFace).some(function(c){ return state.pairFace[c].id === id; })) return true;
+  if (!cur) return chars.some(function(c){ return c.versions.some(function(v){ return ["image","thumb","mark1","mark2","sd","sdp"].some(function(k){ return v.data[k] && v.data[k].id === id; }); }); });
   return cur.versions.some(function(v){ return ["image","thumb","mark1","mark2","sd","sdp"].some(function(k){ return v.data[k] && v.data[k].id === id; }); });
 }
 function dropImage(id){ // call after the reference is gone; copies made from 기본 may still share it
@@ -10352,7 +10363,7 @@ function slimAll(){
     Object.keys(x.photos || {}).forEach(function(c){ note(x.photos[c], 800); });
     (x.gallery || []).forEach(function(g){ note(g && g.thumb, 1100); note(g && g.img, 2200); }); });
   stories.forEach(function(st){ if (st.img) note(st.img, 1600); (st.blocks || []).forEach(function(b){ if (b.img) note(b.img, 1400); }); });
-  note(state.image, 1200);
+  note(state.image, 1200); Object.keys(state.pairFace).forEach(function(k){ note(state.pairFace[k], 800); });
   mapData.stories.forEach(function(ms){ note(ms.img, 1200); });   // Map banners and novel covers
   var ids = Object.keys(refs), map = {}, before = 0, after = 0, bad = 0;
   var finish = function(msg){ slimBusy = false; btn.disabled = false; out.textContent = msg; };
@@ -10388,7 +10399,8 @@ function slimAll(){
     var mapCh = false;
     mapData.stories.forEach(function(ms){ if (ms.img && map[ms.img.id]){ ms.img = { id:map[ms.img.id] }; mapSavedJ[ms.id] = JSON.stringify(ms); mapCh = true; jobs.push(mapStoriesRef.doc(ms.id).set(clone(ms))); } });
     if (mapCh) renderMap();
-    if (swap(state.image)){ save(); renderPage(); }
+    var fch = false; Object.keys(state.pairFace).forEach(function(k){ if (swap(state.pairFace[k])) fch = true; });
+    if (swap(state.image) || fch){ save(); renderPage(); }
     return Promise.all(jobs).then(function(){
       olds.forEach(function(o){ assets.delete(o).catch(function(){}); });   // the big originals go only after every page points at the small copies
       finish(olds.length + "장을 줄였어요 · " + (before / 1048576).toFixed(1) + "MB → " + (after / 1048576).toFixed(1) + "MB" + (bad ? " (불러오지 못한 사진 " + bad + "장은 그대로)" : ""));
