@@ -16,30 +16,30 @@
 <script src="../config.js?v=202612170119"></script>
 <style>
 @font-face{font-family:"Pretendard KR";font-weight:45 920;font-display:swap;src:url("../fonts/pv/PretendardVariable.woff2") format("woff2");unicode-range:U+0000-2025,U+2027-2E7F,U+3130-318F,U+AC00-D7FF,U+FF01-FF60}
+@font-face{font-family:"Pretendard JP";font-weight:45 920;font-display:swap;src:url("../fonts/pv/PretendardJPVariable.woff2") format("woff2");unicode-range:U+2E80-312F,U+3190-9FFF,U+F900-FAFF}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:#efeff0;color:#17181a;font:400 14px/1.6 "Pretendard KR","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:#efeff0;color:#17181a;font:400 14px/1.6 "Pretendard KR","Pretendard JP","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 [hidden]{display:none!important}
 .wrap{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:32px 18px}
-.card{position:relative;overflow:hidden;width:100%;max-width:420px;border-radius:34px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.05),0 14px 40px rgba(0,0,0,.08);padding:26px 20px 20px;word-break:keep-all;--soft:#6f7075;--rule:#e3e3e6}
+.card{position:relative;overflow:hidden;width:100%;max-width:420px;border-radius:34px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.05),0 14px 40px rgba(0,0,0,.08);padding:26px 20px 20px;word-break:keep-all;letter-spacing:-.4px;--soft:#6f7075;--rule:#e3e3e6}
 .in{padding:0 6px}
 .me{display:flex;align-items:center;gap:11px}
 .ava{flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;position:relative;background:var(--c3)}
 .ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .nm{font-size:15px;line-height:1.35;font-weight:650;overflow-wrap:anywhere}
-.hd{color:var(--soft);font-size:13px;line-height:1.35;overflow-wrap:anywhere}
-.lead{margin:22px 0 0;font-size:21px;line-height:1.45;font-weight:650;letter-spacing:-.015em;white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:pretty}
+.hd{color:var(--soft);font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.lead{margin:22px 0 0;font-size:20px;line-height:1.45;font-weight:650;white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:pretty}
 .ls{list-style:none;margin:20px 0 0;padding:0}
-.ls li{display:grid;grid-template-columns:26px minmax(0,1fr);padding:15px 0;border-top:1px solid var(--rule)}
-.ls li>span{font-size:15px;line-height:1.6;font-weight:600;color:var(--soft);font-variant-numeric:tabular-nums}
-.ls p{margin:0;font-size:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:pretty}
+.ls li{padding:15px 0;border-top:1px solid var(--rule)}
+.ls p{margin:0;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:pretty}
 .tg{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
 p + .tg{margin-top:10px}
-.tg b{font-weight:500;font-size:13.5px;line-height:1.4;padding:5px 11px;border-radius:99px;background:#f0f0f2;overflow-wrap:anywhere}
+.tg b{font-weight:500;font-size:12.5px;line-height:1.4;padding:5px 11px;border-radius:99px;background:#f0f0f2;overflow-wrap:anywhere}
 .card a:not(.go){color:inherit;text-underline-offset:3px}
-.go{position:relative;display:flex;align-items:center;justify-content:center;min-height:58px;margin:12px -6px -6px;padding:10px 62px;border-radius:29px;background:#17181a;color:#fff;text-decoration:none;font-size:15.5px;font-weight:500;text-align:center}
+.go{position:relative;display:flex;align-items:center;justify-content:center;min-height:58px;margin:12px -6px -6px;padding:10px 62px;border-radius:29px;background:#17181a;color:#fff;text-decoration:none;font-size:14.5px;font-weight:500;text-align:center}
 .go i{position:absolute;left:10px;top:50%;width:38px;height:38px;margin-top:-19px;border-radius:50%;background:#fff;color:#17181a;display:grid;place-items:center}
 .go svg{width:18px;height:18px}
 .go:focus-visible,button:focus-visible{outline:2px solid #3b6cff;outline-offset:3px}
@@ -107,8 +107,8 @@ function card(d){
   c.style.setProperty("--c3", d.c3);
   if (d.av) av.append(img(d.av));
   add(n, add(el("div", "me"), av, add(el("div"), d.name.trim() && el("div", "nm", d.name), d.handle.trim() && el("div", "hd", d.handle))), d.bio.trim() && words(el("h1", "lead"), d.bio.trim()));
-  var its = d.items.filter(full), ol = el("ol", "ls");
-  its.forEach(function(s, i){ var x = el("div"), g = s.g.split(/[\s,]+/).filter(Boolean), k = el("div", "tg"); if (s.t.trim()) x.append(words(el("p"), s.t.trim())); g.forEach(function(w){ k.append(el("b", "", w), " "); }); if (g.length) x.append(k); ol.append(add(el("li"), its.length > 1 && el("span", "", String(i + 1)), x)); if (its.length < 2) ol.lastChild.style.display = "block"; });
+  var its = d.items.filter(full), ol = el("ul", "ls");
+  its.forEach(function(s){ var x = el("div"), g = s.g.split(/[\s,]+/).filter(Boolean), k = el("div", "tg"); if (s.t.trim()) x.append(words(el("p"), s.t.trim())); g.forEach(function(w){ k.append(el("b", "", w), " "); }); if (g.length) x.append(k); ol.append(add(el("li"), x)); });
   if (its.length) n.append(ol);
   if (d.btn.trim()){ var a = el("a", "go", d.btn), i = el("i"); a.href = href(d.url); i.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>'; a.prepend(i); n.append(a); }
   return add(c, n);
@@ -169,7 +169,7 @@ function form(){
   var pt = el("textarea"); pt.setAttribute("aria-label", "통째로 붙여넣기"); pt.placeholder = "여기에 붙여넣고 아래 버튼을 눌러 주세요";
   f.append(pt, add(el("div", "row"), btn("나눠서 넣기", function(){ if (!pt.value.trim()) return toast("먼저 글을 붙여넣어 주세요"); var o = split(pt.value); draft.bio = o.bio.slice(0, 600); draft.items = o.items.length ? o.items.slice(0, 40) : [{ t:"", g:"" }]; reform(); scrollTo(0, 0); toast("넣었어요. 확인하고 저장해 주세요"); })));
   h("첫 문장", "크게 보이는 글이에요."); f.append(inp(draft, "bio", "첫 문장", 600, true));
-  h("목록", "번호는 저절로 붙어요. 칩은 띄어쓰기로 나눠요.");
+  h("목록", "칩은 띄어쓰기로 나눠요.");
   draft.items.forEach(function(s, i){ var x = el("div", "sx"), r = el("div", "row"), mv = function(d){ return function(){ draft.items.splice(i + d, 0, draft.items.splice(i, 1)[0]); reform(); }; };
     add(r, i > 0 && btn("위로", mv(-1)), i < draft.items.length - 1 && btn("아래로", mv(1)), btn("삭제", function(){ if (full(s) && !r.dataset.ask){ r.dataset.ask = 1; r.lastChild.textContent = "한 번 더 누르면 삭제"; return; } draft.items.splice(i, 1); reform(); }));
     f.append(add(x, inp(s, "t", (i + 1) + "번 내용", 2000, true), inp(s, "g", (i + 1) + "번 칩 (없으면 비워요)", 1000), r)); });
