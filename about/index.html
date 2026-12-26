@@ -19,22 +19,15 @@
 @font-face{font-family:"Pretendard JP";font-weight:45 920;font-display:swap;src:url("../fonts/pv/PretendardJPVariable.woff2") format("woff2");unicode-range:U+2E80-312F,U+3190-9FFF,U+F900-FAFF}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;--tone:#87bdb4;background:color-mix(in oklab,var(--tone) 5%,#f5f5f6);color:#17181a;font:400 14px/1.6 "Pretendard KR","Pretendard JP","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;--tone:#87bdb4;background:#fff;color:#17181a;font:400 14px/1.6 "Pretendard KR","Pretendard JP","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 [hidden]{display:none!important}
 /* same look as an opened scene in a pair's timeline (index.html .tls-*): sizes, weights and colours are copied from there */
-.bg{position:fixed;inset:-120px;z-index:-1;pointer-events:none;filter:blur(60px);
-  --p1:color-mix(in oklab,var(--tone) 78%,#fff);--p2:color-mix(in oklab,color-mix(in oklab,var(--tone) 55%,#9ec5ff) 60%,#fff);--p3:color-mix(in oklab,color-mix(in oklab,var(--tone) 55%,#fff1a8) 65%,#fff);
-  background:radial-gradient(30% 34% at 22% 18%,var(--p2),transparent 70%),radial-gradient(34% 40% at 84% 22%,var(--p1),transparent 72%),radial-gradient(36% 38% at 16% 88%,var(--p3),transparent 72%),radial-gradient(40% 42% at 78% 92%,var(--p1),transparent 70%);opacity:.5}
-.wrap{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:32px 20px}
+.wrap{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:48px 20px 64px}
 .card{--ink:color-mix(in oklab,var(--tone) 10%,#1d1d20);--soft:color-mix(in oklab,var(--tone) 12%,#6e6e75);--body:color-mix(in oklab,var(--tone) 6%,#3a3a3d);
   position:relative;overflow:hidden;width:100%;max-width:594px;border-radius:24px;padding:24px 28px 32px;color:var(--ink);letter-spacing:-.4px;font-weight:300;
-  background:linear-gradient(180deg,rgba(250,250,251,.96),rgba(246,246,248,.93));border:1px solid rgba(255,255,255,.95);box-shadow:0 30px 50px -38px rgba(40,40,60,.3)}
-.card::before{content:"";position:absolute;left:-12%;right:-12%;bottom:-40px;height:min(300px,78%);pointer-events:none;filter:blur(28px);opacity:.42;
-  -webkit-mask-image:linear-gradient(to top,#000 30%,transparent 92%);mask-image:linear-gradient(to top,#000 30%,transparent 92%);
-  background:radial-gradient(30% 48% at 76% 66%,color-mix(in oklab,var(--tone) 80%,#fff) 0%,transparent 70%),radial-gradient(38% 44% at 24% 84%,color-mix(in oklab,var(--tone) 60%,#fff) 0%,transparent 72%),radial-gradient(70% 38% at 50% 100%,color-mix(in oklab,var(--tone) 50%,#fff) 0%,transparent 78%);
-  background:radial-gradient(30% 48% at 76% 66%,oklch(from var(--tone) calc(l + (1 - l) * .25) calc(c * 1.25) h) 0%,transparent 70%),radial-gradient(38% 44% at 24% 84%,oklch(from var(--tone) calc(l + (1 - l) * .4) c calc(h - 45)) 0%,transparent 72%),radial-gradient(70% 38% at 50% 100%,color-mix(in oklab,var(--tone) 50%,#fff) 0%,transparent 78%)}
+  background:var(--card);box-shadow:0 18px 38px rgba(0,0,0,.24),0 2px 8px rgba(0,0,0,.12)}   /* flat colour and floating shadow, as in the saved Map card (mpShot) */
 .in{position:relative}
 .top{padding-bottom:18px;border-bottom:1px solid color-mix(in oklab,var(--tone) 12%,rgba(0,0,0,.09))}
 .me{display:flex;align-items:center;gap:14px}
@@ -72,7 +65,7 @@ button{cursor:pointer}
 .msg{color:#77787d;text-align:center}
 /* owner's editor */
 .ed{position:fixed;right:18px;bottom:18px;z-index:5;border:0;border-radius:99px;padding:11px 18px;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.14);font-size:13px;font-weight:600}
-.form{width:100%;max-width:420px;background:#fff;border-radius:26px;padding:20px 20px 0}
+.form{width:100%;max-width:420px;background:#fff;box-shadow:0 0 0 1px #e9e9ec;border-radius:26px;padding:20px 20px 0}
 .form h3{margin:26px 0 8px;font-size:14px;font-weight:650}.form h3:first-child{margin-top:0}
 .form small{display:block;color:#6d6e73;font-size:12.5px;line-height:1.5;margin:4px 0 8px}
 .form input[type=text],.form textarea{display:block;width:100%;border:0;border-radius:12px;background:#f2f2f4;padding:11px 13px;font-size:16px;line-height:1.5;margin:0 0 8px;outline-offset:0}
@@ -105,14 +98,13 @@ button{cursor:pointer}
 </style>
 </head>
 <body>
-<div class="bg" aria-hidden="true"></div>
 <main class="wrap" id="wrap"></main>
 <script>
 (function(){
 "use strict";
 /* 소개 카드. 내용은 Supabase docs 표의 about/main 문서 하나. 누구나 about_page() 함수로 이것만 읽을 수 있고, 고치는 건 주인만. */
 var CFG = window.HOME_CONFIG, PATH = "about/main", wrap = document.getElementById("wrap"), sb = null, open = true;
-var D = { tone:"#87bdb4", c3:"#c7ff48", av:null, name:"r", handle:"", bio:"", items:[], btn:"갠홈 들어가기", url:"../" };
+var D = { card:"#ffffff", tone:"#87bdb4", c3:"#c7ff48", av:null, name:"r", handle:"", bio:"", items:[], btn:"갠홈 들어가기", url:"../" };
 var saved = null, draft = null, dirty = false;
 function el(t, c, x){ var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
 function add(p){ for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.append(arguments[i]); return p; }
@@ -121,7 +113,7 @@ function str(v, n){ return typeof v === "string" ? v.slice(0, n) : ""; }
 function pic(p){ if (!p || !/^data:image\/(webp|jpeg|png);base64,/.test(p.d || "")) return null; var f = function(v, d, a, b){ v = Number(v); return v >= a && v <= b ? v : d; }; return { d:p.d, x:f(p.x, 50, 0, 100), y:f(p.y, 50, 0, 100), z:f(p.z, 1, 1, 3) }; }
 function clean(o){
   o = o && typeof o === "object" ? o : {}; var col = function(k){ return /^#[0-9a-f]{6}$/i.test(o[k] || "") ? o[k] : D[k]; }, has = function(k){ return typeof o[k] === "string"; };
-  return { tone:col("tone"), c3:col("c3"), av:pic(o.av),
+  return { card:col("card"), tone:col("tone"), c3:col("c3"), av:pic(o.av),
     name:has("name") ? str(o.name, 60) : D.name, handle:str(o.handle, 60), bio:str(o.bio, 600),
     items:(Array.isArray(o.items) ? o.items : []).slice(0, 40).map(function(s){ s = s || {}; return s.k === "b" ? { k:"b", t:str(s.t, 2000), who:str(s.who, 40), s:s.s === "r" ? "r" : "l", c:/^[dwm]$/.test(s.c) ? s.c : "d" } : { k:"t", h:str(s.h, 120), t:str(s.t, 2000), b:spans(s.b, str(s.t, 2000).length), g:str(s.g, 1000) }; }),
     btn:has("btn") ? str(o.btn, 60) : D.btn, url:has("url") ? str(o.url, 500) : D.url };
@@ -144,7 +136,7 @@ function split(t){
 }
 function card(d){
   var c = el("section", "card"), av = el("div", "ava"), n = el("div", "in");
-  c.style.setProperty("--c3", d.c3);
+  c.style.setProperty("--c3", d.c3); c.style.setProperty("--card", d.card);
   if (d.av) av.append(img(d.av));
   document.body.style.setProperty("--tone", d.tone);
   add(n, add(el("div", "top"), add(el("div", "me"), av, add(el("div"), d.name.trim() && el("div", "nm", d.name), d.handle.trim() && el("div", "hd", d.handle))), d.bio.trim() && words(el("h1", "lead"), d.bio.trim())));
@@ -229,7 +221,7 @@ function shrink(file, max){
 function form(){
   var f = el("section", "form"), h = function(t, s){ add(f, el("h3", "", t), s && el("small", "", s)); };
   if (!open) f.append(el("div", "warn", "아직 다른 사람에게는 안 보여요. Supabase의 SQL Editor에서 SQL을 한 번 Run 해 주세요."));
-  h("분위기 색", "배경과 말풍선 색이 이 색을 따라가요."); f.append(add(el("div", "row"), color("tone", "색 고르기")));
+  h("색"); f.append(add(el("div", "row"), color("card", "카드 배경"), color("tone", "말풍선")));
   h("프로필 사진", "이 페이지에 넣은 사진과 글은 로그인 없이 누구나 볼 수 있어요."); photo("av", 480, f); if (!draft.av) f.append(add(el("div", "row"), color("c3", "동그라미 색")));
   h("이름"); add(f, inp(draft, "name", "이름", 60), inp(draft, "handle", "@아이디", 60));
   h("글 통째로 붙여넣기", "1. 2. 3. 번호를 보고 알아서 나눠요. >> << 사이에 쓴 이름은 작은 칩이 돼요. 지금 있는 제목과 내용은 새 글로 바뀌어요.");
