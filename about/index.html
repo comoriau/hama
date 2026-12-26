@@ -55,6 +55,7 @@ button{cursor:pointer}
 .tg b{padding:3px 12px;border-radius:99px;background:color-mix(in oklab,var(--tone) 30%,#fff);overflow-wrap:anywhere}
 .ms{display:flex;flex-direction:column;gap:6px;margin-top:22px}
 .tx + .ms,.tg + .ms,.sub + .ms{margin-top:10px}
+:is(.tx,.tg) + :is(.sub,.tx){margin-top:34px}   /* room between one text and the next */
 .mg{display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:70%}
 .mg.r{align-self:flex-end;align-items:flex-end}
 .mg.gap{margin-top:8px}
