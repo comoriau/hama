@@ -347,15 +347,6 @@ do $$ begin
   alter publication supabase_realtime add table public.guestbook;
 exception when duplicate_object then null; end $$;
 
--- ---------- 소개 페이지(/about): 로그인 없이 이 문서 하나만 읽기 ----------
-create or replace function public.about_page() returns jsonb
-language sql stable security definer set search_path = public as $$
-  select data from public.docs where path = 'about/main'
-$$;
-revoke all on function public.about_page() from public;
-grant execute on function public.about_page() to anon, authenticated;
-notify pgrst, 'reload schema';
-
 -- ---------- 사진·영상 보관함 (잠금) ----------
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('assets', 'assets', false, 52428800)
