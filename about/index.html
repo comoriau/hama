@@ -19,64 +19,89 @@
 @font-face{font-family:"Pretendard JP";font-weight:45 920;font-display:swap;src:url("../fonts/pv/PretendardJPVariable.woff2") format("woff2");unicode-range:U+2E80-312F,U+3190-9FFF,U+F900-FAFF}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:#efeff0;color:#17181a;font:400 14px/1.6 "Pretendard KR","Pretendard JP","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;--tone:#87bdb4;background:color-mix(in oklab,var(--tone) 5%,#f5f5f6);color:#17181a;font:400 14px/1.6 "Pretendard KR","Pretendard JP","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 [hidden]{display:none!important}
-.wrap{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:32px 18px}
-.card{position:relative;overflow:hidden;width:100%;max-width:420px;border-radius:34px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.05),0 14px 40px rgba(0,0,0,.08);padding:26px 20px 20px;word-break:keep-all;letter-spacing:-.4px;--soft:#6f7075;--rule:#e3e3e6}
-.in{padding:0 6px}
-.me{display:flex;align-items:center;gap:11px}
-.ava{flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;position:relative;background:var(--c3)}
+/* same look as an opened scene in a pair's timeline (index.html .tls-*): sizes, weights and colours are copied from there */
+.bg{position:fixed;inset:-120px;z-index:-1;pointer-events:none;filter:blur(60px);
+  --p1:color-mix(in oklab,var(--tone) 78%,#fff);--p2:color-mix(in oklab,color-mix(in oklab,var(--tone) 55%,#9ec5ff) 60%,#fff);--p3:color-mix(in oklab,color-mix(in oklab,var(--tone) 55%,#fff1a8) 65%,#fff);
+  background:radial-gradient(30% 34% at 22% 18%,var(--p2),transparent 70%),radial-gradient(34% 40% at 84% 22%,var(--p1),transparent 72%),radial-gradient(36% 38% at 16% 88%,var(--p3),transparent 72%),radial-gradient(40% 42% at 78% 92%,var(--p1),transparent 70%);opacity:.5}
+.wrap{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:32px 20px}
+.card{--ink:color-mix(in oklab,var(--tone) 10%,#1d1d20);--soft:color-mix(in oklab,var(--tone) 12%,#6e6e75);--body:color-mix(in oklab,var(--tone) 6%,#3a3a3d);
+  position:relative;overflow:hidden;width:100%;max-width:594px;border-radius:24px;padding:24px 28px 32px;color:var(--ink);letter-spacing:-.4px;font-weight:300;
+  background:linear-gradient(180deg,rgba(250,250,251,.96),rgba(246,246,248,.93));border:1px solid rgba(255,255,255,.95);box-shadow:0 30px 50px -38px rgba(40,40,60,.3)}
+.card::before{content:"";position:absolute;left:-12%;right:-12%;bottom:-40px;height:min(300px,78%);pointer-events:none;filter:blur(28px);opacity:.42;
+  -webkit-mask-image:linear-gradient(to top,#000 30%,transparent 92%);mask-image:linear-gradient(to top,#000 30%,transparent 92%);
+  background:radial-gradient(30% 48% at 76% 66%,color-mix(in oklab,var(--tone) 80%,#fff) 0%,transparent 70%),radial-gradient(38% 44% at 24% 84%,color-mix(in oklab,var(--tone) 60%,#fff) 0%,transparent 72%),radial-gradient(70% 38% at 50% 100%,color-mix(in oklab,var(--tone) 50%,#fff) 0%,transparent 78%);
+  background:radial-gradient(30% 48% at 76% 66%,oklch(from var(--tone) calc(l + (1 - l) * .25) calc(c * 1.25) h) 0%,transparent 70%),radial-gradient(38% 44% at 24% 84%,oklch(from var(--tone) calc(l + (1 - l) * .4) c calc(h - 45)) 0%,transparent 72%),radial-gradient(70% 38% at 50% 100%,color-mix(in oklab,var(--tone) 50%,#fff) 0%,transparent 78%)}
+.in{position:relative}
+.top{padding-bottom:18px;border-bottom:1px solid color-mix(in oklab,var(--tone) 12%,rgba(0,0,0,.09))}
+.me{display:flex;align-items:center;gap:14px}
+.ava{flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;position:relative;background:var(--c3)}
 .ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.nm{font-size:15px;line-height:1.35;font-weight:650;overflow-wrap:anywhere}
-.hd{color:var(--soft);font-size:12px;line-height:1.35;overflow-wrap:anywhere}
-.lead{margin:22px 0 0;font-size:20px;line-height:1.45;font-weight:650;white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:pretty}
-.ls{list-style:none;margin:20px 0 0;padding:0}
-.ls li{padding:15px 0;border-top:1px solid var(--rule)}
-.ls p{margin:0;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:pretty}
-.tg{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
-p + .tg{margin-top:10px}
-.tg b{font-weight:500;font-size:12.5px;line-height:1.4;padding:5px 11px;border-radius:99px;background:#f0f0f2;overflow-wrap:anywhere}
+.nm{font-size:15px;line-height:1.35;font-weight:500;overflow-wrap:anywhere}
+.hd{color:var(--soft);font-size:11px;line-height:1.4;font-weight:500;overflow-wrap:anywhere}
+.lead{margin:16px 0 0;font-size:19px;line-height:1.3;font-weight:500;white-space:pre-line;overflow-wrap:anywhere}
+.tx{margin:18px 0 0;font-size:14px;line-height:1.85;font-weight:300;color:var(--body);white-space:pre-line;overflow-wrap:anywhere;text-align:justify;text-align-last:auto;text-justify:inter-character}
+.top + .tx,.top + .ms,.top + .tg{margin-top:22px}
+.tg{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0}
+.tx + .tg.own{margin-top:10px}
+.tg b,.bub{margin:0;font-size:12.5px;font-weight:350;line-height:1.6}
+.tg b{padding:3px 12px;border-radius:99px;background:color-mix(in oklab,var(--tone) 30%,#fff);overflow-wrap:anywhere}
+.ms{display:flex;flex-direction:column;gap:6px;margin-top:22px}
+.mg{display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:70%}
+.mg.r{align-self:flex-end;align-items:flex-end}
+.mg.gap{margin-top:8px}
+.who{font-size:10px;font-weight:400;color:var(--soft);padding:0 3px}
+.bub{padding:8px 14px;border-radius:15px 15px 15px 5px;white-space:pre-line;overflow-wrap:anywhere;color:#fff;background:color-mix(in oklab,var(--tone) 30%,#77777e);background:oklch(from var(--tone) .6 calc(c * .35) h)}
+.mg.r .bub{border-radius:15px 15px 5px 15px}
+.mg.w .bub{background:#fff;color:var(--ink);border:1px solid color-mix(in oklab,var(--tone) 10%,rgba(0,0,0,.08))}
+.mg.m .bub{background:color-mix(in oklab,var(--tone) 30%,#fff);color:var(--ink);box-shadow:0 3px 10px -7px rgba(40,40,60,.25)}
 .card a:not(.go){color:inherit;text-underline-offset:3px}
-.go{position:relative;display:flex;align-items:center;justify-content:center;min-height:58px;margin:12px -6px -6px;padding:10px 62px;border-radius:29px;background:#17181a;color:#fff;text-decoration:none;font-size:14.5px;font-weight:500;text-align:center}
-.go i{position:absolute;left:10px;top:50%;width:38px;height:38px;margin-top:-19px;border-radius:50%;background:#fff;color:#17181a;display:grid;place-items:center}
-.go svg{width:18px;height:18px}
+.go{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:26px;min-height:44px;padding:8px 18px;border-radius:15px;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.95);color:inherit;text-decoration:none;font-size:12.5px;font-weight:500}
+.go i{display:grid}.go svg{width:14px;height:14px}
 .go:focus-visible,button:focus-visible{outline:2px solid #3b6cff;outline-offset:3px}
+@media(max-width:820px){.card{padding:20px 18px 26px}.mg{max-width:82%}.tx{word-break:break-all;line-break:anywhere}}
 .msg{color:#77787d;text-align:center}
 /* owner's editor */
 .ed{position:fixed;right:18px;bottom:18px;z-index:5;border:0;border-radius:99px;padding:11px 18px;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.14);font-size:13px;font-weight:600}
-.form{width:100%;max-width:400px;background:#fff;border-radius:26px;padding:20px 20px 0}
+.form{width:100%;max-width:420px;background:#fff;border-radius:26px;padding:20px 20px 0}
 .form h3{margin:26px 0 8px;font-size:14px;font-weight:650}.form h3:first-child{margin-top:0}
 .form small{display:block;color:#6d6e73;font-size:12.5px;line-height:1.5;margin:4px 0 8px}
 .form input[type=text],.form textarea{display:block;width:100%;border:0;border-radius:12px;background:#f2f2f4;padding:11px 13px;font-size:16px;line-height:1.5;margin:0 0 8px;outline-offset:0}
 .form textarea{min-height:92px;resize:vertical}
 .form :is(input,textarea):focus-visible{outline:2px solid #17181a}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
+.seg{display:flex;flex:1;min-width:150px;background:#f2f2f4;border-radius:13px;padding:3px}
+.seg button{flex:1;border:0;background:none;border-radius:10px;padding:8px 4px;font-size:13px;color:#5d5e63;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:#17181a;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.lab{font-size:12.5px;font-weight:600;color:#5d5e63;margin:0 0 8px}
 .bt{border:0;border-radius:12px;background:#f2f2f4;padding:10px 14px;font-size:13.5px}
 .col{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-right:8px}
 .col input{width:38px;height:38px;border:0;padding:0;background:none}
 .sl{display:grid;grid-template-columns:64px 1fr;align-items:center;font-size:13px;color:#5d5e63;min-height:34px}
 .sl input{width:100%;accent-color:#17181a}
-.sx{border-top:1px solid #ececef;padding-top:12px;margin-top:6px}
-.sx .row{justify-content:flex-end}.sx .bt{padding:7px 12px;font-size:12.5px}
+.sx{border-top:1px solid #ececef;padding-top:14px;margin-top:8px}
+.sx .row.mv{justify-content:flex-end}.sx .bt{padding:7px 12px;font-size:12.5px}
 .bar{position:sticky;bottom:0;display:flex;gap:8px;margin:24px -20px 0;padding:12px 20px calc(14px + env(safe-area-inset-bottom));background:#fff;border-radius:0 0 26px 26px;border-top:1px solid #ececef}
 .bar button{flex:1;border:0;border-radius:14px;padding:13px;font-size:15px;font-weight:600;background:#f2f2f4}
 .bar .sv{background:#17181a;color:#fff}.bar button:disabled{opacity:.5}
 .warn{background:#fff3d6;border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.55;margin:0 0 18px}
 .editing .wrap{flex-direction:column;gap:18px;justify-content:flex-start}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:9;max-width:calc(100% - 36px);background:#17181a;color:#fff;border-radius:14px;padding:11px 18px;font-size:13.5px;text-align:center}
-@media(min-width:900px){.editing .wrap{flex-direction:row;align-items:flex-start;justify-content:center;gap:36px;padding-top:48px}.editing .card{position:sticky;top:48px}}
+@media(min-width:900px){.editing .wrap{flex-direction:row;align-items:flex-start;justify-content:center;gap:36px;padding-top:48px}.editing .card{position:sticky;top:48px;max-width:480px}}
 </style>
 </head>
 <body>
+<div class="bg" aria-hidden="true"></div>
 <main class="wrap" id="wrap"></main>
 <script>
 (function(){
 "use strict";
 /* 소개 카드. 내용은 Supabase docs 표의 about/main 문서 하나. 누구나 about_page() 함수로 이것만 읽을 수 있고, 고치는 건 주인만. */
 var CFG = window.HOME_CONFIG, PATH = "about/main", wrap = document.getElementById("wrap"), sb = null, open = true;
-var D = { c3:"#c7ff48", av:null, name:"r", handle:"", bio:"", items:[], btn:"갠홈 들어가기", url:"../" };
+var D = { tone:"#87bdb4", c3:"#c7ff48", av:null, name:"r", handle:"", bio:"", items:[], btn:"갠홈 들어가기", url:"../" };
 var saved = null, draft = null, dirty = false;
 function el(t, c, x){ var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
 function add(p){ for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.append(arguments[i]); return p; }
@@ -85,32 +110,38 @@ function str(v, n){ return typeof v === "string" ? v.slice(0, n) : ""; }
 function pic(p){ if (!p || !/^data:image\/(webp|jpeg|png);base64,/.test(p.d || "")) return null; var f = function(v, d, a, b){ v = Number(v); return v >= a && v <= b ? v : d; }; return { d:p.d, x:f(p.x, 50, 0, 100), y:f(p.y, 50, 0, 100), z:f(p.z, 1, 1, 3) }; }
 function clean(o){
   o = o && typeof o === "object" ? o : {}; var col = function(k){ return /^#[0-9a-f]{6}$/i.test(o[k] || "") ? o[k] : D[k]; }, has = function(k){ return typeof o[k] === "string"; };
-  return { c3:col("c3"), av:pic(o.av),
+  return { tone:col("tone"), c3:col("c3"), av:pic(o.av),
     name:has("name") ? str(o.name, 60) : D.name, handle:str(o.handle, 60), bio:str(o.bio, 600),
-    items:(Array.isArray(o.items) ? o.items : []).slice(0, 40).map(function(s){ return { t:str(s && s.t, 2000), g:str(s && s.g, 1000) }; }),
+    items:(Array.isArray(o.items) ? o.items : []).slice(0, 40).map(function(s){ s = s || {}; return s.k === "b" ? { k:"b", t:str(s.t, 2000), who:str(s.who, 40), s:s.s === "r" ? "r" : "l", c:/^[dwm]$/.test(s.c) ? s.c : "d" } : { k:"t", t:str(s.t, 2000), g:str(s.g, 1000) }; }),
     btn:has("btn") ? str(o.btn, 60) : D.btn, url:has("url") ? str(o.url, 500) : D.url };
 }
 function href(u){ u = (u || "").trim(); if (!u || u === "../") return "../"; if (!/^https?:\/\//i.test(u)) u = "https://" + u; try { return new URL(u).href; } catch(e){ return "../"; } }
 function img(p){ var i = el("img"); i.alt = ""; i.src = p.d; i.draggable = false; place(i, p); return i; }
 function place(i, p){ i.style.objectPosition = p.x + "% " + p.y + "%"; i.style.transformOrigin = p.x + "% " + p.y + "%"; i.style.transform = "scale(" + p.z + ")"; }
 function words(n, t){   // web addresses inside the text can be tapped
-  t.split(/(https?:\/\/[^\s<>"']+)/g).forEach(function(s, i){ if (i % 2){ var a = el("a", "", s); a.href = s; a.rel = "noopener"; a.target = "_blank"; n.append(a); } else if (s) n.append(s); }); return n;
+  t.split(/(https?:\/\/[^\s<>"']+)/g).forEach(function(s, i){ if (i % 2){ var a = el("a", "", s); a.href = s; a.rel = "noopener"; a.target = "_blank"; n.append(a); } else if (s) n.append(dots(s)); }); return n;
 }
-function full(s){ return !!(s.t.trim() || s.g.trim()); }
+function full(s){ return !!(s.t.trim() || s.g && s.g.trim()); }
+function dots(t){ return t.replace(/\.{3,}|…+/g, function(x){ return "⋯".repeat(x.charAt(0) === "…" ? x.length : Math.max(1, Math.round(x.length / 3))); }); }   // shown the way the home shows it
 /* a whole text pasted at once: the words before "1." become the big line, each number an item, and names between >> and << small chips */
 function split(t){
-  var out = { bio:"", items:[] }, cur = null; t.replace(/\r/g, "").split("\n").forEach(function(l){ var m = l.match(/^\s*\d{1,2}\s*[.)]\s*(.*)$/); if (m){ cur = { t:m[1], g:"" }; out.items.push(cur); } else if (cur) cur.t += "\n" + l; else out.bio += l + "\n"; });
+  var out = { bio:"", items:[] }, cur = null; t.replace(/\r/g, "").split("\n").forEach(function(l){ var m = l.match(/^\s*\d{1,2}\s*[.)]\s*(.*)$/); if (m){ cur = { k:"t", t:m[1], g:"" }; out.items.push(cur); } else if (cur) cur.t += "\n" + l; else out.bio += l + "\n"; });
   out.bio = out.bio.trim(); out.items.forEach(function(s){ s.t = s.t.replace(/>>([\s\S]*?)<</g, function(_, g){ s.g += " " + g; return ""; }).replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim(); s.g = s.g.trim().replace(/\s+/g, " "); }); return out;
 }
 function card(d){
   var c = el("section", "card"), av = el("div", "ava"), n = el("div", "in");
   c.style.setProperty("--c3", d.c3);
   if (d.av) av.append(img(d.av));
-  add(n, add(el("div", "me"), av, add(el("div"), d.name.trim() && el("div", "nm", d.name), d.handle.trim() && el("div", "hd", d.handle))), d.bio.trim() && words(el("h1", "lead"), d.bio.trim()));
-  var its = d.items.filter(full), ol = el("ul", "ls");
-  its.forEach(function(s){ var x = el("div"), g = s.g.split(/[\s,]+/).filter(Boolean), k = el("div", "tg"); if (s.t.trim()) x.append(words(el("p"), s.t.trim())); g.forEach(function(w){ k.append(el("b", "", w), " "); }); if (g.length) x.append(k); ol.append(add(el("li"), x)); });
-  if (its.length) n.append(ol);
-  if (d.btn.trim()){ var a = el("a", "go", d.btn), i = el("i"); a.href = href(d.url); i.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>'; a.prepend(i); n.append(a); }
+  document.body.style.setProperty("--tone", d.tone);
+  add(n, add(el("div", "top"), add(el("div", "me"), av, add(el("div"), d.name.trim() && el("div", "nm", d.name), d.handle.trim() && el("div", "hd", d.handle))), d.bio.trim() && words(el("h1", "lead"), d.bio.trim())));
+  var ms = null, pv = null;
+  d.items.filter(full).forEach(function(s){
+    if (s.k !== "b"){ ms = pv = null; if (s.t.trim()) n.append(words(el("p", "tx"), s.t.trim())); var g = s.g.split(/[\s,]+/).filter(Boolean); if (g.length){ var k = el("div", "tg own"); g.forEach(function(w){ k.append(el("b", "", w), " "); }); n.append(k); } return; }
+    if (!ms){ ms = el("div", "ms"); n.append(ms); }
+    var ch = !pv || pv.who !== s.who || pv.s !== s.s;   // the name shows once for bubbles in a row
+    ms.append(add(el("div", "mg " + s.s + " " + s.c + (ch && pv ? " gap" : "")), ch && s.who.trim() && el("span", "who", s.who.trim()), words(el("p", "bub"), s.t.trim()))); pv = s;
+  });
+  if (d.btn.trim()){ var a = el("a", "go", d.btn), i = el("i"); a.href = href(d.url); i.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>'; a.append(i); n.append(a); }
   return add(c, n);
 }
 function show(){ document.body.classList.remove("editing"); wrap.replaceChildren(card(saved || clean({}))); if (sb) edBtn(); }
@@ -136,7 +167,7 @@ function edBtn(){ var o = document.querySelector(".ed"); if (o) o.remove(); var 
 function edit(){
   var e = document.querySelector(".ed"); if (e) e.remove();
   draft = JSON.parse(JSON.stringify(saved || clean({}))); dirty = false; document.body.classList.add("editing");
-  if (!draft.items.length) draft.items.push({ t:"", g:"" });
+  if (!draft.items.length) draft.items.push({ k:"t", t:"", g:"" });
   wrap.replaceChildren(card(draft), form()); scrollTo(0, 0);
 }
 function again(){ dirty = true; wrap.querySelector(".card").replaceWith(card(draft)); }
@@ -163,17 +194,23 @@ function shrink(file, max){
 function form(){
   var f = el("section", "form"), h = function(t, s){ add(f, el("h3", "", t), s && el("small", "", s)); };
   if (!open) f.append(el("div", "warn", "아직 다른 사람에게는 안 보여요. Supabase의 SQL Editor에서 SQL을 한 번 Run 해 주세요."));
+  h("분위기 색", "배경과 말풍선 색이 이 색을 따라가요."); f.append(add(el("div", "row"), color("tone", "색 고르기")));
   h("프로필 사진", "이 페이지에 넣은 사진과 글은 로그인 없이 누구나 볼 수 있어요."); photo("av", 480, f); if (!draft.av) f.append(add(el("div", "row"), color("c3", "동그라미 색")));
   h("이름"); add(f, inp(draft, "name", "이름", 60), inp(draft, "handle", "@아이디", 60));
-  h("글 통째로 붙여넣기", "1. 2. 3. 번호를 보고 알아서 나눠요. >> << 사이에 쓴 이름은 작은 칩이 돼요. 지금 있는 첫 문장과 목록은 새 글로 바뀌어요.");
+  h("글 통째로 붙여넣기", "1. 2. 3. 번호를 보고 알아서 나눠요. >> << 사이에 쓴 이름은 작은 칩이 돼요. 지금 있는 제목과 내용은 새 글로 바뀌어요.");
   var pt = el("textarea"); pt.setAttribute("aria-label", "통째로 붙여넣기"); pt.placeholder = "여기에 붙여넣고 아래 버튼을 눌러 주세요";
-  f.append(pt, add(el("div", "row"), btn("나눠서 넣기", function(){ if (!pt.value.trim()) return toast("먼저 글을 붙여넣어 주세요"); var o = split(pt.value); draft.bio = o.bio.slice(0, 600); draft.items = o.items.length ? o.items.slice(0, 40) : [{ t:"", g:"" }]; reform(); scrollTo(0, 0); toast("넣었어요. 확인하고 저장해 주세요"); })));
-  h("첫 문장", "크게 보이는 글이에요."); f.append(inp(draft, "bio", "첫 문장", 600, true));
-  h("목록", "칩은 띄어쓰기로 나눠요.");
-  draft.items.forEach(function(s, i){ var x = el("div", "sx"), r = el("div", "row"), mv = function(d){ return function(){ draft.items.splice(i + d, 0, draft.items.splice(i, 1)[0]); reform(); }; };
+  f.append(pt, add(el("div", "row"), btn("나눠서 넣기", function(){ if (!pt.value.trim()) return toast("먼저 글을 붙여넣어 주세요"); var o = split(pt.value); draft.bio = o.bio.slice(0, 600); draft.items = o.items.length ? o.items.slice(0, 40) : [{ k:"t", t:"", g:"" }]; reform(); scrollTo(0, 0); toast("넣었어요. 확인하고 저장해 주세요"); })));
+  h("제목", "비워 두면 안 보여요."); f.append(inp(draft, "bio", "제목", 600, true));
+  h("내용", "글과 말풍선을 원하는 순서로 넣어요.");
+  var seg = function(o, k, opts){ var n = el("div", "seg"); opts.forEach(function(p){ var b = btn(p[1], function(){ o[k] = p[0]; reform(); }, " "); b.setAttribute("aria-pressed", o[k] === p[0]); n.append(b); }); return n; };
+  draft.items.forEach(function(s, i){ var x = el("div", "sx"), q = s.k === "b", nm = (i + 1) + "번 " + (q ? "말풍선" : "글"), r = el("div", "row mv"), mv = function(d){ return function(){ draft.items.splice(i + d, 0, draft.items.splice(i, 1)[0]); reform(); }; };
     add(r, i > 0 && btn("위로", mv(-1)), i < draft.items.length - 1 && btn("아래로", mv(1)), btn("삭제", function(){ if (full(s) && !r.dataset.ask){ r.dataset.ask = 1; r.lastChild.textContent = "한 번 더 누르면 삭제"; return; } draft.items.splice(i, 1); reform(); }));
-    f.append(add(x, inp(s, "t", (i + 1) + "번 내용", 2000, true), inp(s, "g", (i + 1) + "번 칩 (없으면 비워요)", 1000), r)); });
-  if (draft.items.length < 40) f.append(btn("+ 목록 추가", function(){ draft.items.push({ t:"", g:"" }); reform(); }));
+    x.append(el("div", "lab", nm));
+    if (q) add(x, inp(s, "who", "말하는 사람 (비워도 돼요)", 40), inp(s, "t", "말풍선에 들어갈 말", 2000, true), add(el("div", "row"), seg(s, "s", [["l", "왼쪽"], ["r", "오른쪽"]]), seg(s, "c", [["d", "진한색"], ["w", "흰색"], ["m", "연한색"]])));
+    else add(x, inp(s, "t", "글", 2000, true), inp(s, "g", "칩 (띄어쓰기로 나눠요. 없으면 비워요)", 1000));
+    f.append(add(x, r)); });
+  var more = function(o){ return function(){ draft.items.push(o()); reform(); var l = wrap.querySelectorAll(".sx"); l[l.length - 1].scrollIntoView({ block:"center" }); }; };
+  if (draft.items.length < 40) f.append(add(el("div", "row"), btn("+ 글", more(function(){ return { k:"t", t:"", g:"" }; })), btn("+ 말풍선", more(function(){ var p = draft.items.filter(function(s){ return s.k === "b"; }).pop(); return { k:"b", t:"", who:p ? p.who : "", s:p ? p.s : "l", c:p ? p.c : "d" }; }))));
   h("아래 버튼", "글씨를 비우면 버튼이 사라져요. 주소가 ../ 이면 갠홈으로 가요."); add(f, inp(draft, "btn", "버튼 글씨", 60), inp(draft, "url", "버튼 주소", 500));
   var bar = el("div", "bar"), no = btn("취소", function(){ if (dirty && !no.dataset.ask){ no.dataset.ask = 1; no.textContent = "저장 안 하고 나가기"; return; } dirty = false; show(); }, " "), sv = btn("저장", function(){ save(sv); }, "sv"); return add(f, add(bar, no, sv));
 }
