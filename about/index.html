@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hamanicetrip</title>
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="hamanicetrip">
+<meta property="og:image" content="https://comoriau.github.io/hama/card.jpg">
+<meta property="og:image:width" content="1800">
+<meta property="og:image:height" content="945">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="hamanicetrip">
+<meta name="twitter:image" content="https://comoriau.github.io/hama/card.jpg">
+<script src="../config.js?v=202612170119"></script>
+<style>
+@font-face{font-family:"Pretendard KR";font-weight:45 920;font-display:swap;src:url("../fonts/pv/PretendardVariable.woff2") format("woff2");unicode-range:U+0000-2025,U+2027-2E7F,U+3130-318F,U+AC00-D7FF,U+FF01-FF60}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#efeff0;color:#17181a;font:400 14px/1.6 "Pretendard KR","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+.wrap{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:32px 18px}
+.card{position:relative;overflow:hidden;width:100%;max-width:400px;border-radius:34px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.05),0 14px 40px rgba(0,0,0,.08);padding:30px 20px 20px;--soft:#77787d;--rule:#e3e3e6}
+.in{padding:0 6px}
+.ava{width:92px;height:92px;border-radius:50%;overflow:hidden;position:relative;background:var(--c3)}
+.ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.nm{margin:16px 0 0;font-size:21px;line-height:1.3;font-weight:650;letter-spacing:-.01em;overflow-wrap:anywhere}
+.hd{color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+.bio{margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.st{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:18px 0 0;padding-top:18px;border-top:1px solid var(--rule)}
+.st div{min-width:0;padding:0 10px;text-align:center;border-left:1px solid var(--rule)}
+.st div:first-child{border-left:0}
+.st b{display:block;font-size:17px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
+.st span{display:block;color:var(--soft);font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}
+.sec{margin:18px 0 0;padding-top:18px;border-top:1px solid var(--rule)}
+.sec + .sec{margin-top:16px;padding-top:0;border-top:0}
+.sec h2{margin:0 0 3px;font-size:13px;font-weight:600;color:var(--soft)}
+.sec p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.card a:not(.go){color:inherit;text-underline-offset:3px}
+.go{position:relative;display:flex;align-items:center;justify-content:center;min-height:58px;margin:24px -6px -6px;padding:10px 62px;border-radius:29px;background:#17181a;color:#fff;text-decoration:none;font-size:15.5px;font-weight:500;text-align:center}
+.go i{position:absolute;left:10px;top:50%;width:38px;height:38px;margin-top:-19px;border-radius:50%;background:#fff;color:#17181a;display:grid;place-items:center}
+.go svg{width:18px;height:18px}
+.go:focus-visible,button:focus-visible{outline:2px solid #3b6cff;outline-offset:3px}
+.msg{color:#77787d;text-align:center}
+/* owner's editor */
+.ed{position:fixed;right:18px;bottom:18px;z-index:5;border:0;border-radius:99px;padding:11px 18px;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.14);font-size:13px;font-weight:600}
+.form{width:100%;max-width:400px;background:#fff;border-radius:26px;padding:20px 20px 0}
+.form h3{margin:26px 0 8px;font-size:14px;font-weight:650}.form h3:first-child{margin-top:0}
+.form small{display:block;color:#6d6e73;font-size:12.5px;line-height:1.5;margin:4px 0 8px}
+.form input[type=text],.form textarea{display:block;width:100%;border:0;border-radius:12px;background:#f2f2f4;padding:11px 13px;font-size:16px;line-height:1.5;margin:0 0 8px;outline-offset:0}
+.form textarea{min-height:92px;resize:vertical}
+.form :is(input,textarea):focus-visible{outline:2px solid #17181a}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.bt{border:0;border-radius:12px;background:#f2f2f4;padding:10px 14px;font-size:13.5px}
+.col{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-right:8px}
+.col input{width:38px;height:38px;border:0;padding:0;background:none}
+.sl{display:grid;grid-template-columns:64px 1fr;align-items:center;font-size:13px;color:#5d5e63;min-height:34px}
+.sl input{width:100%;accent-color:#17181a}
+.sx{border-top:1px solid #ececef;padding-top:12px;margin-top:6px}
+.sx .row{justify-content:flex-end}.sx .bt{padding:7px 12px;font-size:12.5px}
+.bar{position:sticky;bottom:0;display:flex;gap:8px;margin:24px -20px 0;padding:12px 20px calc(14px + env(safe-area-inset-bottom));background:#fff;border-radius:0 0 26px 26px;border-top:1px solid #ececef}
+.bar button{flex:1;border:0;border-radius:14px;padding:13px;font-size:15px;font-weight:600;background:#f2f2f4}
+.bar .sv{background:#17181a;color:#fff}.bar button:disabled{opacity:.5}
+.warn{background:#fff3d6;border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.55;margin:0 0 18px}
+.editing .wrap{flex-direction:column;gap:18px;justify-content:flex-start}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:9;max-width:calc(100% - 36px);background:#17181a;color:#fff;border-radius:14px;padding:11px 18px;font-size:13.5px;text-align:center}
+@media(min-width:900px){.editing .wrap{flex-direction:row;align-items:flex-start;justify-content:center;gap:36px;padding-top:48px}.editing .card{position:sticky;top:48px}}
+</style>
+</head>
+<body>
+<main class="wrap" id="wrap"></main>
+<script>
+(function(){
+"use strict";
+/* 소개 카드. 내용은 Supabase docs 표의 about/main 문서 하나. 누구나 about_page() 함수로 이것만 읽을 수 있고, 고치는 건 주인만. */
+var CFG = window.HOME_CONFIG, PATH = "about/main", wrap = document.getElementById("wrap"), sb = null, open = true;
+var D = { c3:"#c7ff48", av:null, name:"r", handle:"", bio:"", stats:[], secs:[], btn:"갠홈 들어가기", url:"../" };
+var saved = null, draft = null, dirty = false;
+function el(t, c, x){ var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
+function add(p){ for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.append(arguments[i]); return p; }
+function toast(t){ document.querySelectorAll(".toast").forEach(function(n){ n.remove(); }); var n = el("div", "toast", t); n.setAttribute("role", "status"); document.body.append(n); setTimeout(function(){ n.remove(); }, 3800); }
+function str(v, n){ return typeof v === "string" ? v.slice(0, n) : ""; }
+function pic(p){ if (!p || !/^data:image\/(webp|jpeg|png);base64,/.test(p.d || "")) return null; var f = function(v, d, a, b){ v = Number(v); return v >= a && v <= b ? v : d; }; return { d:p.d, x:f(p.x, 50, 0, 100), y:f(p.y, 50, 0, 100), z:f(p.z, 1, 1, 3) }; }
+function clean(o){
+  o = o && typeof o === "object" ? o : {}; var col = function(k){ return /^#[0-9a-f]{6}$/i.test(o[k] || "") ? o[k] : D[k]; }, has = function(k){ return typeof o[k] === "string"; };
+  return { c3:col("c3"), av:pic(o.av),
+    name:has("name") ? str(o.name, 60) : D.name, handle:str(o.handle, 60), bio:str(o.bio, 600),
+    stats:(Array.isArray(o.stats) ? o.stats : []).slice(0, 3).map(function(s){ return { v:str(s && s.v, 40), l:str(s && s.l, 40) }; }),
+    secs:(Array.isArray(o.secs) ? o.secs : []).slice(0, 30).map(function(s){ return { h:str(s && s.h, 80), t:str(s && s.t, 4000) }; }),
+    btn:has("btn") ? str(o.btn, 60) : D.btn, url:has("url") ? str(o.url, 500) : D.url };
+}
+function href(u){ u = (u || "").trim(); if (!u || u === "../") return "../"; if (!/^https?:\/\//i.test(u)) u = "https://" + u; try { return new URL(u).href; } catch(e){ return "../"; } }
+function img(p){ var i = el("img"); i.alt = ""; i.src = p.d; i.draggable = false; place(i, p); return i; }
+function place(i, p){ i.style.objectPosition = p.x + "% " + p.y + "%"; i.style.transformOrigin = p.x + "% " + p.y + "%"; i.style.transform = "scale(" + p.z + ")"; }
+function words(n, t){   // web addresses inside the text can be tapped
+  t.split(/(https?:\/\/[^\s<>"']+)/g).forEach(function(s, i){ if (i % 2){ var a = el("a", "", s); a.href = s; a.rel = "noopener"; a.target = "_blank"; n.append(a); } else if (s) n.append(s); }); return n;
+}
+function card(d){
+  var c = el("section", "card"), av = el("div", "ava"), n = el("div", "in");
+  c.style.setProperty("--c3", d.c3);
+  if (d.av) av.append(img(d.av));
+  add(n, av, d.name.trim() && el("h1", "nm", d.name), d.handle.trim() && el("div", "hd", d.handle), d.bio.trim() && words(el("p", "bio"), d.bio.trim()));
+  var st = d.stats.filter(function(s){ return s.v.trim() || s.l.trim(); });
+  if (st.length){ var g = el("div", "st"); st.forEach(function(s){ g.append(add(el("div"), el("b", "", s.v), s.l.trim() && el("span", "", s.l))); }); n.append(g); }
+  d.secs.forEach(function(s){ if (s.h.trim() || s.t.trim()) n.append(add(el("div", "sec"), s.h.trim() && el("h2", "", s.h), s.t.trim() && words(el("p"), s.t.trim()))); });
+  if (d.btn.trim()){ var a = el("a", "go", d.btn), i = el("i"); a.href = href(d.url); i.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>'; a.prepend(i); n.append(a); }
+  return add(c, n);
+}
+function show(){ document.body.classList.remove("editing"); wrap.replaceChildren(card(saved || clean({}))); if (sb) edBtn(); }
+
+/* ---- reading: only this one document, no login ---- */
+function load(){
+  return fetch(CFG.url + "/rest/v1/rpc/about_page", { method:"POST", headers:{ apikey:CFG.key, "Content-Type":"application/json" }, body:"{}" }).then(function(r){
+    if (r.status === 404){ open = false; return null; } if (!r.ok) throw r.status; return r.text().then(function(t){ return t ? JSON.parse(t) : null; }); });
+}
+/* ---- the owner, signed in on the home in this same browser ---- */
+function owner(){
+  var key = "sb-" + new URL(CFG.url).hostname.split(".")[0] + "-auth-token", has = false; try { has = !!localStorage.getItem(key); } catch(e){}
+  if (!has) return Promise.resolve(false);
+  return new Promise(function(ok, no){ var s = el("script"); s.src = "../lib/supabase.js"; s.onload = ok; s.onerror = no; document.head.append(s); }).then(function(){
+    var c = window.supabase.createClient(CFG.url, CFG.key, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:false } });
+    return c.auth.getSession().then(function(r){ var u = r.data && r.data.session && r.data.session.user; if (!u) return false;
+      return c.from("profiles").select("is_admin").eq("id", u.id).maybeSingle().then(function(q){ if (!(q.data && q.data.is_admin)) return false; sb = c; return true; }); });
+  }).catch(function(){ return false; });
+}
+function edBtn(){ var o = document.querySelector(".ed"); if (o) o.remove(); var b = el("button", "ed", "EDIT"); b.type = "button"; b.addEventListener("click", edit); document.body.append(b); }
+
+/* ---- editor: the card above changes as you type ---- */
+function edit(){
+  var e = document.querySelector(".ed"); if (e) e.remove();
+  draft = JSON.parse(JSON.stringify(saved || clean({}))); dirty = false; document.body.classList.add("editing");
+  while (draft.stats.length < 3) draft.stats.push({ v:"", l:"" });
+  if (!draft.secs.length) draft.secs.push({ h:"", t:"" });
+  wrap.replaceChildren(card(draft), form()); scrollTo(0, 0);
+}
+function again(){ dirty = true; wrap.querySelector(".card").replaceWith(card(draft)); }
+function reform(){ again(); var y = scrollY; wrap.querySelector(".form").replaceWith(form()); scrollTo(0, y); }
+function inp(o, k, ph, max, area){ var n = el(area ? "textarea" : "input"); if (!area) n.type = "text"; n.placeholder = ph; n.setAttribute("aria-label", ph); n.maxLength = max; n.value = o[k]; n.addEventListener("input", function(){ o[k] = n.value; again(); }); return n; }
+function btn(t, f, c){ var b = el("button", c || "bt", t); b.type = "button"; b.addEventListener("click", f); return b; }
+function color(k, t){ var l = el("label", "col"), n = el("input"); n.type = "color"; n.value = draft[k]; n.addEventListener("input", function(){ draft[k] = n.value; again(); }); return add(l, n, t); }
+function photo(k, max, box){
+  var f = el("input"), r = el("div", "row"); f.type = "file"; f.accept = "image/*"; f.hidden = true;
+  f.addEventListener("change", function(){ var x = f.files[0]; if (!x) return; shrink(x, max).then(function(d){ draft[k] = { d:d, x:50, y:50, z:1 }; reform(); }, function(){ toast("이 사진은 열 수 없어요. 다른 사진으로 해 주세요"); }); });
+  add(r, f, btn(draft[k] ? "사진 바꾸기" : "사진 넣기", function(){ f.click(); }), draft[k] && btn("사진 빼기", function(){ draft[k] = null; reform(); })); box.append(r);
+  if (draft[k]) [["x", "좌우", 0, 100, 1], ["y", "위아래", 0, 100, 1], ["z", "크기", 1, 3, .02]].forEach(function(s){
+    var l = el("label", "sl", s[1]), n = el("input"); n.type = "range"; n.min = s[2]; n.max = s[3]; n.step = s[4]; n.value = draft[k][s[0]];
+    n.addEventListener("input", function(){ draft[k][s[0]] = Number(n.value); dirty = true; var i = wrap.querySelector(".ava img"); if (i) place(i, draft[k]); }); box.append(add(l, n)); });
+}
+function shrink(file, max){
+  return new Promise(function(ok, no){ var i = new Image(), u = URL.createObjectURL(file); i.onload = function(){ URL.revokeObjectURL(u);
+      var go = function(m, q){ var z = Math.min(1, m / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement("canvas"), x = c.getContext("2d"); c.width = Math.max(1, Math.round(i.naturalWidth * z)); c.height = Math.max(1, Math.round(i.naturalHeight * z));
+        x.imageSmoothingQuality = "high"; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height);
+        var d = c.toDataURL("image/webp", q); return /^data:image\/webp/.test(d) ? d : c.toDataURL("image/jpeg", q); };
+      var q = .88, d = go(max, q); while (d.length > 700000 && q > .5){ q -= .12; d = go(max, q); } if (d.length > 900000) d = go(max * .6, .7); ok(d); };
+    i.onerror = no; i.src = u; });
+}
+function form(){
+  var f = el("section", "form"), h = function(t, s){ add(f, el("h3", "", t), s && el("small", "", s)); };
+  if (!open) f.append(el("div", "warn", "아직 다른 사람에게는 안 보여요. Supabase의 SQL Editor에서 SQL을 한 번 Run 해 주세요."));
+  h("프로필 사진", "이 페이지에 넣은 사진과 글은 로그인 없이 누구나 볼 수 있어요."); photo("av", 480, f); if (!draft.av) f.append(add(el("div", "row"), color("c3", "동그라미 색")));
+  h("이름"); add(f, inp(draft, "name", "이름", 60), inp(draft, "handle", "@아이디", 60), inp(draft, "bio", "한 줄 소개", 600, true));
+  h("짧은 칸 3개", "비워 둔 칸은 안 보여요. 예: 1802 / 장르"); draft.stats.forEach(function(s, i){ f.append(add(el("div", "two"), inp(s, "v", "큰 글씨 " + (i + 1), 40), inp(s, "l", "작은 글씨 " + (i + 1), 40))); });
+  h("내용", "제목은 비워도 돼요. 엔터로 줄을 바꿀 수 있어요.");
+  draft.secs.forEach(function(s, i){ var x = el("div", "sx"), r = el("div", "row"), mv = function(d){ return function(){ draft.secs.splice(i + d, 0, draft.secs.splice(i, 1)[0]); reform(); }; };
+    add(r, i > 0 && btn("위로", mv(-1)), i < draft.secs.length - 1 && btn("아래로", mv(1)), btn("삭제", function(){ if ((s.h.trim() || s.t.trim()) && !r.dataset.ask){ r.dataset.ask = 1; r.lastChild.textContent = "한 번 더 누르면 삭제"; return; } draft.secs.splice(i, 1); reform(); }));
+    f.append(add(x, inp(s, "h", "제목 " + (i + 1), 80), inp(s, "t", "내용 " + (i + 1), 4000, true), r)); });
+  if (draft.secs.length < 30) f.append(btn("+ 내용 추가", function(){ draft.secs.push({ h:"", t:"" }); reform(); }));
+  h("아래 버튼", "글씨를 비우면 버튼이 사라져요. 주소가 ../ 이면 갠홈으로 가요."); add(f, inp(draft, "btn", "버튼 글씨", 60), inp(draft, "url", "버튼 주소", 500));
+  var bar = el("div", "bar"), no = btn("취소", function(){ if (dirty && !no.dataset.ask){ no.dataset.ask = 1; no.textContent = "저장 안 하고 나가기"; return; } dirty = false; show(); }, " "), sv = btn("저장", function(){ save(sv); }, "sv"); return add(f, add(bar, no, sv));
+}
+function save(b){
+  var d = clean(draft); d.stats = d.stats.filter(function(s){ return s.v.trim() || s.l.trim(); }); d.secs = d.secs.filter(function(s){ return s.h.trim() || s.t.trim(); });
+  b.disabled = true; b.textContent = "저장 중…";
+  sb.from("docs").upsert({ path:PATH, coll:"about", data:d }, { onConflict:"path" }).then(function(r){ if (r.error) throw r.error; saved = d; dirty = false; show(); scrollTo(0, 0); toast(open ? "저장했어요" : "저장했어요. SQL을 Run 하면 다른 사람에게도 보여요"); })
+    .catch(function(){ b.disabled = false; b.textContent = "저장"; toast("저장하지 못했어요. 갠홈에 다시 로그인한 다음 해 주세요"); });
+}
+addEventListener("beforeunload", function(e){ if (dirty) e.preventDefault(); });
+
+var got = load().then(function(d){ if (d) saved = clean(d); show(); return true; }, function(){ wrap.replaceChildren(el("p", "msg", "지금은 불러오지 못했어요. 잠시 뒤에 새로고침해 주세요.")); return false; });
+owner().then(function(y){ return got.then(function(ok){
+  if (!y || !ok) return;
+  if (saved) return edBtn();
+  return sb.from("docs").select("data").eq("path", PATH).maybeSingle().then(function(r){ if (r.data) saved = clean(r.data.data); show(); });   // saved before the SQL was run
+}); });
+})();
+</script>
+</body>
+</html>
