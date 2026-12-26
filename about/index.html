@@ -23,24 +23,23 @@ button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 [hidden]{display:none!important}
 .wrap{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:32px 18px}
-.card{position:relative;overflow:hidden;width:100%;max-width:400px;border-radius:34px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.05),0 14px 40px rgba(0,0,0,.08);padding:30px 20px 20px;--soft:#77787d;--rule:#e3e3e6}
+.card{position:relative;overflow:hidden;width:100%;max-width:420px;border-radius:34px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.05),0 14px 40px rgba(0,0,0,.08);padding:26px 20px 20px;word-break:keep-all;--soft:#6f7075;--rule:#e3e3e6}
 .in{padding:0 6px}
-.ava{width:92px;height:92px;border-radius:50%;overflow:hidden;position:relative;background:var(--c3)}
+.me{display:flex;align-items:center;gap:11px}
+.ava{flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;position:relative;background:var(--c3)}
 .ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.nm{margin:16px 0 0;font-size:21px;line-height:1.3;font-weight:650;letter-spacing:-.01em;overflow-wrap:anywhere}
-.hd{color:var(--soft);font-size:14px;overflow-wrap:anywhere}
-.bio{margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.st{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:18px 0 0;padding-top:18px;border-top:1px solid var(--rule)}
-.st div{min-width:0;padding:0 10px;text-align:center;border-left:1px solid var(--rule)}
-.st div:first-child{border-left:0}
-.st b{display:block;font-size:17px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
-.st span{display:block;color:var(--soft);font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}
-.sec{margin:18px 0 0;padding-top:18px;border-top:1px solid var(--rule)}
-.sec + .sec{margin-top:16px;padding-top:0;border-top:0}
-.sec h2{margin:0 0 3px;font-size:13px;font-weight:600;color:var(--soft)}
-.sec p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.nm{font-size:15px;line-height:1.35;font-weight:650;overflow-wrap:anywhere}
+.hd{color:var(--soft);font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.lead{margin:22px 0 0;font-size:21px;line-height:1.45;font-weight:650;letter-spacing:-.015em;white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:pretty}
+.ls{list-style:none;margin:20px 0 0;padding:0}
+.ls li{display:grid;grid-template-columns:26px minmax(0,1fr);padding:15px 0;border-top:1px solid var(--rule)}
+.ls li>span{font-size:15px;line-height:1.6;font-weight:600;color:var(--soft);font-variant-numeric:tabular-nums}
+.ls p{margin:0;font-size:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:pretty}
+.tg{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+p + .tg{margin-top:10px}
+.tg b{font-weight:500;font-size:13.5px;line-height:1.4;padding:5px 11px;border-radius:99px;background:#f0f0f2;overflow-wrap:anywhere}
 .card a:not(.go){color:inherit;text-underline-offset:3px}
-.go{position:relative;display:flex;align-items:center;justify-content:center;min-height:58px;margin:24px -6px -6px;padding:10px 62px;border-radius:29px;background:#17181a;color:#fff;text-decoration:none;font-size:15.5px;font-weight:500;text-align:center}
+.go{position:relative;display:flex;align-items:center;justify-content:center;min-height:58px;margin:12px -6px -6px;padding:10px 62px;border-radius:29px;background:#17181a;color:#fff;text-decoration:none;font-size:15.5px;font-weight:500;text-align:center}
 .go i{position:absolute;left:10px;top:50%;width:38px;height:38px;margin-top:-19px;border-radius:50%;background:#fff;color:#17181a;display:grid;place-items:center}
 .go svg{width:18px;height:18px}
 .go:focus-visible,button:focus-visible{outline:2px solid #3b6cff;outline-offset:3px}
@@ -54,7 +53,6 @@ button{cursor:pointer}
 .form textarea{min-height:92px;resize:vertical}
 .form :is(input,textarea):focus-visible{outline:2px solid #17181a}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
 .bt{border:0;border-radius:12px;background:#f2f2f4;padding:10px 14px;font-size:13.5px}
 .col{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-right:8px}
 .col input{width:38px;height:38px;border:0;padding:0;background:none}
@@ -78,7 +76,7 @@ button{cursor:pointer}
 "use strict";
 /* 소개 카드. 내용은 Supabase docs 표의 about/main 문서 하나. 누구나 about_page() 함수로 이것만 읽을 수 있고, 고치는 건 주인만. */
 var CFG = window.HOME_CONFIG, PATH = "about/main", wrap = document.getElementById("wrap"), sb = null, open = true;
-var D = { c3:"#c7ff48", av:null, name:"r", handle:"", bio:"", stats:[], secs:[], btn:"갠홈 들어가기", url:"../" };
+var D = { c3:"#c7ff48", av:null, name:"r", handle:"", bio:"", items:[], btn:"갠홈 들어가기", url:"../" };
 var saved = null, draft = null, dirty = false;
 function el(t, c, x){ var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
 function add(p){ for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.append(arguments[i]); return p; }
@@ -89,8 +87,7 @@ function clean(o){
   o = o && typeof o === "object" ? o : {}; var col = function(k){ return /^#[0-9a-f]{6}$/i.test(o[k] || "") ? o[k] : D[k]; }, has = function(k){ return typeof o[k] === "string"; };
   return { c3:col("c3"), av:pic(o.av),
     name:has("name") ? str(o.name, 60) : D.name, handle:str(o.handle, 60), bio:str(o.bio, 600),
-    stats:(Array.isArray(o.stats) ? o.stats : []).slice(0, 3).map(function(s){ return { v:str(s && s.v, 40), l:str(s && s.l, 40) }; }),
-    secs:(Array.isArray(o.secs) ? o.secs : []).slice(0, 30).map(function(s){ return { h:str(s && s.h, 80), t:str(s && s.t, 4000) }; }),
+    items:(Array.isArray(o.items) ? o.items : []).slice(0, 40).map(function(s){ return { t:str(s && s.t, 2000), g:str(s && s.g, 1000) }; }),
     btn:has("btn") ? str(o.btn, 60) : D.btn, url:has("url") ? str(o.url, 500) : D.url };
 }
 function href(u){ u = (u || "").trim(); if (!u || u === "../") return "../"; if (!/^https?:\/\//i.test(u)) u = "https://" + u; try { return new URL(u).href; } catch(e){ return "../"; } }
@@ -99,14 +96,20 @@ function place(i, p){ i.style.objectPosition = p.x + "% " + p.y + "%"; i.style.t
 function words(n, t){   // web addresses inside the text can be tapped
   t.split(/(https?:\/\/[^\s<>"']+)/g).forEach(function(s, i){ if (i % 2){ var a = el("a", "", s); a.href = s; a.rel = "noopener"; a.target = "_blank"; n.append(a); } else if (s) n.append(s); }); return n;
 }
+function full(s){ return !!(s.t.trim() || s.g.trim()); }
+/* a whole text pasted at once: the words before "1." become the big line, each number an item, and names between >> and << small chips */
+function split(t){
+  var out = { bio:"", items:[] }, cur = null; t.replace(/\r/g, "").split("\n").forEach(function(l){ var m = l.match(/^\s*\d{1,2}\s*[.)]\s*(.*)$/); if (m){ cur = { t:m[1], g:"" }; out.items.push(cur); } else if (cur) cur.t += "\n" + l; else out.bio += l + "\n"; });
+  out.bio = out.bio.trim(); out.items.forEach(function(s){ s.t = s.t.replace(/>>([\s\S]*?)<</g, function(_, g){ s.g += " " + g; return ""; }).replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim(); s.g = s.g.trim().replace(/\s+/g, " "); }); return out;
+}
 function card(d){
   var c = el("section", "card"), av = el("div", "ava"), n = el("div", "in");
   c.style.setProperty("--c3", d.c3);
   if (d.av) av.append(img(d.av));
-  add(n, av, d.name.trim() && el("h1", "nm", d.name), d.handle.trim() && el("div", "hd", d.handle), d.bio.trim() && words(el("p", "bio"), d.bio.trim()));
-  var st = d.stats.filter(function(s){ return s.v.trim() || s.l.trim(); });
-  if (st.length){ var g = el("div", "st"); st.forEach(function(s){ g.append(add(el("div"), el("b", "", s.v), s.l.trim() && el("span", "", s.l))); }); n.append(g); }
-  d.secs.forEach(function(s){ if (s.h.trim() || s.t.trim()) n.append(add(el("div", "sec"), s.h.trim() && el("h2", "", s.h), s.t.trim() && words(el("p"), s.t.trim()))); });
+  add(n, add(el("div", "me"), av, add(el("div"), d.name.trim() && el("div", "nm", d.name), d.handle.trim() && el("div", "hd", d.handle))), d.bio.trim() && words(el("h1", "lead"), d.bio.trim()));
+  var its = d.items.filter(full), ol = el("ol", "ls");
+  its.forEach(function(s, i){ var x = el("div"), g = s.g.split(/[\s,]+/).filter(Boolean), k = el("div", "tg"); if (s.t.trim()) x.append(words(el("p"), s.t.trim())); g.forEach(function(w){ k.append(el("b", "", w), " "); }); if (g.length) x.append(k); ol.append(add(el("li"), its.length > 1 && el("span", "", String(i + 1)), x)); if (its.length < 2) ol.lastChild.style.display = "block"; });
+  if (its.length) n.append(ol);
   if (d.btn.trim()){ var a = el("a", "go", d.btn), i = el("i"); a.href = href(d.url); i.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>'; a.prepend(i); n.append(a); }
   return add(c, n);
 }
@@ -133,8 +136,7 @@ function edBtn(){ var o = document.querySelector(".ed"); if (o) o.remove(); var 
 function edit(){
   var e = document.querySelector(".ed"); if (e) e.remove();
   draft = JSON.parse(JSON.stringify(saved || clean({}))); dirty = false; document.body.classList.add("editing");
-  while (draft.stats.length < 3) draft.stats.push({ v:"", l:"" });
-  if (!draft.secs.length) draft.secs.push({ h:"", t:"" });
+  if (!draft.items.length) draft.items.push({ t:"", g:"" });
   wrap.replaceChildren(card(draft), form()); scrollTo(0, 0);
 }
 function again(){ dirty = true; wrap.querySelector(".card").replaceWith(card(draft)); }
@@ -162,18 +164,21 @@ function form(){
   var f = el("section", "form"), h = function(t, s){ add(f, el("h3", "", t), s && el("small", "", s)); };
   if (!open) f.append(el("div", "warn", "아직 다른 사람에게는 안 보여요. Supabase의 SQL Editor에서 SQL을 한 번 Run 해 주세요."));
   h("프로필 사진", "이 페이지에 넣은 사진과 글은 로그인 없이 누구나 볼 수 있어요."); photo("av", 480, f); if (!draft.av) f.append(add(el("div", "row"), color("c3", "동그라미 색")));
-  h("이름"); add(f, inp(draft, "name", "이름", 60), inp(draft, "handle", "@아이디", 60), inp(draft, "bio", "한 줄 소개", 600, true));
-  h("짧은 칸 3개", "비워 둔 칸은 안 보여요. 예: 1802 / 장르"); draft.stats.forEach(function(s, i){ f.append(add(el("div", "two"), inp(s, "v", "큰 글씨 " + (i + 1), 40), inp(s, "l", "작은 글씨 " + (i + 1), 40))); });
-  h("내용", "제목은 비워도 돼요. 엔터로 줄을 바꿀 수 있어요.");
-  draft.secs.forEach(function(s, i){ var x = el("div", "sx"), r = el("div", "row"), mv = function(d){ return function(){ draft.secs.splice(i + d, 0, draft.secs.splice(i, 1)[0]); reform(); }; };
-    add(r, i > 0 && btn("위로", mv(-1)), i < draft.secs.length - 1 && btn("아래로", mv(1)), btn("삭제", function(){ if ((s.h.trim() || s.t.trim()) && !r.dataset.ask){ r.dataset.ask = 1; r.lastChild.textContent = "한 번 더 누르면 삭제"; return; } draft.secs.splice(i, 1); reform(); }));
-    f.append(add(x, inp(s, "h", "제목 " + (i + 1), 80), inp(s, "t", "내용 " + (i + 1), 4000, true), r)); });
-  if (draft.secs.length < 30) f.append(btn("+ 내용 추가", function(){ draft.secs.push({ h:"", t:"" }); reform(); }));
+  h("이름"); add(f, inp(draft, "name", "이름", 60), inp(draft, "handle", "@아이디", 60));
+  h("글 통째로 붙여넣기", "1. 2. 3. 번호를 보고 알아서 나눠요. >> << 사이에 쓴 이름은 작은 칩이 돼요. 지금 있는 첫 문장과 목록은 새 글로 바뀌어요.");
+  var pt = el("textarea"); pt.setAttribute("aria-label", "통째로 붙여넣기"); pt.placeholder = "여기에 붙여넣고 아래 버튼을 눌러 주세요";
+  f.append(pt, add(el("div", "row"), btn("나눠서 넣기", function(){ if (!pt.value.trim()) return toast("먼저 글을 붙여넣어 주세요"); var o = split(pt.value); draft.bio = o.bio.slice(0, 600); draft.items = o.items.length ? o.items.slice(0, 40) : [{ t:"", g:"" }]; reform(); scrollTo(0, 0); toast("넣었어요. 확인하고 저장해 주세요"); })));
+  h("첫 문장", "크게 보이는 글이에요."); f.append(inp(draft, "bio", "첫 문장", 600, true));
+  h("목록", "번호는 저절로 붙어요. 칩은 띄어쓰기로 나눠요.");
+  draft.items.forEach(function(s, i){ var x = el("div", "sx"), r = el("div", "row"), mv = function(d){ return function(){ draft.items.splice(i + d, 0, draft.items.splice(i, 1)[0]); reform(); }; };
+    add(r, i > 0 && btn("위로", mv(-1)), i < draft.items.length - 1 && btn("아래로", mv(1)), btn("삭제", function(){ if (full(s) && !r.dataset.ask){ r.dataset.ask = 1; r.lastChild.textContent = "한 번 더 누르면 삭제"; return; } draft.items.splice(i, 1); reform(); }));
+    f.append(add(x, inp(s, "t", (i + 1) + "번 내용", 2000, true), inp(s, "g", (i + 1) + "번 칩 (없으면 비워요)", 1000), r)); });
+  if (draft.items.length < 40) f.append(btn("+ 목록 추가", function(){ draft.items.push({ t:"", g:"" }); reform(); }));
   h("아래 버튼", "글씨를 비우면 버튼이 사라져요. 주소가 ../ 이면 갠홈으로 가요."); add(f, inp(draft, "btn", "버튼 글씨", 60), inp(draft, "url", "버튼 주소", 500));
   var bar = el("div", "bar"), no = btn("취소", function(){ if (dirty && !no.dataset.ask){ no.dataset.ask = 1; no.textContent = "저장 안 하고 나가기"; return; } dirty = false; show(); }, " "), sv = btn("저장", function(){ save(sv); }, "sv"); return add(f, add(bar, no, sv));
 }
 function save(b){
-  var d = clean(draft); d.stats = d.stats.filter(function(s){ return s.v.trim() || s.l.trim(); }); d.secs = d.secs.filter(function(s){ return s.h.trim() || s.t.trim(); });
+  var d = clean(draft); d.items = d.items.filter(full);
   b.disabled = true; b.textContent = "저장 중…";
   sb.from("docs").upsert({ path:PATH, coll:"about", data:d }, { onConflict:"path" }).then(function(r){ if (r.error) throw r.error; saved = d; dirty = false; show(); scrollTo(0, 0); toast(open ? "저장했어요" : "저장했어요. SQL을 Run 하면 다른 사람에게도 보여요"); })
     .catch(function(){ b.disabled = false; b.textContent = "저장"; toast("저장하지 못했어요. 갠홈에 다시 로그인한 다음 해 주세요"); });
