@@ -47,9 +47,14 @@ button{cursor:pointer}
 .top + .tx,.top + .ms,.top + .tg{margin-top:22px}
 .tg{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0}
 .tx + .tg.own{margin-top:10px}
+.tx strong{font-weight:500;color:var(--ink)}
+.sub{margin:18px 0 0;color:var(--soft);font-size:11px;line-height:1.4;font-weight:500;overflow-wrap:anywhere}
+.top + .sub{margin-top:22px}
+.sub + .tx{margin-top:4px}.sub + .tg{margin-top:8px}
 .tg b,.bub{margin:0;font-size:12.5px;font-weight:350;line-height:1.6}
 .tg b{padding:3px 12px;border-radius:99px;background:color-mix(in oklab,var(--tone) 30%,#fff);overflow-wrap:anywhere}
 .ms{display:flex;flex-direction:column;gap:6px;margin-top:22px}
+.tx + .ms,.tg + .ms,.sub + .ms{margin-top:10px}
 .mg{display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:70%}
 .mg.r{align-self:flex-end;align-items:flex-end}
 .mg.gap{margin-top:8px}
@@ -71,6 +76,11 @@ button{cursor:pointer}
 .form small{display:block;color:#6d6e73;font-size:12.5px;line-height:1.5;margin:4px 0 8px}
 .form input[type=text],.form textarea{display:block;width:100%;border:0;border-radius:12px;background:#f2f2f4;padding:11px 13px;font-size:16px;line-height:1.5;margin:0 0 8px;outline-offset:0}
 .form textarea{min-height:92px;resize:vertical}
+.rich{min-height:92px;border-radius:12px;background:#f2f2f4;padding:11px 13px;font-size:16px;line-height:1.5;margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+.rich:empty::before{content:attr(data-ph);color:#75767b}
+.rich b,.rich strong{font-weight:700}
+.rich:focus{outline:2px solid #17181a}
+.bb[aria-pressed=true]{background:#17181a;color:#fff}
 .form :is(input,textarea):focus-visible{outline:2px solid #17181a}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
 .seg{display:flex;flex:1;min-width:150px;background:#f2f2f4;border-radius:13px;padding:3px}
@@ -112,7 +122,7 @@ function clean(o){
   o = o && typeof o === "object" ? o : {}; var col = function(k){ return /^#[0-9a-f]{6}$/i.test(o[k] || "") ? o[k] : D[k]; }, has = function(k){ return typeof o[k] === "string"; };
   return { tone:col("tone"), c3:col("c3"), av:pic(o.av),
     name:has("name") ? str(o.name, 60) : D.name, handle:str(o.handle, 60), bio:str(o.bio, 600),
-    items:(Array.isArray(o.items) ? o.items : []).slice(0, 40).map(function(s){ s = s || {}; return s.k === "b" ? { k:"b", t:str(s.t, 2000), who:str(s.who, 40), s:s.s === "r" ? "r" : "l", c:/^[dwm]$/.test(s.c) ? s.c : "d" } : { k:"t", t:str(s.t, 2000), g:str(s.g, 1000) }; }),
+    items:(Array.isArray(o.items) ? o.items : []).slice(0, 40).map(function(s){ s = s || {}; return s.k === "b" ? { k:"b", t:str(s.t, 2000), who:str(s.who, 40), s:s.s === "r" ? "r" : "l", c:/^[dwm]$/.test(s.c) ? s.c : "d" } : { k:"t", h:str(s.h, 120), t:str(s.t, 2000), b:spans(s.b, str(s.t, 2000).length), g:str(s.g, 1000) }; }),
     btn:has("btn") ? str(o.btn, 60) : D.btn, url:has("url") ? str(o.url, 500) : D.url };
 }
 function href(u){ u = (u || "").trim(); if (!u || u === "../") return "../"; if (!/^https?:\/\//i.test(u)) u = "https://" + u; try { return new URL(u).href; } catch(e){ return "../"; } }
@@ -121,11 +131,14 @@ function place(i, p){ i.style.objectPosition = p.x + "% " + p.y + "%"; i.style.t
 function words(n, t){   // web addresses inside the text can be tapped
   t.split(/(https?:\/\/[^\s<>"']+)/g).forEach(function(s, i){ if (i % 2){ var a = el("a", "", s); a.href = s; a.rel = "noopener"; a.target = "_blank"; n.append(a); } else if (s) n.append(dots(s)); }); return n;
 }
-function full(s){ return !!(s.t.trim() || s.g && s.g.trim()); }
+function full(s){ return !!(s.t.trim() || s.g && s.g.trim() || s.h && s.h.trim()); }
+function spans(b, n){ var at = 0; return (Array.isArray(b) ? b : []).slice(0, 300).map(function(x){ return Array.isArray(x) ? [Math.max(0, x[0] | 0), Math.min(n, x[1] | 0)] : [0, 0]; }).sort(function(p, q){ return p[0] - q[0]; }).filter(function(x){ if (x[0] < at) x[0] = at; if (x[1] <= x[0]) return false; at = x[1]; return true; }); }   // bold parts: [from, to) in the plain text
+function pieces(t, b){ var o = [], at = 0; b.forEach(function(x){ if (x[0] > at) o.push([t.slice(at, x[0]), false]); o.push([t.slice(x[0], x[1]), true]); at = x[1]; }); if (at < t.length) o.push([t.slice(at), false]); return o; }
+function para(s){ var p = el("p", "tx"), ld = s.t.length - s.t.trimStart().length, t = s.t.trim(); pieces(t, spans((s.b || []).map(function(x){ return [x[0] - ld, x[1] - ld]; }), t.length)).forEach(function(x){ if (x[1]) p.append(words(el("strong"), x[0])); else words(p, x[0]); }); return p; }
 function dots(t){ return t.replace(/\.{3,}|…+/g, function(x){ return "⋯".repeat(x.charAt(0) === "…" ? x.length : Math.max(1, Math.round(x.length / 3))); }); }   // shown the way the home shows it
 /* a whole text pasted at once: the words before "1." become the big line, each number an item, and names between >> and << small chips */
 function split(t){
-  var out = { bio:"", items:[] }, cur = null; t.replace(/\r/g, "").split("\n").forEach(function(l){ var m = l.match(/^\s*\d{1,2}\s*[.)]\s*(.*)$/); if (m){ cur = { k:"t", t:m[1], g:"" }; out.items.push(cur); } else if (cur) cur.t += "\n" + l; else out.bio += l + "\n"; });
+  var out = { bio:"", items:[] }, cur = null; t.replace(/\r/g, "").split("\n").forEach(function(l){ var m = l.match(/^\s*\d{1,2}\s*[.)]\s*(.*)$/); if (m){ cur = { k:"t", h:"", t:m[1], g:"" }; out.items.push(cur); } else if (cur) cur.t += "\n" + l; else out.bio += l + "\n"; });
   out.bio = out.bio.trim(); out.items.forEach(function(s){ s.t = s.t.replace(/>>([\s\S]*?)<</g, function(_, g){ s.g += " " + g; return ""; }).replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim(); s.g = s.g.trim().replace(/\s+/g, " "); }); return out;
 }
 function card(d){
@@ -136,7 +149,7 @@ function card(d){
   add(n, add(el("div", "top"), add(el("div", "me"), av, add(el("div"), d.name.trim() && el("div", "nm", d.name), d.handle.trim() && el("div", "hd", d.handle))), d.bio.trim() && words(el("h1", "lead"), d.bio.trim())));
   var ms = null, pv = null;
   d.items.filter(full).forEach(function(s){
-    if (s.k !== "b"){ ms = pv = null; if (s.t.trim()) n.append(words(el("p", "tx"), s.t.trim())); var g = s.g.split(/[\s,]+/).filter(Boolean); if (g.length){ var k = el("div", "tg own"); g.forEach(function(w){ k.append(el("b", "", w), " "); }); n.append(k); } return; }
+    if (s.k !== "b"){ ms = pv = null; if (s.h.trim()) n.append(el("h2", "sub", dots(s.h.trim()))); if (s.t.trim()) n.append(para(s)); var g = s.g.split(/[\s,]+/).filter(Boolean); if (g.length){ var k = el("div", "tg own"); g.forEach(function(w){ k.append(el("b", "", w), " "); }); n.append(k); } return; }
     if (!ms){ ms = el("div", "ms"); n.append(ms); }
     var ch = !pv || pv.who !== s.who || pv.s !== s.s;   // the name shows once for bubbles in a row
     ms.append(add(el("div", "mg " + s.s + " " + s.c + (ch && pv ? " gap" : "")), ch && s.who.trim() && el("span", "who", s.who.trim()), words(el("p", "bub"), s.t.trim()))); pv = s;
@@ -167,12 +180,33 @@ function edBtn(){ var o = document.querySelector(".ed"); if (o) o.remove(); var 
 function edit(){
   var e = document.querySelector(".ed"); if (e) e.remove();
   draft = JSON.parse(JSON.stringify(saved || clean({}))); dirty = false; document.body.classList.add("editing");
-  if (!draft.items.length) draft.items.push({ k:"t", t:"", g:"" });
+  if (!draft.items.length) draft.items.push({ k:"t", h:"", t:"", g:"" });
   wrap.replaceChildren(card(draft), form()); scrollTo(0, 0);
 }
 function again(){ dirty = true; wrap.querySelector(".card").replaceWith(card(draft)); }
 function reform(){ again(); var y = scrollY; wrap.querySelector(".form").replaceWith(form()); scrollTo(0, y); }
 function inp(o, k, ph, max, area){ var n = el(area ? "textarea" : "input"); if (!area) n.type = "text"; n.placeholder = ph; n.setAttribute("aria-label", ph); n.maxLength = max; n.value = o[k]; n.addEventListener("input", function(){ o[k] = n.value; again(); }); return n; }
+/* the text box: drag over words and press B (or the phone's own bold) to make them bold */
+function rich(s){
+  var box = el("div"), ed = el("div", "rich"), row = el("div", "row"), last = null;
+  ed.contentEditable = "true"; ed.setAttribute("role", "textbox"); ed.setAttribute("aria-multiline", "true"); ed.setAttribute("aria-label", "글"); ed.dataset.ph = "글";
+  pieces(s.t, spans(s.b, s.t.length)).forEach(function(x){ ed.append(x[1] ? el("b", "", x[0]) : x[0]); });
+  var read = function(){
+    var t = "", b = [], put = function(v, on){ if (!v) return; if (on){ var l = b[b.length - 1]; if (l && l[1] === t.length) l[1] += v.length; else b.push([t.length, t.length + v.length]); } t += v; };
+    (function go(n, on){ n.childNodes.forEach(function(c){ if (c.nodeType === 3) return put(c.nodeValue.replace(/\u00a0/g, " "), on); if (c.nodeType !== 1) return; if (c.tagName === "BR") return put("\n", false);
+      if (/^(DIV|P|LI)$/.test(c.tagName) && t && !/\n$/.test(t)) put("\n", false); var w = c.style && c.style.fontWeight; go(c, /^(B|STRONG)$/.test(c.tagName) || w === "bold" || +w >= 600 || on && !(w === "normal" || w && +w < 600)); }); })(ed, false);
+    if (t === "\n") t = ""; if (!t) ed.textContent = ""; s.t = t; s.b = spans(b, t.length); again(); };
+  ed.addEventListener("input", read);
+  ed.addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.isComposing){ e.preventDefault(); document.execCommand("insertLineBreak"); } });
+  ed.addEventListener("paste", function(e){ e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData.getData("text/plain") || "").replace(/\r/g, "")); });
+  ed.addEventListener("drop", function(e){ e.preventDefault(); });
+  var B = btn("B 굵게", function(){ var g = getSelection(); if (!(g.rangeCount && !g.isCollapsed && ed.contains(g.anchorNode)) && last && ed.contains(last.startContainer)){ ed.focus(); g.removeAllRanges(); g.addRange(last); }
+    if (!g.rangeCount || g.isCollapsed || !ed.contains(g.anchorNode)) return toast("굵게 할 글자를 먼저 드래그해 주세요"); document.execCommand("styleWithCSS", false, false); document.execCommand("bold"); read(); mark(); }, "bt bb");
+  B.style.fontWeight = 700; B.setAttribute("aria-pressed", "false"); ["mousedown", "pointerdown"].forEach(function(k){ B.addEventListener(k, function(e){ e.preventDefault(); }); });
+  var mark = function(){ if (!ed.isConnected) return document.removeEventListener("selectionchange", mark); var g = getSelection(), has = g.rangeCount && ed.contains(g.anchorNode) && ed.contains(g.focusNode); if (has) last = g.isCollapsed ? null : g.getRangeAt(0).cloneRange(); B.setAttribute("aria-pressed", String(!!has && !g.isCollapsed && document.queryCommandState("bold"))); };
+  ed.addEventListener("focus", function(){ document.removeEventListener("selectionchange", mark); document.addEventListener("selectionchange", mark); });
+  return add(box, ed, add(row, B));
+}
 function btn(t, f, c){ var b = el("button", c || "bt", t); b.type = "button"; b.addEventListener("click", f); return b; }
 function color(k, t){ var l = el("label", "col"), n = el("input"); n.type = "color"; n.value = draft[k]; n.addEventListener("input", function(){ draft[k] = n.value; again(); }); return add(l, n, t); }
 function photo(k, max, box){
@@ -199,7 +233,7 @@ function form(){
   h("이름"); add(f, inp(draft, "name", "이름", 60), inp(draft, "handle", "@아이디", 60));
   h("글 통째로 붙여넣기", "1. 2. 3. 번호를 보고 알아서 나눠요. >> << 사이에 쓴 이름은 작은 칩이 돼요. 지금 있는 제목과 내용은 새 글로 바뀌어요.");
   var pt = el("textarea"); pt.setAttribute("aria-label", "통째로 붙여넣기"); pt.placeholder = "여기에 붙여넣고 아래 버튼을 눌러 주세요";
-  f.append(pt, add(el("div", "row"), btn("나눠서 넣기", function(){ if (!pt.value.trim()) return toast("먼저 글을 붙여넣어 주세요"); var o = split(pt.value); draft.bio = o.bio.slice(0, 600); draft.items = o.items.length ? o.items.slice(0, 40) : [{ k:"t", t:"", g:"" }]; reform(); scrollTo(0, 0); toast("넣었어요. 확인하고 저장해 주세요"); })));
+  f.append(pt, add(el("div", "row"), btn("나눠서 넣기", function(){ if (!pt.value.trim()) return toast("먼저 글을 붙여넣어 주세요"); var o = split(pt.value); draft.bio = o.bio.slice(0, 600); draft.items = o.items.length ? o.items.slice(0, 40) : [{ k:"t", h:"", t:"", g:"" }]; reform(); scrollTo(0, 0); toast("넣었어요. 확인하고 저장해 주세요"); })));
   h("제목", "비워 두면 안 보여요."); f.append(inp(draft, "bio", "제목", 600, true));
   h("내용", "글과 말풍선을 원하는 순서로 넣어요.");
   var seg = function(o, k, opts){ var n = el("div", "seg"); opts.forEach(function(p){ var b = btn(p[1], function(){ o[k] = p[0]; reform(); }, " "); b.setAttribute("aria-pressed", o[k] === p[0]); n.append(b); }); return n; };
@@ -207,10 +241,10 @@ function form(){
     add(r, i > 0 && btn("위로", mv(-1)), i < draft.items.length - 1 && btn("아래로", mv(1)), btn("삭제", function(){ if (full(s) && !r.dataset.ask){ r.dataset.ask = 1; r.lastChild.textContent = "한 번 더 누르면 삭제"; return; } draft.items.splice(i, 1); reform(); }));
     x.append(el("div", "lab", nm));
     if (q) add(x, inp(s, "who", "말하는 사람 (비워도 돼요)", 40), inp(s, "t", "말풍선에 들어갈 말", 2000, true), add(el("div", "row"), seg(s, "s", [["l", "왼쪽"], ["r", "오른쪽"]]), seg(s, "c", [["d", "진한색"], ["w", "흰색"], ["m", "연한색"]])));
-    else add(x, inp(s, "t", "글", 2000, true), inp(s, "g", "칩 (띄어쓰기로 나눠요. 없으면 비워요)", 1000));
+    else add(x, inp(s, "h", "작은 제목 (없으면 비워요)", 120), rich(s), inp(s, "g", "칩 (띄어쓰기로 나눠요. 없으면 비워요)", 1000));
     f.append(add(x, r)); });
   var more = function(o){ return function(){ draft.items.push(o()); reform(); var l = wrap.querySelectorAll(".sx"); l[l.length - 1].scrollIntoView({ block:"center" }); }; };
-  if (draft.items.length < 40) f.append(add(el("div", "row"), btn("+ 글", more(function(){ return { k:"t", t:"", g:"" }; })), btn("+ 말풍선", more(function(){ var p = draft.items.filter(function(s){ return s.k === "b"; }).pop(); return { k:"b", t:"", who:p ? p.who : "", s:p ? p.s : "l", c:p ? p.c : "d" }; }))));
+  if (draft.items.length < 40) f.append(add(el("div", "row"), btn("+ 글", more(function(){ return { k:"t", h:"", t:"", g:"" }; })), btn("+ 말풍선", more(function(){ var p = draft.items.filter(function(s){ return s.k === "b"; }).pop(); return { k:"b", t:"", who:p ? p.who : "", s:p ? p.s : "l", c:p ? p.c : "d" }; }))));
   h("아래 버튼", "글씨를 비우면 버튼이 사라져요. 주소가 ../ 이면 갠홈으로 가요."); add(f, inp(draft, "btn", "버튼 글씨", 60), inp(draft, "url", "버튼 주소", 500));
   var bar = el("div", "bar"), no = btn("취소", function(){ if (dirty && !no.dataset.ask){ no.dataset.ask = 1; no.textContent = "저장 안 하고 나가기"; return; } dirty = false; show(); }, " "), sv = btn("저장", function(){ save(sv); }, "sv"); return add(f, add(bar, no, sv));
 }
