@@ -1332,7 +1332,7 @@ textarea.ed{border:1px dashed var(--muted);border-radius:6px;padding:8px 10px;re
 /* static font files used only when a card / novel / gallery photo is drawn into a PNG (variable web fonts can come out bold in canvas) */
 
 /* Pretendard (SIL OFL 1.1, github.com/orioncactus/pretendard): Korean, Latin & digits. Same unicode-range as before, so Japanese still falls through to Pretendard JP */
-@font-face{font-family:"Pretendard KR";font-style:normal;font-weight:45 920;font-display:swap;src:url("fonts/pv/PretendardVariable.woff2") format("woff2-variations"),url("fonts/pv/PretendardVariable.woff2") format("woff2");unicode-range:U+0000-2025,U+2027-2E7F,U+1100-11FF,U+3130-318F,U+A960-A97F,U+AC00-D7FF,U+FF01-FF60,U+FFE0-FFEF}
+@font-face{font-family:"Pretendard KR";font-style:normal;font-weight:45 920;font-display:swap;src:url("fonts/pv/HamaSansKR.woff2") format("woff2-variations"),url("fonts/pv/HamaSansKR.woff2") format("woff2");unicode-range:U+0000-2025,U+2027-2E7F,U+1100-11FF,U+3130-318F,U+A960-A97F,U+AC00-D7FF,U+FF01-FF60,U+FFE0-FFEF}
 @font-face{font-family:"Pretendard KR X";font-style:normal;font-weight:400;font-display:block;src:url("fonts/fs/Pretendard-400.woff2") format("woff2");unicode-range:U+0000-2025,U+2027-2E7F,U+1100-11FF,U+3130-318F,U+A960-A97F,U+AC00-D7FF,U+FF01-FF60,U+FFE0-FFEF}
 @font-face{font-family:"Pretendard KR X";font-style:normal;font-weight:500;font-display:block;src:url("fonts/fs/Pretendard-500.woff2") format("woff2");unicode-range:U+0000-2025,U+2027-2E7F,U+1100-11FF,U+3130-318F,U+A960-A97F,U+AC00-D7FF,U+FF01-FF60,U+FFE0-FFEF}
 @font-face{font-family:"Pretendard KR X";font-style:normal;font-weight:700;font-display:block;src:url("fonts/fs/Pretendard-700.woff2") format("woff2");unicode-range:U+0000-2025,U+2027-2E7F,U+1100-11FF,U+3130-318F,U+A960-A97F,U+AC00-D7FF,U+FF01-FF60,U+FFE0-FFEF}
@@ -1341,8 +1341,8 @@ textarea.ed{border:1px dashed var(--muted);border-radius:6px;padding:8px 10px;re
 @font-face{font-family:"Pretendard JP X";font-style:normal;font-weight:700;font-display:block;src:url("fonts/fs/PretendardJP-Bold.woff2") format("woff2")}
 @font-face{font-family:"Pretendard JP X";font-style:normal;font-weight:300;font-display:block;src:url("fonts/fs/PretendardJP-Light.woff2") format("woff2")}
 /* Pretendard (SIL OFL 1.1, github.com/orioncactus/pretendard) */
-@font-face{font-family:"Pretendard Variable";font-style:normal;font-weight:45 920;font-display:swap;src:url("fonts/pv/PretendardVariable.woff2") format("woff2-variations"),url("fonts/pv/PretendardVariable.woff2") format("woff2")}
-@font-face{font-family:"Pretendard JP Variable";font-style:normal;font-weight:45 920;font-display:swap;src:url("fonts/pv/PretendardJPVariable.woff2") format("woff2-variations"),url("fonts/pv/PretendardJPVariable.woff2") format("woff2")}
+@font-face{font-family:"Pretendard Variable";font-style:normal;font-weight:45 920;font-display:swap;src:url("fonts/pv/HamaSansKR.woff2") format("woff2-variations"),url("fonts/pv/HamaSansKR.woff2") format("woff2")}
+@font-face{font-family:"Pretendard JP Variable";font-style:normal;font-weight:45 920;font-display:swap;src:url("fonts/pv/HamaSansJP.woff2") format("woff2-variations"),url("fonts/pv/HamaSansJP.woff2") format("woff2")}
 /* ---------- theme 2: glass home ---------- */
 /* Bright and clean: an off-white page with soft, blurred colour clouds mixed from --tone (the 색상 picked in EDIT). */
 .g-stage{display:none;position:relative;min-height:100vh;box-sizing:border-box;max-width:1040px;margin:0 auto;
@@ -7128,7 +7128,7 @@ function gFace(c, cls){ // a round frame; the picture inside is zoomed in (EDIT 
 /* sharp small pictures: a big original shown many times smaller (round faces, ovals, thumbnails, the standing picture) comes out jagged,
    because the browser shrinks it in one go. Once such a picture is on screen, swap in a copy shrunk step by step to about the size it is shown. */
 (function(){
-  var SEL = ".char-oval img,.g-ph img,.thumb img,.arch img,.face img,.lg-av img,.sd-slot img";
+  var SEL = ".char-oval img,.g-ph img,.thumb img,.arch img,.face img,.lg-av img,.sd-slot img,.mp-fc img,.mp-face img,.mp-hero img,.mp-pic img,.mp-cov img,.sc-ph img,.sc-av img,.sc-thumb img,.g-nt-ic img,.song-art img,.t3-tape img";
   var own = {}, made = {}, srcs = {};
   function dpr(){ return window.devicePixelRatio || 1; }
   function loadSrc(orig, cb){ // one decoded original per address
@@ -7139,7 +7139,18 @@ function gFace(c, cls){ // a round frame; the picture inside is zoomed in (EDIT 
     var im = new Image(); im.decoding = "async";
     im.onload = function(){ e.im = im; var q = e.q; e.q = []; q.forEach(function(f){ f(im); }); };
     im.onerror = function(){ delete srcs[orig]; e.q.forEach(function(f){ f(null); }); };
-    im.src = orig;
+    /* the photos come from another address (Supabase), and a canvas may not hand back such a picture unless it was fetched as data first */
+    if (/^(blob|data):/.test(orig)){ im.src = orig; return; }
+    fetch(orig, { credentials:"omit" }).then(function(r){ if (!r.ok) throw 0; return r.blob(); }).then(function(b){ if (/gif|svg/.test(b.type)) throw 0; e.u = im.src = URL.createObjectURL(b); }).catch(function(){ im.onerror(); });
+  }
+  function shrinkTo(src, w, h){   // the last step on an ordinary (1x) screen: every new pixel is the true average of the area it covers, so thin lines stay whole
+    var W = src.width, H = src.height, a = src.getContext("2d").getImageData(0, 0, W, H).data, cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    var span = function(n, N){ var o = []; for (var i = 0; i < n; i++){ var f = i * N / n, t = (i + 1) * N / n, l = []; for (var j = Math.floor(f); j < Math.min(N, Math.ceil(t - 1e-6)); j++) l.push(j, Math.min(t, j + 1) - Math.max(f, j)); o.push(l); } return o; };
+    var xs = span(w, W), ys = span(h, H), x = cv.getContext("2d"), out = x.createImageData(w, h), d = out.data, k = 0;
+    for (var y = 0; y < h; y++) for (var q = 0; q < w; q++){ var R = 0, G = 0, B = 0, A = 0, N = 0, lx = xs[q], ly = ys[y];
+      for (var m = 0; m < ly.length; m += 2) for (var n = 0; n < lx.length; n += 2){ var c = (ly[m] * W + lx[n]) * 4, g = ly[m + 1] * lx[n + 1], al = a[c + 3] * g; R += a[c] * al; G += a[c + 1] * al; B += a[c + 2] * al; A += al; N += g; }
+      d[k++] = A ? R / A : 0; d[k++] = A ? G / A : 0; d[k++] = A ? B / A : 0; d[k++] = A / N; }
+    x.putImageData(out, 0, 0); return cv;
   }
   function make(orig, tw, cb){
     var k = orig + "@" + tw, m = made[k];
@@ -7151,11 +7162,16 @@ function gFace(c, cls){ // a round frame; the picture inside is zoomed in (EDIT 
       try{
         var nw = im.naturalWidth, nh = im.naturalHeight, th = Math.max(1, Math.round(nh * tw / nw)), src = im, cw = nw, ch = nh;
         var step = function(w, h){ var cv = document.createElement("canvas"); cv.width = w; cv.height = h; var x = cv.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(src, 0, 0, w, h); src = cv; cw = w; ch = h; };
-        while (cw / 2 > tw){ step(Math.round(cw / 2), Math.round(ch / 2)); }
-        if (cw !== tw) step(tw, th);
-        src.toBlob(function(b){ fin(b ? URL.createObjectURL(b) : null); }, "image/webp", .95);
+        var low = dpr() < 1.5; if (low) step(cw, ch);
+        while (cw / 2 > tw * (low ? 2 : 1)){ step(Math.round(cw / 2), Math.round(ch / 2)); }
+        if (cw !== tw){ if (low) src = shrinkTo(src, tw, th); else step(tw, th); }
+        src.toBlob(function(b){ fin(b ? URL.createObjectURL(b) : null); }, low && tw * th < 260000 ? "image/png" : "image/webp", .95);
       }catch(err){ fin(null); }
     });
+  }
+  function onGrid(r, w, h, img){   // would a same-size copy land exactly on the screen's pixels? if not (zoomed or half-pixel pictures) it would look blurry, so it gets some spare
+    var off = function(v){ return Math.abs(v - Math.round(v)) > .15; };
+    return !(Math.abs(img.offsetWidth - r.width) > .5 || off(w) || off(h) || off(r.left * dpr() + (r.width * dpr() - w) / 2));
   }
   function proc(img){ // false = not laid out yet, try again when it shows
     if (!img.isConnected) return true;
@@ -7166,9 +7182,9 @@ function gFace(c, cls){ // a round frame; the picture inside is zoomed in (EDIT 
     var r = img.getBoundingClientRect(); if (!r.width || !r.height) return false;
     var fit = getComputedStyle(img).objectFit;
     var s = (fit === "cover" ? Math.max(r.width / nw, r.height / nh) : fit === "contain" ? Math.min(r.width / nw, r.height / nh) : r.width / nw) * dpr();
-    var tw = Math.min(nw, Math.ceil(nw * s * 1.3 / 32) * 32);
-    if (tw > nw * .6){ if (ds.shOrig && img.getAttribute("src") !== orig){ img.src = orig; delete ds.shW; } return true; }
-    if (ds.shW && +ds.shW >= tw) return true;
+    var low = dpr() < 1.5, tw = low ? Math.max(1, Math.min(nw, Math.round(nw * s * (onGrid(r, nw * s, nh * s, img) ? 1 : 1.5)))) : Math.min(nw, Math.ceil(nw * s * 1.3 / 32) * 32);   // ordinary screen: exactly as many pixels as are shown
+    if (tw > nw * (low ? .9 : .6)){ if (ds.shOrig && img.getAttribute("src") !== orig){ img.src = orig; delete ds.shW; } return true; }
+    if (ds.shW && (low ? Math.abs(ds.shW - tw) < 2 : +ds.shW >= tw)) return true;
     make(orig, tw, function(u){
       if (!u || (ds.shOrig || img.getAttribute("src")) !== orig) return;
       ds.shOrig = orig; ds.shNw = nw; ds.shNh = nh; ds.shW = tw; img.src = u;
@@ -9802,7 +9818,7 @@ function mpShot(s, btn){
   var on = p2.querySelector(".mr-sw"); if (on && on.getAttribute("aria-checked") !== "true") on.remove();
   var bx = p2.querySelector(".mr-box"); if (bx && !bx.querySelector(".mr-one p")) bx.remove();
   host.style.width = W0 + "px"; add(host, r2, p2); $("mapv").append(host);
-  var pics = new Map(), jobs = [].slice.call(host.querySelectorAll("img")).map(function(n){ return shotImg(n.src).then(function(i){ pics.set(n, i); }); });
+  var pics = new Map(), jobs = [].slice.call(host.querySelectorAll("img")).map(function(n){ return shotImg(n.dataset.shOrig || n.src).then(function(i){ pics.set(n, i); }); });
   var words = host.textContent || "가", ws = {}; host.querySelectorAll("*").forEach(function(n){ ws[getComputedStyle(n).fontWeight] = 1; });
   if (document.fonts && document.fonts.load) Object.keys(ws).forEach(function(w){ ["Pretendard KR X", "Pretendard JP X"].forEach(function(f){ jobs.push(document.fonts.load(w + ' 40px "' + f + '"', words).catch(function(){})); }); });
   var done = function(){ host.remove(); btn.disabled = false; };
