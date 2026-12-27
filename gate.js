@@ -365,7 +365,7 @@
       add(card, pw, pw2, el("p", "gt-hint", "6자 이상 · 비밀번호를 잊으면 주인에게 초기화를 부탁해야 해요"), memo);
     } else add(card, box(pw));
     var err = el("p", "gt-err", msg || "");
-    var sw = el("button", "gt-btn ghost", signup ? "‹ 뒤로가기" : "가입 신청");
+    var sw = el("button", "gt-btn ghost", signup ? "‹ 뒤로가기" : "가입");
     if (signup){   // sign-up: back link on the left, the round send button where the link used to be
       sw.classList.add("gt-back"); go.classList.add("gt-send-row");
       add(card, err, add(el("div", "gt-foot"), sw, go, el("span")));
