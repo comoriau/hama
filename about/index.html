@@ -65,6 +65,8 @@ button{cursor:pointer}
 .msg{color:#77787d;text-align:center}
 /* owner's editor */
 .ed{position:fixed;right:18px;bottom:18px;z-index:5;border:0;border-radius:99px;padding:11px 18px;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.14);font-size:13px;font-weight:600}
+.vw{position:fixed;left:18px;bottom:18px;z-index:5;padding:11px 16px;border-radius:99px;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.14);font-size:12.5px;font-weight:500;color:#5d5e63;font-variant-numeric:tabular-nums}
+.vw b{color:#17181a;font-weight:600}
 .form{width:100%;max-width:420px;background:#fff;box-shadow:0 0 0 1px #e9e9ec;border-radius:26px;padding:20px 20px 0}
 .form h3{margin:26px 0 8px;font-size:14px;font-weight:650}.form h3:first-child{margin-top:0}
 .form small{display:block;color:#6d6e73;font-size:12.5px;line-height:1.5;margin:4px 0 8px}
@@ -167,11 +169,17 @@ function owner(){
       return c.from("profiles").select("is_admin").eq("id", u.id).maybeSingle().then(function(q){ if (!(q.data && q.data.is_admin)) return false; sb = c; return true; }); });
   }).catch(function(){ return false; });
 }
-function edBtn(){ var o = document.querySelector(".ed"); if (o) o.remove(); var b = el("button", "ed", "EDIT"); b.type = "button"; b.addEventListener("click", edit); document.body.append(b); }
+/* how often the page was opened: everyone but the owner adds one; only the owner sees the numbers */
+function hit(){ fetch(CFG.url + "/rest/v1/rpc/about_hit", { method:"POST", headers:{ apikey:CFG.key, "Content-Type":"application/json" }, body:"{}", keepalive:true }).catch(function(){}); }
+function views(){
+  sb.rpc("about_count").then(function(r){ var d = r.data, o = document.querySelector(".vw"); if (o) o.remove(); if (r.error || !d || document.body.classList.contains("editing")) return;
+    var f = function(n){ return Number(n || 0).toLocaleString("ko-KR"); }; document.body.append(add(el("div", "vw"), "오늘 ", el("b", "", f(d.today)), " · 전체 ", el("b", "", f(d.total)))); }, function(){});
+}
+function edBtn(){ views();  var o = document.querySelector(".ed"); if (o) o.remove(); var b = el("button", "ed", "EDIT"); b.type = "button"; b.addEventListener("click", edit); document.body.append(b); }
 
 /* ---- editor: the card above changes as you type ---- */
 function edit(){
-  var e = document.querySelector(".ed"); if (e) e.remove();
+  document.querySelectorAll(".ed,.vw").forEach(function(n){ n.remove(); });
   draft = JSON.parse(JSON.stringify(saved || clean({}))); dirty = false; document.body.classList.add("editing");
   if (!draft.items.length) draft.items.push({ k:"t", h:"", t:"", g:"" });
   wrap.replaceChildren(card(draft), form()); scrollTo(0, 0);
@@ -250,7 +258,7 @@ function save(b){
 addEventListener("beforeunload", function(e){ if (dirty) e.preventDefault(); });
 
 var got = load().then(function(d){ if (d) saved = clean(d); show(); return true; }, function(){ wrap.replaceChildren(el("p", "msg", "지금은 불러오지 못했어요. 잠시 뒤에 새로고침해 주세요.")); return false; });
-owner().then(function(y){ return got.then(function(ok){
+owner().then(function(y){ if (!y) hit(); return got.then(function(ok){
   if (!y || !ok) return;
   if (saved) return edBtn();
   return sb.from("docs").select("data").eq("path", PATH).maybeSingle().then(function(r){ if (r.data) saved = clean(r.data.data); show(); });   // saved before the SQL was run

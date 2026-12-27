@@ -356,6 +356,30 @@ revoke all on function public.about_page() from public;
 grant execute on function public.about_page() to anon, authenticated;
 notify pgrst, 'reload schema';
 
+-- ---------- 소개 페이지 방문 수 ----------
+create table if not exists public.about_views (day date primary key, n integer not null default 0);
+alter table public.about_views enable row level security;
+revoke all on public.about_views from anon, authenticated;
+
+-- 한 번 열릴 때마다 오늘(한국 시간) 숫자에 1을 더해요
+create or replace function public.about_hit() returns void
+language sql volatile security definer set search_path = public as $$
+  insert into public.about_views as v (day, n) values ((now() at time zone 'Asia/Seoul')::date, 1)
+  on conflict (day) do update set n = v.n + 1
+$$;
+-- 숫자는 주인만 볼 수 있어요
+create or replace function public.about_count() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select case when public.is_admin() then jsonb_build_object(
+    'today', coalesce((select n from public.about_views where day = (now() at time zone 'Asia/Seoul')::date), 0),
+    'total', coalesce((select sum(n) from public.about_views), 0)) end
+$$;
+revoke all on function public.about_hit() from public;
+revoke all on function public.about_count() from public, anon;
+grant execute on function public.about_hit() to anon, authenticated;
+grant execute on function public.about_count() to authenticated;
+notify pgrst, 'reload schema';
+
 -- ---------- 사진·영상 보관함 (잠금) ----------
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('assets', 'assets', false, 52428800)
