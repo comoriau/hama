@@ -3203,7 +3203,7 @@ var DEFAULT = {   // what shows before (or without) the saved home: the current 
   tone:"#b2d0f0",
   theme:"glass",
   glassZoom:130,
-  secretPin:"",
+  secretPin:"", secretLock:false,
   events:[
     {id:"x9dcsmvi",sub:"2026-11-24~",text:"監獄島(モンキー・ケイジ)の看守共",url:"https://x.com/18trip_official/status/2123703394518925360"},
     {id:"xgeplib3",sub:"2026-11-22~",text:"The Oracle",url:"https://x.com/18trip_official/status/2124065285413937320"} ],
@@ -3314,7 +3314,7 @@ function normalize(d){
     T3_KEYS.forEach(function(k){ s.home3.img[k] = h3[k]; });
   }
   s.glassZoom = Math.round(num(d.glassZoom, 100, 250, 130));
-  if (typeof d.secretPin === "string" && /^\d{4}$/.test(d.secretPin)) s.secretPin = d.secretPin;   // one 4-digit lock for every pair's Secret
+  if (typeof d.secretPin === "string" && /^\d{4}$/.test(d.secretPin)) s.secretPin = d.secretPin; s.secretLock = d.secretLock === true && !!s.secretPin;   // secretLock: the pin was chosen after the lock came back (2026-12-27); an older one no longer counts. one 4-digit lock for every pair's Secret
   if (Array.isArray(d.events)) s.events = d.events.slice(0,20).filter(function(e){ return e && typeof e === "object"; }).map(function(e){
     return { id:str(e.id,20) || uid(), text:str(e.text,120), sub:str(e.sub,80), url:str(e.url,500) }; });
   if (Array.isArray(d.notis)) s.notis = d.notis.filter(function(n){ return n && typeof n === "object" && (n.k === "tl" || n.k === "sc") && n.p && n.a; }).slice(0,NT_MAX).map(function(n){
@@ -3825,7 +3825,7 @@ function galFlow(A, B, nameOf){ // theme 2: a centred carousel - the current pho
   return wrap;
 }
 /* ---------- pair Secret: my own threads, behind one 4-digit lock; unlocked once, it stays open until the page is reloaded or closed ---------- */
-var secretOK = true, scSetPin = false, scDraft = "", scReply = null, scReplyTx = "", scEdit = null, scEditTx = "", scDel = null, scKey = null;
+var secretOK = false, scSetPin = false, scDraft = "", scReply = null, scReplyTx = "", scEdit = null, scEditTx = "", scDel = null, scKey = null;
 var SC_LOCK = "M6.5 10.5h11a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3";
 function normSecret(a){
   return Array.isArray(a) ? a.slice(0,300).filter(function(t){ return t && Array.isArray(t.posts); }).map(function(t){
@@ -3932,8 +3932,9 @@ function scAgo(t){
 }
 function scIco(d, w){ return '<svg viewBox="0 0 24 24" width="' + (w || 18) + '" height="' + (w || 18) + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; }
 function scGrow(ta){ ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; }
+function scHasPin(){ return state.secretLock === true && /^\d{4}$/.test(state.secretPin || ""); }
 function scLock(root){
-  var hasPin = /^\d{4}$/.test(state.secretPin || ""), setting = scSetPin || !hasPin, can = scCanWrite();
+  var hasPin = scHasPin(), setting = scSetPin || !hasPin, can = scCanWrite();
   var box = el("div", "sc-lock"), ic = el("span", "sc-lock-ic"), sub = el("p", "sc-lock-sub");
   ic.innerHTML = scIco(SC_LOCK, 22);
   sub.textContent = setting ? (can ? (hasPin ? "새 비밀번호 4자리를 눌러 주세요" : "Secret에 걸 비밀번호 4자리를 정해 주세요") : "아직 열 수 없어요") : "비밀번호 4자리를 입력해 주세요";
@@ -3947,7 +3948,7 @@ function scLock(root){
     if (val.length < 4) return;
     var v = val;
     setTimeout(function(){
-      if (setting){ state.secretPin = v; scSetPin = false; secretOK = true; save(); toast("비밀번호를 정했어요. 모든 페어의 Secret에 똑같이 쓰여요"); renderPair(); return; }
+      if (setting){ state.secretPin = v; state.secretLock = true; scSetPin = false; secretOK = true; save(); toast("비밀번호를 정했어요. 모든 페어의 Secret에 똑같이 쓰여요"); renderPair(); return; }
       if (v === state.secretPin){ secretOK = true; renderPair(); return; }
       val = ""; paint(); sub.textContent = "비밀번호가 맞지 않아요"; box.classList.remove("bad"); void box.offsetWidth; box.classList.add("bad");
     }, 160);
@@ -3962,6 +3963,7 @@ function scLock(root){
   scKey = press;
   add(box, ic, el("h2", "", "Secret"), sub, dots, keys);
   if (scSetPin && hasPin){ var cn = el("button", "sc-cancel", "취소"); cn.type = "button"; cn.addEventListener("click", function(){ scSetPin = false; renderPair(); }); box.append(cn); }
+  else if (hasPin && can){ var ch = el("button", "sc-cancel", "비밀번호 바꾸기"); ch.type = "button"; ch.addEventListener("click", function(){ scSetPin = true; renderPair(); }); box.append(ch); }   // only the owner
   root.append(add(el("div", "sc-lockwrap"), box));
 }
 document.addEventListener("keydown", function(e){   // the number keys work on the lock too
@@ -4053,7 +4055,7 @@ function scPickQuote(A, B, done){   // pick a line saved in Story › Main / Eve
   }, true);
 }
 function secretView(root, A, B, nm, nameOf){
-  /* Secret opens straight away: the 4-digit PIN was removed */
+  if (!secretOK || scSetPin || !scHasPin()){ scLock(root); return; }   // one 4-digit pin for every pair; open until the page is reloaded
   scKey = null;
   var can = scCanWrite(), canPost = scCanPost(), list = scList(), wrap = el("div", "sc");   // can: the owner; canPost: the owner and members
   /* the owner is the same person in every pair, like the members: own nickname, a circle of own colour (pd.scName / pd.scPhoto are no longer used) */
@@ -4140,7 +4142,7 @@ function secretView(root, A, B, nm, nameOf){
   lk.addEventListener("click", function(){ secretOK = false; scReply = scEdit = scDel = null; renderPair(); });
   var scPhone = window.matchMedia && matchMedia("(max-width:820px)").matches;
   if (scPhone) tools.append(rail);   // phone: the all / liked switch sits beside the sort button, the same height
-  add(top, sb, ttl, add(tools, so));
+  add(top, sb, ttl, add(tools, so, lk));
 
   var panel = el("div", "sc-panel"), feed = el("div", "sc-feed"), pager = el("nav", "sc-pager"); pager.setAttribute("aria-label", "페이지");
   if (canPost && scMenu === "all"){
@@ -8954,7 +8956,7 @@ function applyTone(){ // a character (version) may carry its own background tone
 /* ---------- views ---------- */
 function go(v){ try{ location.hash = v === "home" ? "" : v; }catch(e){} applyView(v); }
 var heldView = null;   // a write page asked for before we knew this is the owner
-window.__toHome = function(){ heldView = null; pendingRead = null; go("home"); };   // called by gate.js on sign-in
+window.__toHome = function(){ secretOK = false; scSetPin = false; heldView = null; pendingRead = null; go("home"); };   // called by gate.js on sign-in
 function applyView(v){
   if (v && v !== "home") t3AdjEnd();
   flushChar(); flushPair();
