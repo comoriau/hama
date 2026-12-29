@@ -2675,6 +2675,9 @@ html:has(body[data-theme="glass"][data-view="pair"]){overflow-x:clip}
 .tls-list{display:flex;flex-direction:column;gap:8px;padding-top:46px}
 .tls-empty{padding:70px 0;text-align:center;font-size:calc(12px + var(--k1,1px));color:var(--tls-soft)}
 .tls-row{display:flex;gap:6px}
+.tls-addev{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:58px;border-radius:20px;border:1.5px dashed color-mix(in oklab,var(--tone) 26%,#c3c7cb);background:rgba(255,255,255,.34);color:var(--tls-soft);font-size:calc(12.5px + var(--k1,1px));font-weight:500;transition:background .2s,color .2s,border-color .2s}
+.tls-addev:hover{background:rgba(255,255,255,.8);color:var(--tls-ink);border-color:color-mix(in oklab,var(--tone) 50%,#8d9398)}
+.tls-addev svg{width:15px;height:15px}
 .tls-rail{flex:none;width:38px;border-radius:16px;background:rgba(255,255,255,.72);border:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 0;font-size:calc(9.5px + var(--k1,1px));font-weight:500;color:var(--tls-soft);transition:background .4s,color .4s}
 .tls-rail svg{width:12px;height:12px;color:color-mix(in oklab,var(--tone) 60%,#c2410c)}
 .tls-row.on .tls-rail{background:color-mix(in oklab,var(--tone) 30%,#ffffff);color:var(--tls-ink)}
@@ -5038,7 +5041,9 @@ function renderPair(){
           var e = { id:uid(), title:"", date:"", desc:"", big:false, hollow:false, lines:[], ccat:k, cid:c.id }; set.events.push(e); tlOpen[e.id] = true; tlEdit = e.id; tlJust = { id:e.id, open:true }; touchPair(); renderPair(); }); });
         evRow.append(pe);
       }
-      root.append(evRow); }
+      var evList = glTl && root.querySelector(".tls-list");
+      if (evList){ ae.className = "tls-addev"; ae.type = "button"; ae.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'; ae.append("사건 추가"); evList.append(ae); }   // where the next event will appear
+      else root.append(evRow); }
   }
 
   if (pairTab === "secret") secretView(root, A, B, nm, nameOf);
