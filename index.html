@@ -3463,18 +3463,20 @@ function pairPhotoPick(cid){ // a photo of this character just for this pair pag
   inp.click();
 }
 var pickCG = null;
-function pickEventChapter(done){ // choose a chapter of the Event menu, by category
-  var evCat = catOf("event"); if (!evCat) return;
-  openModal("이벤트 챕터 고르기", function(body){
+function pickCats(){ return ["main", "event"].map(catOf).filter(function(c){ return c && c.chapters.length; }); }   // menus whose chapters a pair timeline can be made from
+function pickEventChapter(done){ // choose a chapter of Main or Event: "메인" first, then the Event categories. done(chapter, menu id)
+  var all = []; pickCats().forEach(function(k){ k.chapters.forEach(function(c){ all.push({ c:c, cat:k.id, name:c.name, date:c.date, g:k.id === "main" ? "메인" : cgOf(c) }); }); });
+  var tabsOf = ["메인"].concat(CGT), inTab = function(x, g){ return g === "전체" || x.g === g; };
+  openModal("챕터 고르기", function(body){
     var draw = function(){
       body.textContent = "";
-      if (!pickCG || CGT.indexOf(pickCG) < 0) pickCG = (CG.find(function(g){ return evCat.chapters.some(function(c){ return cgOf(c) === g; }); })) || CG[0];
+      if (!pickCG || tabsOf.indexOf(pickCG) < 0) pickCG = tabsOf.find(function(g){ return all.some(function(x){ return inTab(x, g); }); }) || tabsOf[0];
       var tabs = el("div", "cg-tabs");
-      CGT.forEach(function(g){ var n = evCat.chapters.filter(function(c){ return inCG(c, g); }).length, tb = el("button", "", g); tb.setAttribute("aria-selected", String(pickCG === g));
+      tabsOf.forEach(function(g){ var n = all.filter(function(x){ return inTab(x, g); }).length, tb = el("button", "", g); tb.setAttribute("aria-selected", String(pickCG === g));
         if (n) tb.append(el("small", "", String(n))); tb.addEventListener("click", function(){ pickCG = g; draw(); }); tabs.append(tb); });
-      var list = el("div", "ev-pick"), chs = evCat.chapters.filter(function(c){ return inCG(c, pickCG); }); if (pickCG === "전체") chs = dateSorted(chs);
-      chs.forEach(function(c){ var b = add(el("button"), el("span", "", c.name || "이름 없음"), c.date ? el("small", "", c.date) : null);
-        b.addEventListener("click", function(){ closeModal(); done(c); }); list.append(b); });
+      var list = el("div", "ev-pick"), chs = all.filter(function(x){ return inTab(x, pickCG); }); if (pickCG === "전체") chs = dateSorted(chs);
+      chs.forEach(function(x){ var b = add(el("button"), el("span", "", x.name || "이름 없음"), x.date ? el("small", "", x.date) : null);
+        b.addEventListener("click", function(){ closeModal(); done(x.c, x.cat); }); list.append(b); });
       if (!chs.length) list.append(el("p", "hint", "이 분류에는 아직 챕터가 없어요."));
       add(body, tabs, list);
     };
@@ -4591,7 +4593,7 @@ function renderPair(){
     if (!glTl) root.append(add(bar, chips, add(swBox, allSw)));
     if (editing && !noTl){
       var nr = el("div", "ep-row"), nl = el("label", "", "타임라인 이름"), ni;
-      if (tlChap(set)){ ni = el("span", "tl-fixed"); add(ni, el("b", "", tlLabel(set)), el("span", "hint", "이벤트 챕터 제목이라 바꿀 수 없어요")); }
+      if (tlChap(set)){ ni = el("span", "tl-fixed"); add(ni, el("b", "", tlLabel(set)), el("span", "hint", "챕터 제목이라 바꿀 수 없어요")); }
       else { ni = edit(set, "name", opt({ ph:"예: 본편, AU · 학원", max:30, on:function(){ var b = chips.querySelector('[aria-pressed="true"]'); if (b) b.textContent = set.name || "이름 없음"; var s2 = root.querySelector('.tls-set[aria-current="true"] span'); if (s2) s2.textContent = set.name || "이름 없음"; } }));
         ni.id = "tlName"; nl.htmlFor = "tlName"; }
       add(nr, nl, ni);
@@ -4618,8 +4620,8 @@ function renderPair(){
         card.append(tools);
         if (evCat && state.theme !== "glass"){
           var lr = el("div", "row"); lr.style.cssText = "margin-top:10px;flex-wrap:wrap";
-          lr.append(el("span", "hint", lc ? "연결된 이벤트 챕터 · " + (lc.name || "이름 없음") : "이벤트 챕터와 연결하면 그 챕터의 대사가 여기에 모여요"));
-          var lb = el("button", "link", lc ? "바꾸기" : "챕터 연결"); lb.addEventListener("click", function(){ pickEventChapter(function(c){ ev.ccat = evCat.id; ev.cid = c.id; touchPair(); renderPair(); }); }); lr.append(lb);
+          lr.append(el("span", "hint", lc ? "연결된 챕터 · " + (lc.name || "이름 없음") : "챕터와 연결하면 그 챕터의 대사가 여기에 모여요"));
+          var lb = el("button", "link", lc ? "바꾸기" : "챕터 연결"); lb.addEventListener("click", function(){ pickEventChapter(function(c, k){ ev.ccat = k; ev.cid = c.id; touchPair(); renderPair(); }); }); lr.append(lb);
           if (lc){ var ub = el("button", "link", "연결 해제"); ub.addEventListener("click", function(){ ev.ccat = ""; ev.cid = ""; touchPair(); renderPair(); }); lr.append(ub); }
           card.append(lr);
         }
@@ -4792,12 +4794,12 @@ function renderPair(){
             var make = function(){ closeModal(); addTl({ id:uid(), name:inp.value.trim(), ccat:"", cid:"", events:[] }); };
             go1.addEventListener("click", make); inp.addEventListener("keydown", function(ev){ if (ev.key === "Enter" && !ev.isComposing) make(); });
             add(body, el("p", "hint", "이름을 적어서 만들기"), add(r1, inp, go1));
-            if (evCat && evCat.chapters.length){
-              var go2 = el("button", "btn ghost", "이벤트 챕터에서 고르기");
-              go2.addEventListener("click", function(){ pickEventChapter(function(c){
-                if (pd.timelines.some(function(t){ return t.ccat === evCat.id && t.cid === c.id; })){ toast("이미 이 챕터로 만든 타임라인이 있어요"); return; }
-                addTl({ id:uid(), name:"", ccat:evCat.id, cid:c.id, events:[] }); }); });
-              add(body, el("p", "hint", "또는 이벤트 챕터를 골라서 만들기 · 제목은 챕터 제목으로 고정되고, 그 챕터의 대사를 장면에 넣을 수 있어요"), go2);
+            if (pickCats().length){
+              var go2 = el("button", "btn ghost", "메인 · 이벤트 챕터에서 고르기");
+              go2.addEventListener("click", function(){ pickEventChapter(function(c, k){
+                if (pd.timelines.some(function(t){ return t.ccat === k && t.cid === c.id; })){ toast("이미 이 챕터로 만든 타임라인이 있어요"); return; }
+                addTl({ id:uid(), name:"", ccat:k, cid:c.id, events:[] }); }); });
+              add(body, el("p", "hint", "또는 메인이나 이벤트 챕터를 골라서 만들기 · 제목은 챕터 제목으로 고정되고, 그 챕터의 대사를 장면에 넣을 수 있어요"), go2);
             }
             setTimeout(function(){ inp.focus(); }, 0);
           });
@@ -5026,11 +5028,11 @@ function renderPair(){
         var e = { id:uid(), title:"", date:"", desc:"", big:false, hollow:false, lines:[] }; set.events.push(e); tlOpen[e.id] = true; tlEdit = e.id; tlJust = { id:e.id, open:true }; touchPair(); renderPair();
         var f = root.querySelectorAll('[data-ev="' + e.id + '"] .tl-card input'); if (f[1]) f[1].focus(); });
       var evRow = add(el("div", "row"), ae); evRow.style.cssText = "margin-top:16px;flex-wrap:wrap"; ae.style.marginTop = "0";
-      if (evCat && evCat.chapters.length && !glTl){
-        var pe = el("button", "btn", "+ 이벤트 챕터에서 가져오기");
-        pe.addEventListener("click", function(){ pickEventChapter(function(c){
+      if (pickCats().length && !glTl){
+        var pe = el("button", "btn", "+ 챕터에서 가져오기");
+        pe.addEventListener("click", function(){ pickEventChapter(function(c, k){
           if (set.events.length >= 80){ toast("사건은 80개까지 넣을 수 있어요"); return; }
-          var e = { id:uid(), title:"", date:"", desc:"", big:false, hollow:false, lines:[], ccat:evCat.id, cid:c.id }; set.events.push(e); tlOpen[e.id] = true; tlEdit = e.id; tlJust = { id:e.id, open:true }; touchPair(); renderPair(); }); });
+          var e = { id:uid(), title:"", date:"", desc:"", big:false, hollow:false, lines:[], ccat:k, cid:c.id }; set.events.push(e); tlOpen[e.id] = true; tlEdit = e.id; tlJust = { id:e.id, open:true }; touchPair(); renderPair(); }); });
         evRow.append(pe);
       }
       root.append(evRow); }
