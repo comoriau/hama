@@ -2704,6 +2704,9 @@ html:has(body[data-theme="glass"][data-view="pair"]){overflow-x:clip}
 .tls-top .ed-lab{flex:1;font-size:calc(11px + var(--k1,1px));font-weight:500;letter-spacing:.04em;color:var(--tls-soft)}
 .tls-pm{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.75);border:1px solid #fff;color:var(--tls-ink)}
 .tls-pm:hover{background:#fff}
+.tls-pm.del{color:var(--tls-soft)}.tls-pm.del svg{width:17px;height:17px}.tls-pm.del:hover{color:#d6455d}
+.tls-pm.del.ask{width:auto;padding:0 15px;border-radius:19px;background:#d6455d;border-color:#d6455d;color:#fff;font-size:12.5px;font-weight:500;letter-spacing:normal;white-space:nowrap}
+.tls-top .del + .tls-pm{margin-left:-6px}
 .tls-desc{margin:14px 0 0;font-size:calc(14px + var(--k1,1px));line-height:1.8;color:var(--tls-ink);opacity:.85;white-space:pre-line;overflow-wrap:anywhere;text-align:justify;text-align-last:auto}
 .tls-msgs{display:flex;flex-direction:column;gap:4px;margin-top:18px}
 .tls-msg{display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:70%}
@@ -4840,8 +4843,8 @@ function renderPair(){
           pm.type = "button"; pm.setAttribute("aria-label", "접기"); pm.innerHTML = svgI("M5 12h14"); pm.addEventListener("click", toggle);
           var icEl = null; if (ic){ icEl = el("span", "tls-ic"); icEl.innerHTML = svgI(ic); }
           if (editing && tlEdit === e.id){
-            add(top, icEl, el("span", "ed-lab", "장면 " + pad(i + 1) + " 편집"), pm); card.append(top);
-            var cd = cardFor(e, i, null);
+            add(top, icEl, el("span", "ed-lab", "장면 " + pad(i + 1) + " 편집"), tlDel(e, set.events, function(){ delete tlOpen[e.id]; if (tlEdit === e.id) tlEdit = null; touchPair(); renderPair(); }), pm); card.append(top);
+            var cd = cardFor(e, i, null), oldX = cd && cd.querySelector('[aria-label="이 사건 삭제"]'); if (oldX) oldX.remove();   // the bin sits by the fold button instead
             if (cd){ var dIn = cd.querySelector("input"); if (dIn) dIn.style.display = "none"; var dTa = cd.querySelector("textarea"); if (dTa) dTa.replaceWith(richDesc(e)); card.append(cd); }   // theme 2 shows no dates
             var ib = el("div", "tls-led"), ig = el("div", "tls-icons"); ib.append(el("span", "", "아이콘"));
             [""].concat(Object.keys(TL_ICONS)).forEach(function(k){
@@ -9130,6 +9133,17 @@ function field(tag, cls, obj, key, o){ // text when viewing, input when editing
   if (editing) return add(el(tag, cls), edit(obj, key, o));
   if (!obj[key]) return o.empty ? el(tag, cls + " dim", o.empty) : null;
   return el(tag, cls, obj[key]);
+}
+function tlDel(e, list, after){   // delete an event: at once when it is empty, else after a second press
+  var b = el("button", "tls-pm del"), t = null, svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M9.5 7V4.5h5V7M6.8 7l.8 12.5h8.8l.8-12.5M10.2 10.8v5M13.8 10.8v5"/></svg>';
+  var rest = function(){ clearTimeout(t); b.classList.remove("ask"); b.innerHTML = svg; b.title = "이 사건 삭제"; b.setAttribute("aria-label", b.title); };
+  b.type = "button"; rest();
+  b.addEventListener("click", function(){
+    var has = (e.title || "").trim() || (e.desc || "").trim() || (e.lines || []).length || (e.notes || []).length;
+    if (has && !b.classList.contains("ask")){ b.classList.add("ask"); b.textContent = "정말 삭제"; b.title = "한 번 더 누르면 지워져요"; b.setAttribute("aria-label", "정말 삭제 · 한 번 더 누르면 지워져요"); t = setTimeout(rest, 3500); return; }
+    clearTimeout(t); var k = list.indexOf(e); if (k >= 0) list.splice(k, 1); after();
+  });
+  return b;
 }
 function xBtn(label, fn){ var b = el("button", "icon-btn", "×"); b.title = label; b.setAttribute("aria-label", label); b.addEventListener("click", fn); return b; }
 
