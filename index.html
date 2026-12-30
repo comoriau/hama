@@ -1558,6 +1558,9 @@ button.g-cal-it:hover{transform:translateY(-1px);box-shadow:0 8px 18px -12px rgb
 .g-cal-fb+.g-cal-eh{margin-top:6px}
 .g-cal-er{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:8px;border-radius:14px;background:rgba(255,255,255,.8);box-shadow:0 4px 14px -10px rgba(40,40,60,.3)}
 .g-cal-er+.g-cal-er{margin-top:6px}
+.g-ev-add.top{margin:0 0 8px}
+.g-cal-none{margin:6px 0;text-align:center;font-size:calc(10.5px + var(--k1,1px));color:var(--g-soft)}
+.g-cal-eh.sub{margin-top:6px}.g-cal-eh.sub b{font-weight:400;color:var(--g-soft)}
 .g-cal-er.picking{box-shadow:0 0 0 1.5px var(--c-fill)}
 .g-cal-er select,.g-cal-er input{box-sizing:border-box;min-width:0;height:28px;padding:0 7px;border-radius:9px;border:1px solid var(--g-line);background:#fff;color:var(--g-ink);font-size:calc(10.5px + var(--k1,1px));outline:0;font-family:inherit}
 .g-cal-er select:focus,.g-cal-er input:focus{border-color:var(--g-soft)}
@@ -7555,7 +7558,7 @@ function ntPick(){   // EDIT: choose which scenes and threads show on the home
   }, true);
 }
 /* ---------- theme 2: calendar card (character birthdays + event periods) ---------- */
-var calY = new Date().getFullYear(), calM = new Date().getMonth(), calSel = null, calPick = null, calOpen = { ev:false, bd:false }, calEvOpen = {};
+var calY = new Date().getFullYear(), calM = new Date().getMonth(), calSel = null, calPick = null, calOpen = { ev:false, bd:false, past:false }, calKeep = {}, calEvOpen = {};
 function calInk(hex){ // white or dark text on a coloured circle
   var n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
   return (r * 299 + g * 587 + b * 114) / 1000 > 170 ? "#1d1d20" : "#fff";
@@ -7735,16 +7738,28 @@ function drawCalEditor(ed){
   ed.textContent = "";
   var cal = state.cal;
   /* event periods */
-  var evBody = calFold(ed, "ev", "이벤트 기간", cal.evs.length);
-  cal.evs.forEach(function(ev, i){
-    var row = el("div", "g-cal-er ev" + (calPick && calPick.id === ev.id ? " picking" : ""));
+  /* newest first; what is already over folds away under "지난 이벤트". One touched since the page was opened stays put, so it can't vanish while its dates are being set */
+  var td = calToday(), old = [], act = [], newest = function(a, b){ var x = calEvRange(a), y = calEvRange(b); return !x || !y ? (x ? 1 : 0) - (y ? 1 : 0) : x[0] < y[0] ? 1 : x[0] > y[0] ? -1 : 0; };
+  cal.evs.forEach(function(ev){ var g = calEvRange(ev); (g && g[1] < td && !calKeep[ev.id] && !(calPick && calPick.id === ev.id) ? old : act).push(ev); });
+  act.sort(newest); old.sort(newest);
+  var evBody = calFold(ed, "ev", "이벤트 기간", act.length);
+  if (cal.evs.length < 100){
+    var ae = el("button", "g-ev-add top", "+ 이벤트 기간 추가"); ae.type = "button";
+    ae.addEventListener("click", function(){
+      var ne = { id:uid(), name:"", start:"", end:"" }; cal.evs.push(ne); calKeep[ne.id] = true; calOpen.ev = true; calPick = { id:ne.id, step:0 }; save(); renderGCal(true);
+      var ins = ed.querySelector('[data-cev="' + ne.id + '"] input[type=text]'); if (ins) ins.focus();
+    });
+    evBody.append(ae);
+  }
+  var evRow = function(ev, into){
+    var row = el("div", "g-cal-er ev" + (calPick && calPick.id === ev.id ? " picking" : "")); row.dataset.cev = ev.id;
     var nm = el("input"); nm.type = "text"; nm.maxLength = 60; nm.placeholder = "이벤트 이름"; nm.value = ev.name; nm.setAttribute("aria-label", "이벤트 이름");
     nm.addEventListener("input", function(){ ev.name = nm.value; save(); drawCalView($("gCal").querySelector(".g-cal-view")); });
     var dates = el("div", "g-cal-dt");
     var mk = function(key, lab){
       var x = el("input"); x.type = "date"; x.value = ev[key]; x.setAttribute("aria-label", lab);
       x.addEventListener("change", function(){
-        ev[key] = validDate(x.value) ? x.value : "";
+        ev[key] = validDate(x.value) ? x.value : ""; calKeep[ev.id] = true;
         if (ev.start && ev.end && ev.end < ev.start){ var t = ev.start; ev.start = ev.end; ev.end = t; }
         if (ev.start){ var d = calParse(ev.start); calY = d.getFullYear(); calM = d.getMonth(); calSel = ev.start; }
         save(); renderGCal(true);
@@ -7754,21 +7769,16 @@ function drawCalEditor(ed){
     add(dates, mk("start", "시작일"), el("span", "", "~"), mk("end", "마지막 날"));
     var acts = el("div", "g-cal-acts");
     var pk = el("button", "g-cal-pk", calPick && calPick.id === ev.id ? "고르는 중…" : "달력에서 고르기"); pk.type = "button";
-    pk.addEventListener("click", function(){ calPick = calPick && calPick.id === ev.id ? null : { id:ev.id, step:0 }; renderGCal(true); });
+    pk.addEventListener("click", function(){ calKeep[ev.id] = true; calPick = calPick && calPick.id === ev.id ? null : { id:ev.id, step:0 }; renderGCal(true); });
     var x = el("button", "g-ev-x", "×"); x.type = "button"; x.setAttribute("aria-label", "이 이벤트 기간 삭제"); x.title = "이 이벤트 기간 삭제";
-    x.addEventListener("click", function(){ cal.evs.splice(i, 1); if (calPick && calPick.id === ev.id) calPick = null; save(); renderGCal(true); });
+    x.addEventListener("click", function(){ cal.evs.splice(cal.evs.indexOf(ev), 1); if (calPick && calPick.id === ev.id) calPick = null; save(); renderGCal(true); });
     add(acts, pk, x);
     add(row, nm, dates, acts);
-    evBody.append(row);
-  });
-  if (cal.evs.length < 100){
-    var ae = el("button", "g-ev-add", "+ 이벤트 기간 추가"); ae.type = "button";
-    ae.addEventListener("click", function(){
-      var ne = { id:uid(), name:"", start:"", end:"" }; cal.evs.push(ne); calOpen.ev = true; calPick = { id:ne.id, step:0 }; save(); renderGCal(true);
-      var ins = ed.querySelectorAll(".g-cal-er.ev input[type=text]"); if (ins.length) ins[ins.length - 1].focus();
-    });
-    evBody.append(ae);
-  }
+    into.append(row);
+  };
+  act.forEach(function(ev){ evRow(ev, evBody); });
+  if (!act.length) evBody.append(el("p", "g-cal-none", "진행 중이거나 다가오는 이벤트가 없어요"));
+  if (old.length){ var ob = calFold(evBody, "past", "지난 이벤트", old.length); ob.previousSibling.classList.add("sub"); if (calOpen.past) old.forEach(function(ev){ evRow(ev, ob); }); }
   /* birthdays */
   var bdBody = calFold(ed, "bd", "캐릭터 생일", cal.bdays.length);
   cal.bdays.forEach(function(b, i){
