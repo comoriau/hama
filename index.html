@@ -514,6 +514,20 @@ button.lg-av:hover{border-color:var(--ink)}
 .lg-pal{position:sticky;bottom:14px;z-index:4;margin-top:22px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .lg-pal .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
 .lg-pal .lab{font-size:calc(9px + var(--k1,1px));font-weight:500;letter-spacing:normal;color:var(--muted)}
+/* a whole log pasted at once: text box on top, who is who, then how it will be split */
+.lp-ta{display:block;width:100%;box-sizing:border-box;min-height:170px;max-height:38vh;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:transparent;resize:vertical;outline:0;font-size:calc(13px + var(--k1,1px));line-height:1.6}
+.lp-ta:focus{border-color:var(--ink)}
+.lp-help{margin:10px 0 0!important;line-height:1.6!important}
+.lp-names{display:grid;gap:8px;margin-top:18px}
+.lp-names:empty,.lp-prev:empty{display:none}
+.lp-names label{display:flex;align-items:center;gap:12px;font-size:calc(12px + var(--k1,1px));font-weight:500}
+.lp-names label>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.lp-names select{max-width:62%;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.lp-prev{display:grid;gap:12px;margin-top:18px;padding-top:16px;border-top:1px dotted var(--line);font-size:calc(12.5px + var(--k1,1px));line-height:1.55}
+.lp-prev p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.lp-prev small{display:block;margin-bottom:2px;font-size:calc(10.5px + var(--k1,1px));font-weight:600;color:var(--muted)}
+.lp-prev .or{color:var(--muted);font-size:.92em}
+.lp-prev .warn small::after{content:" · 번역이나 원문 한쪽만 있어요";font-weight:400}
 .lg-empty{padding:28px 0;text-align:center;font-size:calc(12px + var(--k1,1px));color:var(--muted);border:1px dotted var(--line);border-radius:12px}
 .title-in{font-size:calc(20px + var(--k1,1px));font-weight:500;padding:6px 0;max-width:560px}
 .who-list{display:grid;gap:8px}
@@ -8422,7 +8436,7 @@ function pickLogPhoto(done, btn){
 }
 function renderBlocks(focusId, focusName){
   var box = $("lgBlocks"); if (!box) return; box.textContent = "";
-  if (!draft.blocks.length) box.append(el("div", "lg-empty", "아래 버튼으로 대사, 나레이션, 장소, 사진을 순서대로 쌓아 주세요."));
+  if (!draft.blocks.length) box.append(el("div", "lg-empty", "아래 버튼으로 대사, 나레이션, 장소, 사진을 순서대로 쌓아 주세요. 써 둔 글이 있으면 통째로 붙여넣어도 돼요."));
   draft.blocks.forEach(function(b, i){
     var row = el("div", "lg-row"), main; row.dataset.b = b.id;
     if (b.t === "say"){
@@ -8454,6 +8468,115 @@ function renderBlocks(focusId, focusName){
     var r = box.querySelector('[data-b="' + focusId + '"]'), f = r && r.querySelector(focusName ? ".lg-name input" : ".rich-l");
     if (f) f.focus(); else if (r) r.scrollIntoView({ block:"nearest" });
   }
+}
+/* a whole log pasted at once: name / translation lines / original lines, over and over */
+var lpText = "";   // kept until it goes in, so closing the pop-up by accident loses nothing
+function lpLang(l){
+  var ko = (l.match(/[\uac00-\ud7a3\u3131-\u318e]/g) || []).length, ja = (l.match(/[\u3041-\u309f\u30a1-\u30fa\u30fc-\u30ff\u3400-\u9fff\u3005]/g) || []).length;
+  return ko ? (ko >= ja ? "ko" : "ja") : ja ? "ja" : "";   // "" = only marks such as ……
+}
+function lpKey(n){ return n.replace(/[\s\u3000]+/g, ""); }
+function lpChar(n){   // a registered character by full name, or by the part people write (쿠구리)
+  var k = lpKey(n), pool = chars.slice().sort(function(a, b){ return (draft.chars.indexOf(b.id) >= 0) - (draft.chars.indexOf(a.id) >= 0); });
+  if (!k) return null;
+  return pool.find(function(c){ return lpKey(c.name || "") === k; }) ||
+    pool.find(function(c){ return (c.name || "").split(/[\s\u3000·・]+/).indexOf(k) >= 0; }) ||
+    (k.length > 1 && pool.find(function(c){ return lpKey(c.name || "").slice(-k.length) === k; })) || null;
+}
+function lpPairs(ls){   // one speaker's lines -> [{ko:[], ja:[]}], a new bubble each time the first language comes back
+  var g = ls.map(function(l){ return { l:l, k:lpLang(l) }; }), known = g.filter(function(x){ return x.k; });
+  if (!known.length){ var h = Math.ceil(g.length / 2); return [{ ko:ls.slice(0, h), ja:ls.slice(h) }]; }   // …… over ……
+  var first = known[0].k, other = first === "ko" ? "ja" : "ko", i = 0, j, n, A = 0, B = 0;
+  while (i < g.length){
+    if (g[i].k){ if (g[i].k === first){ if (B){ A = 0; B = 0; } A++; } else B++; i++; continue; }
+    for (j = i; j < g.length && !g[j].k; j++);
+    n = j - i; var prev = i ? g[i-1].k : first, next = j < g.length ? g[j].k : other, cut;
+    if (prev === next) cut = n;
+    else if (prev === first){   // first -> other: split so both sides end up as even as they can
+      var tail = 0; while (j + tail < g.length && g[j + tail].k === other) tail++;
+      cut = Math.max(0, Math.min(n, Math.round((tail + n - A) / 2)));
+    } else cut = Math.max(0, Math.min(n, A - B));
+    for (var q = 0; q < n; q++) g[i + q].k = q < cut ? prev : next;
+  }
+  var out = [], cur = null;
+  g.forEach(function(x, z){ if (!cur || (x.k === first && g[z-1].k !== first)) out.push(cur = { ko:[], ja:[] }); cur[x.k].push(x.l); });
+  return out;
+}
+function lpParse(text, as){   // as: {name: "c:<id>" | "n" (someone not registered) | "x" (not a name)}
+  var ls = text.normalize("NFC").replace(/\r\n?/g, "\n").split("\n").map(function(l){ return l.trim(); }).filter(Boolean);
+  var blocks = [], names = [], who = null, buf = [];
+  var mark = /^(나레이션|내레이션|지문|ナレーション)$/;
+  var run = function(a){ return a.length ? normRich({ text:a.join("\n") }) : []; };
+  var flush = function(){
+    if (buf.length) lpPairs(buf).forEach(function(p){
+      var b = { id:uid(), t:who ? "say" : "desc", c:"", name:"", runs:run(p.ko), oruns:run(p.ja), img:null, col:"" };
+      if (who){ b.c = who.c; b.name = who.c ? "" : who.name; }
+      blocks.push(b); });
+    buf = [];
+  };
+  var speaker = function(n){
+    var v = as[n], c = v && v.indexOf("c:") === 0 ? { id:v.slice(2) } : v === "n" ? null : lpChar(n);
+    if (!names.some(function(x){ return x.name === n; })) names.push({ name:n, c:c ? c.id : "" });
+    return { c:c ? c.id : "", name:n.slice(0, 40) };
+  };
+  ls.forEach(function(l, i){
+    var m;
+    if ((m = l.match(/^(?:-{3,}|={3,}|\*{3,})\s*(.*?)\s*[-=*]*$/))){ flush(); who = null; blocks.push({ id:uid(), t:"div", c:"", name:"", runs:run(m[1] ? [m[1]] : []), oruns:[], img:null, col:"" }); return; }
+    if ((m = l.match(/^(?:(?:장소|場所)\s*[:：]|📍|@)\s*(.+)$/u))){ flush(); who = null; blocks.push({ id:uid(), t:"loc", c:"", name:"", runs:run([m[1]]), oruns:[], img:null, col:"" }); return; }
+    var bare = l.replace(/\s*[:：]$/, "");
+    if (mark.test(bare)){ flush(); who = null; return; }
+    if (as[bare] !== "x" && bare.length <= 24){
+      if (lpChar(bare)){ flush(); who = speaker(bare); return; }
+      // not registered: a short Korean line with no marks, right after a finished line, with its translation next
+      var before = i ? lpLang(ls[i-1]) : "ja", after = i + 1 < ls.length ? lpLang(ls[i+1]) : "ja";
+      if (as[bare] || (bare.length <= 12 && /^[\uac00-\ud7a3A-Za-z0-9·&?\s]+$/.test(bare) && lpLang(bare) === "ko" && before !== "ko" && after !== "ja")){ flush(); who = speaker(bare); return; }
+    }
+    if ((m = l.match(/^([^:：]{1,24}?)\s*[:：]\s*(.+)$/)) && (mark.test(m[1]) || (as[m[1]] !== "x" && lpChar(m[1])))){ flush(); who = mark.test(m[1]) ? null : speaker(m[1]); buf.push(m[2]); return; }
+    buf.push(l);
+  });
+  flush();
+  return { blocks:blocks, names:names };
+}
+function openLogPaste(){
+  openModal("통째로 붙여넣기", function(body, w){
+    var as = {}, res = { blocks:[], names:[] }, dropped = [];
+    var ta = el("textarea", "lp-ta"), help = el("p", "hint lp-help", "이름 → 번역 → 원문 순서로 붙여넣어 주세요. 같은 사람 말이 이어지면 이름은 한 번만 써도 돼요. 나레이션은 이름 자리에 '나레이션', 장소는 '장소: 이름', 구분선은 '---'이라고 써 주세요.");
+    ta.id = "lpText"; ta.value = lpText; ta.placeholder = "쿠구리\n번역\n原文"; ta.setAttribute("aria-label", "붙여넣을 로그");
+    var names = el("div", "lp-names"), prev = el("div", "lp-prev"), count = el("span", "hint"), ok = el("button", "btn solid", "로그에 넣기"); ok.id = "lpOk";
+    var draw = function(){
+      res = lpParse(lpText, as); names.textContent = ""; prev.textContent = "";
+      res.names.concat(dropped.filter(function(n){ return as[n] === "x"; }).map(function(n){ return { name:n, x:true }; })).forEach(function(n){
+        var lab = el("label"), se = el("select"), op = function(v, t){ var o = el("option", "", t); o.value = v; se.append(o); };
+        chars.forEach(function(c){ op("c:" + c.id, c.name || "이름 없음"); });
+        op("n", "등록 안 된 인물"); op("x", "이름 아님 (대사예요)");
+        se.value = n.x ? "x" : n.c ? "c:" + n.c : "n";
+        se.addEventListener("change", function(){ as[n.name] = se.value; if (dropped.indexOf(n.name) < 0) dropped.push(n.name); draw(); });
+        names.append(add(lab, el("span", "", n.name), se));
+      });
+      res.blocks.forEach(function(b){
+        var one = el("div"), t = blockText(b), o = origText(b), two = b.t === "say" || b.t === "desc";
+        if (two && !(t && o)) one.className = "warn";
+        one.append(el("small", "", b.t === "say" ? speakerOf(b).name : b.t === "desc" ? "나레이션" : b.t === "loc" ? "장소" : "구분선"));
+        if (t) one.append(el("p", "", t)); if (o){ var op2 = el("p", "or", o); op2.lang = "ja"; one.append(op2); }
+        prev.append(one);
+      });
+      var room = 600 - draft.blocks.length, n = res.blocks.length;
+      count.textContent = !n ? "" : n > room ? n + "개 · 지금은 " + room + "개까지만 넣을 수 있어요" : n + "개로 나뉘었어요";
+      ok.disabled = !n || n > room;
+    };
+    var tm; ta.addEventListener("input", function(){ lpText = ta.value; clearTimeout(tm); tm = setTimeout(draw, 120); });
+    ok.addEventListener("click", function(){
+      clearTimeout(tm); draw(); if (ok.disabled) return;
+      var n = res.blocks.length, y = window.scrollY;
+      res.blocks.forEach(function(b){
+        if (b.c && draft.chars.indexOf(b.c) < 0) draft.chars.push(b.c);
+        var o = b.t === "say" && !b.c && draft.blocks.find(function(x){ return sameNamed(b, x) && (x.img || x.col); }); if (o){ b.img = o.img; b.col = o.col; }
+        draft.blocks.push(b); });
+      lpText = ""; closeModal(); renderWrite(); window.scrollTo(0, y); toast(n + "개를 넣었어요. 저장을 눌러야 올라가요");
+    });
+    add(body, ta, help, names, prev); w.append(add(el("div", "modal-foot"), count, ok)); draw();
+  }, true);
+  var t = $("lpText"); if (t) t.focus();
 }
 function logEditor(){
   var sec = el("section", "f-sec"), ti = edit(draft, "title", { ph:"로그 제목 (비워도 돼요)", max:120, cls:"title-in", touch:function(){} });
@@ -8487,6 +8610,7 @@ function logEditor(){
     assets.upload(file).then(function(a){ pb.disabled = false; pb.textContent = "+ 사진"; sessionUrls[a.id] = a.url; put(a.id); },
       function(){ pb.disabled = false; pb.textContent = "+ 사진"; toast("사진을 올리지 못했어요. 다시 시도해 주세요"); });
   });
+  var lp = el("button", "btn", "+ 통째로 붙여넣기"); lp.id = "lgPaste"; lp.addEventListener("click", openLogPaste); pal.append(lp);
   var keep = function(e){ e.preventDefault(); };   // don't let the button steal the text selection
   add(pal, el("span", "brk"), el("span", "lab", "선택한 글자"));
   [["B", "굵게", function(){ fmt("b"); }], ["A−", "작게", function(){ fmt("s", -1); }], ["A+", "크게", function(){ fmt("s", 1); }]].forEach(function(t){
