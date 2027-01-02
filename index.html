@@ -2125,6 +2125,40 @@ button.mp-card:hover{border-color:color-mix(in oklab,var(--muted) 60%,transparen
 .mp-shot{position:relative;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .mp-shot::before{content:"";position:absolute;inset:-12px -10px}
 .mp-shot:disabled{opacity:.45}
+/* reading list: stories picked on the Map, in the order they should be read, saved as one tall picture */
+.mpk-n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;border:1.5px dashed var(--mp-cline);font-size:calc(11.5px + var(--k1,1px));font-weight:600;color:#fff}
+.mp-tr.pk .mpk-n{border:0;background:var(--mp-acc)}
+.mp-tr.pk .mp-card,.mapv.glass .mp-tr.pk .mp-card{border-color:var(--mp-acc)}
+.mpk-bar,.mapv.glass>.mpk-bar{position:sticky;bottom:18px;z-index:5}
+.mpk-bar{display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;box-sizing:border-box;margin:26px auto 0;padding:10px 12px 10px 18px;border:1px solid var(--line);border-radius:999px;background:var(--panel);box-shadow:0 18px 40px -18px rgba(40,40,70,.45);font-size:calc(12px + var(--k1,1px))}
+.mpk-bar>span{margin-right:8px;font-weight:500;white-space:nowrap}
+.mpk-bar .btn{white-space:nowrap}
+.mpk-list{display:grid;gap:10px;margin-top:16px}
+.mpk-it{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.mpk-it .mpk-n{border:0;background:var(--mp-acc)}
+.mpk-it strong{font-size:calc(12.5px + var(--k1,1px));font-weight:500;overflow-wrap:anywhere}
+.mpk-it .mp-tag{margin-right:8px}
+.mpk-it .ed{grid-column:2 / -1;width:100%;box-sizing:border-box;font-size:calc(12px + var(--k1,1px))}
+.mpk-ops{display:flex;align-items:center;gap:16px;margin-top:14px}
+/* the picture itself: always laid out at phone width, whatever screen it is made on */
+.mpr{width:600px;box-sizing:border-box;padding:44px 36px 40px;background:color-mix(in oklab,var(--tone) 7%,#fff);color:var(--ink)}
+.mpr-top{padding:0 0 26px 2px}
+.mpr-top small{display:block;font-size:12px;font-weight:500;letter-spacing:.14em;color:var(--muted)}
+.mpr-top h2{margin:8px 0 0;font-size:27px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.mpr-row{position:relative;display:flex;align-items:flex-start;padding-bottom:14px}
+.mpr-row:last-child{padding-bottom:0}
+.mpr-line{position:absolute;left:16px;top:30px;bottom:-14px;width:2px;background:color-mix(in oklab,var(--mp-acc) 34%,#fff)}
+.mpr-row:last-child .mpr-line{display:none}
+.mpr-n{position:relative;flex:none;width:34px;height:34px;margin-top:13px;border-radius:50%;display:grid;place-items:center;background:var(--mp-acc);color:#fff;font-size:15px;font-weight:600;line-height:1}
+.mpr-card{flex:1;min-width:0;min-height:60px;box-sizing:border-box;margin-left:16px;padding:13px 16px;border:1px solid color-mix(in oklab,var(--tone) 20%,#fff);border-radius:16px;background:#fff}
+.mpr-meta{display:flex;align-items:center;gap:8px;min-height:22px}
+.mpr-meta .mp-tag{font-size:12px;padding:3px 9px}
+.mpr-meta time{font-size:12px;color:var(--muted)}
+.mpr-main{display:flex;align-items:center;gap:12px;margin-top:6px}
+.mpr-main strong{flex:1;min-width:0;font-size:17px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.mpr-main .mp-face.sm{width:36px;height:36px;margin-left:-8px;font-size:13px}
+.mpr-main .mp-face.sm:first-child{margin-left:0}
+.mpr-note{margin:8px 0 0;font-size:14px;line-height:1.55;color:color-mix(in oklab,var(--muted) 60%,var(--ink));overflow-wrap:anywhere}
 .mp-shoth{overflow:visible}
 .mp-shoth,.mp-shoth *{font-family:"Pretendard KR X","Pretendard JP X","Pretendard KR","Pretendard JP Variable",sans-serif!important;animation:none!important;transition:none!important}
 .mp-shoth .mp-tr{padding:0!important}
@@ -9849,6 +9883,7 @@ function renderMap(){
   root.append(backBtn("HOME", "home"));
   var mm = state.menu.items.find(function(x){ return x.id === "map"; });
   root.append(add(el("div", "mp-head"), add(el("div"), el("h1", "page-title", (mm && mm.name) || "Map"), el("p", "page-sub", "Timeline"))));
+  if (mpkCan() && mapData.stories.length && !mpk.on){ var pb = el("button", "btn", "추천 순서 만들기"); pb.type = "button"; pb.id = "mpkGo"; pb.addEventListener("click", function(){ mpk.on = true; mapOpenSt = null; renderMap(); }); root.querySelector(".mp-head").append(pb); }
   if (editing) root.append(mpEditBar());
   if (mapRef && !mapLoaded){ root.append(el("div", "mp-empty", "불러오는 중…")); return; }
   if (!mapData.stories.length && !mapData.parts.length){
@@ -9857,6 +9892,7 @@ function renderMap(){
   }
   root.append(mpFilterBar());
   mpTimeView(root);
+  if (mpkOn()){ root.append(mpkBar()); mpkPaint(); }
   window.scrollTo(0, sy);
 }
 function mpFilterBar(){
@@ -9993,6 +10029,81 @@ function mpShot(s, btn){
       y.shadowColor = "transparent"; y.drawImage(cv, pad, pad);
       return Promise.resolve(o);
     }, fileName(s.title || "story"), (s.title || "스토리") + " 카드");
+  }).then(done, function(){ done(); toast("이미지를 만들지 못했어요. 다시 시도해 주세요"); });
+}
+/* ---- reading list: tap stories in the order a friend should read them, then save that order as one picture ----
+   Kept in this browser only (localStorage "mapPick"): { on, t:title, d:show dates, l:[{ id, n:a few words }] } */
+var mpk = { on:false, t:"", d:true, l:[] };
+try{ var mpk0 = JSON.parse(localStorage.getItem("mapPick") || "null"); if (mpk0 && Array.isArray(mpk0.l)) mpk = { on:false, t:mpStr(mpk0.t, 60), d:mpk0.d !== false, l:mpk0.l.filter(function(x){ return x && typeof x.id === "string"; }).map(function(x){ return { id:x.id, n:mpStr(x.n, 120) }; }) }; }catch(e){}
+function mpkKeep(){ try{ localStorage.setItem("mapPick", JSON.stringify({ t:mpk.t, d:mpk.d, l:mpk.l })); }catch(e){} }
+function mpkCan(){ return meOwner || !window.claude; }
+function mpkOn(){ return mpk.on && mpkCan(); }
+function mpkList(){ return mpk.l.filter(function(x){ return mpById(x.id); }); }   // a story deleted since is skipped
+function mpkPaint(){   // numbers on the rows and the count, in place
+  var l = mpkList();
+  document.querySelectorAll("#mapv .mp-tr").forEach(function(r){
+    var i = l.findIndex(function(x){ return x.id === r.dataset.sid; }), n = r.querySelector(".mpk-n"); if (!n) return;
+    r.classList.toggle("pk", i >= 0); n.textContent = i >= 0 ? String(i + 1) : ""; r.querySelector(".mp-card").setAttribute("aria-pressed", String(i >= 0)); });
+  var b = document.querySelector("#mapv .mpk-bar"); if (!b) return;
+  b.firstChild.textContent = l.length ? l.length + "개 골랐어요" : "읽을 순서대로 눌러 주세요"; b.querySelector(".solid").disabled = !l.length;
+}
+function mpkTap(s){
+  var i = mpk.l.findIndex(function(x){ return x.id === s.id; });
+  if (i >= 0) mpk.l.splice(i, 1); else mpk.l.push({ id:s.id, n:"" });
+  mpkKeep(); mpkPaint();
+}
+function mpkBar(){
+  var b = el("div", "mpk-bar"), go = el("button", "btn solid", "다음"), no = el("button", "btn", "닫기"); go.type = no.type = "button";
+  go.addEventListener("click", mpkOpen); no.addEventListener("click", function(){ mpk.on = false; renderMap(); });
+  return add(b, el("span"), go, no);
+}
+function mpkOpen(){
+  openModal("추천 순서", function(body, w){
+    var ti = el("input", "ed"), list = el("div", "mpk-list"), ops = el("div", "mpk-ops"), sw = el("label", "switch"), cb = el("input"), so = el("button", "link", "공개일 순서로"), cl = el("button", "link", "모두 비우기"), ok = el("button", "btn solid", "이미지 만들기"), count = el("span", "hint");
+    ti.value = mpk.t; ti.maxLength = 60; ti.placeholder = "제목 (비워도 돼요)"; ti.style.width = "100%"; ti.setAttribute("aria-label", "제목"); ti.addEventListener("input", function(){ mpk.t = ti.value; mpkKeep(); });
+    cb.type = "checkbox"; cb.checked = mpk.d; cb.addEventListener("change", function(){ mpk.d = cb.checked; mpkKeep(); }); add(sw, cb, el("i"), document.createTextNode("공개일 넣기"));
+    so.type = cl.type = ok.type = "button"; ok.id = "mpkOk";
+    var chg = function(){ mpkKeep(); mpkPaint(); draw(); };
+    so.addEventListener("click", function(){ mpk.l = mpkList().sort(function(a, b){ return mpOrder(mpById(a.id), mpById(b.id)); }); chg(); });
+    var sure = false; cl.addEventListener("click", function(){ if (!sure){ sure = true; cl.textContent = "한 번 더 누르면 비워져요"; return; } mpk.l = []; mpk.t = ""; mpkKeep(); mpkPaint(); closeModal(); });
+    var draw = function(){
+      list.textContent = ""; mpk.l = mpkList(); count.textContent = mpk.l.length + "개"; ok.disabled = !mpk.l.length;
+      mpk.l.forEach(function(x, i){
+        var s = mpById(x.id), no = el("input", "ed"), tt = el("div");
+        add(tt, el("span", "mp-tag k mp-k " + mpKc(s), mpSub(s) || MP_KINDS[s.kind]), el("strong", "", s.title || "제목 없음"));
+        no.value = x.n; no.maxLength = 120; no.placeholder = "한마디 (비워도 돼요)"; no.setAttribute("aria-label", (s.title || "스토리") + " 한마디"); no.addEventListener("input", function(){ x.n = no.value; mpkKeep(); });
+        list.append(add(el("div", "mpk-it"), el("span", "mpk-n", String(i + 1)), tt, add(el("div", "row"),
+          mini("↑", "위로", i === 0, function(){ mpk.l.splice(i - 1, 0, mpk.l.splice(i, 1)[0]); chg(); }), mini("↓", "아래로", i === mpk.l.length - 1, function(){ mpk.l.splice(i + 1, 0, mpk.l.splice(i, 1)[0]); chg(); }), mini("×", "빼기", false, function(){ mpk.l.splice(i, 1); chg(); })), no));
+      });
+    };
+    ok.addEventListener("click", function(){ mpkShot(ok); });
+    add(body, ti, add(ops, sw, so, cl), list); w.append(add(el("div", "modal-foot"), count, ok)); draw();
+  }, true);
+}
+function mpkShot(btn){
+  var l = mpkList(), host = el("div", "gx-host mp-shoth"), pg = el("div", "mpr"), top = el("div", "mpr-top"), label = btn.textContent; if (!l.length || btn.disabled) return;
+  btn.disabled = true; btn.textContent = "만드는 중…";
+  add(top, el("small", "", "READING ORDER"), mpk.t.trim() ? el("h2", "", mpk.t.trim()) : null); pg.append(top);
+  l.forEach(function(x, i){
+    var s = mpById(x.id), lead = mpCenter(s), meta = add(el("div", "mpr-meta"), el("span", "mp-tag k mp-k " + mpKc(s), mpSub(s) || MP_KINDS[s.kind]));
+    (s.grp || []).forEach(function(g){ meta.append(el("span", "mp-tag grp" + mpGc(g), g)); });
+    if (mpk.d && s.rel) meta.append(el("time", "", mpYMD(s.rel)));
+    pg.append(add(el("div", "mpr-row"), el("span", "mpr-line"), el("span", "mpr-n", String(i + 1)),
+      add(el("div", "mpr-card"), meta, add(el("div", "mpr-main"), el("strong", "", s.title || "제목 없음"), lead.length ? mpFaces(lead, 5) : null), x.n.trim() ? el("p", "mpr-note", x.n.trim()) : null)));
+  });
+  host.append(pg); $("mapv").append(host);
+  var pics = new Map(), jobs = [].slice.call(host.querySelectorAll("img")).map(function(n){ return shotImg(n.dataset.shOrig || n.src).then(function(i){ pics.set(n, i); }); });
+  var words = host.textContent, ws = {}; host.querySelectorAll("*").forEach(function(n){ ws[getComputedStyle(n).fontWeight] = 1; });
+  if (document.fonts && document.fonts.load) Object.keys(ws).forEach(function(f){ ["Pretendard KR X", "Pretendard JP X"].forEach(function(n){ jobs.push(document.fonts.load(f + ' 40px "' + n + '"', words).catch(function(){})); }); });
+  var done = function(){ host.remove(); btn.disabled = false; btn.textContent = label; };
+  Promise.all(jobs).then(function(){ return new Promise(function(res){ requestAnimationFrame(function(){ requestAnimationFrame(res); }); }); }).then(function(){
+    var r = pg.getBoundingClientRect(), w = r.width, h = r.height, k0 = Math.min(3, Math.sqrt(16e6 / (w * h)), 16000 / h);   // phones refuse canvases past about 16.7 million pixels
+    return pngSave(function(scale){
+      var k = k0 * scale, cv = document.createElement("canvas"), x = cv.getContext("2d"); cv.width = Math.floor(w * k); cv.height = Math.floor(h * k);
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+      drawDomBoxes(x, pg, r, k, pics); drawDomText(x, pg, r, k);
+      return Promise.resolve(cv);
+    }, fileName(mpk.t.trim() || "추천 순서"), "추천 순서");
   }).then(done, function(){ done(); toast("이미지를 만들지 못했어요. 다시 시도해 주세요"); });
 }
 function shotImg(u){   // a copy of a page photo that a canvas may use
@@ -10160,7 +10271,8 @@ function mpTimeView(root){
       (s.grp || []).forEach(function(g){ tags.append(el("span", "mp-tag grp" + mpGc(g), g)); });
       var lead = mpCenter(s);
       add(c, el("span", "mp-tag k mp-lead", mpSub(s) || MP_KINDS[s.kind]), add(el("span", "mp-tt"), el("strong", "", s.title || "제목 없음"), tags.childNodes.length ? tags : null), lead.length ? mpFaces(lead, 5) : null);
-      row.dataset.sid = s.id; c.setAttribute("aria-expanded", String(mapOpenSt === s.id)); c.addEventListener("click", function(){ mpToggle(s, row); });
+      row.dataset.sid = s.id; c.setAttribute("aria-expanded", String(mapOpenSt === s.id)); c.addEventListener("click", function(){ if (mpkOn()) mpkTap(s); else mpToggle(s, row); });
+      if (mpkOn()){ c.removeAttribute("aria-expanded"); c.prepend(el("span", "mpk-n")); }
       if (readsOn && mrMine(s.id)) row.classList.add("read");
       add(row, add(el("div", "mp-td"), el("b", "", d1), el("small", "", d2)), el("span", "mp-tdot" + (s.key ? " key" : "")), c);
       tl.append(row); if (mapOpenSt === s.id){ row.classList.add("open"); tl.append(mpPane(s)); }
