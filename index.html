@@ -2151,13 +2151,15 @@ button.mp-card:hover{border-color:color-mix(in oklab,var(--muted) 60%,transparen
 .mpr-row:last-child .mpr-line{display:none}
 .mpr-n{position:relative;flex:none;width:34px;height:34px;margin-top:13px;border-radius:50%;display:grid;place-items:center;background:var(--mp-acc);color:#fff;font-size:15px;font-weight:600;line-height:1}
 .mpr-card{flex:1;min-width:0;min-height:60px;box-sizing:border-box;margin-left:16px;padding:13px 16px;border:1px solid color-mix(in oklab,var(--tone) 20%,#fff);border-radius:16px;background:#fff}
-.mpr-meta{display:flex;align-items:center;gap:8px;min-height:22px}
+.mpr-meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;min-height:22px}
+.mpr-meta>*{white-space:nowrap}
 .mpr-meta .mp-tag{font-size:12px;padding:3px 9px}
 .mpr-meta time{font-size:12px;color:var(--muted)}
-.mpr-main{display:flex;align-items:center;gap:12px;margin-top:6px}
-.mpr-main strong{flex:1;min-width:0;font-size:17px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
-.mpr-main .mp-face.sm{width:36px;height:36px;margin-left:-8px;font-size:13px}
-.mpr-main .mp-face.sm:first-child{margin-left:0}
+.mpr-main{display:flex;align-items:center;gap:14px}
+.mpr-main>div{flex:1;min-width:0}
+.mpr-main strong{display:block;margin-top:6px;font-size:17px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.mpr-main .mp-face.sm{width:58px;height:58px;margin-left:-12px;font-size:18px}
+.mpr-main.many .mp-face.sm{width:44px;height:44px;font-size:14px}   /* four or more: leave the title some room */
 .mpr-note{margin:8px 0 0;font-size:14px;line-height:1.55;color:color-mix(in oklab,var(--muted) 60%,var(--ink));overflow-wrap:anywhere}
 .mpr.white{background:#fff}
 .mpr.white .mpr-card{border-color:color-mix(in oklab,var(--mp-acc) 24%,#fff)}   /* white on white: the card edge has to carry it */
@@ -2171,6 +2173,9 @@ button.mp-card:hover{border-color:color-mix(in oklab,var(--muted) 60%,transparen
 .mpr-card.side.cov .mpr-pic{width:62px;aspect-ratio:5/7;border-radius:8px}
 .mpr-card.side.cov.tall .mpr-pic{width:128px;border-radius:10px}
 .mpr-card.side .mpr-main strong{font-size:16px}
+.mpr-card.side:not(.cov) .mpr-main .mp-face.sm{width:46px;height:46px;margin-left:-12px;font-size:15px}
+.mpr-card.side:not(.cov) .mpr-main.many .mp-face.sm{width:34px;height:34px;font-size:12px}
+.mpr-card .mpr-main .mp-faces .mp-face.sm:first-child{margin-left:0!important}
 .mpk-ops .mp-chip{padding:5px 12px}
 .mpk-ops .mp-faces{align-items:center}
 .mp-shoth{overflow:visible}
@@ -10113,7 +10118,7 @@ function mpkShot(btn){
     if (s.img && mpk.p !== "none"){ pic = el("img", "mpr-pic"); pic.alt = ""; pic.src = imgSrc(s.img.id); card.className += cov ? " side cov" + (mpk.p === "big" ? " tall" : "") : mpk.p === "big" ? " big" : " side"; }
     if (mpk.d && s.rel) meta.append(el("time", "", mpYMD(s.rel)));
     pg.append(add(el("div", "mpr-row"), el("span", "mpr-line"), el("span", "mpr-n", String(i + 1)),
-      add(card, pic, add(el("div", "mpr-tx"), meta, add(el("div", "mpr-main"), el("strong", "", s.title || "제목 없음"), lead.length ? mpFaces(lead, 5) : null), x.n.trim() ? el("p", "mpr-note", x.n.trim()) : null))));
+      add(card, pic, add(el("div", "mpr-tx"), add(el("div", "mpr-main" + (lead.length > 3 ? " many" : "")), add(el("div"), meta, el("strong", "", s.title || "제목 없음")), lead.length ? mpFaces(lead, 5) : null), x.n.trim() ? el("p", "mpr-note", x.n.trim()) : null))));
   });
   host.append(pg); $("mapv").append(host);
   var pics = new Map(), jobs = [].slice.call(host.querySelectorAll("img")).map(function(n){ return shotImg(n.dataset.shOrig || n.src).then(function(i){ pics.set(n, i); }, function(e){   // a story picture that won't load is left out; the rest is still saved
