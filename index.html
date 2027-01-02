@@ -2159,6 +2159,8 @@ button.mp-card:hover{border-color:color-mix(in oklab,var(--muted) 60%,transparen
 .mpr-main .mp-face.sm{width:36px;height:36px;margin-left:-8px;font-size:13px}
 .mpr-main .mp-face.sm:first-child{margin-left:0}
 .mpr-note{margin:8px 0 0;font-size:14px;line-height:1.55;color:color-mix(in oklab,var(--muted) 60%,var(--ink));overflow-wrap:anywhere}
+.mpr.white{background:#fff}
+.mpr.white .mpr-card{border-color:color-mix(in oklab,var(--mp-acc) 24%,#fff)}   /* white on white: the card edge has to carry it */
 .mpr-tx{flex:1;min-width:0}
 .mpr-pic{display:block;flex:none;object-fit:cover;background:var(--fill)}
 .mpr-card.big{padding:0;overflow:hidden}
@@ -10044,10 +10046,10 @@ function mpShot(s, btn){
   }).then(done, function(){ done(); toast("이미지를 만들지 못했어요. 다시 시도해 주세요"); });
 }
 /* ---- reading list: tap stories in the order a friend should read them, then save that order as one picture ----
-   Kept in this browser only (localStorage "mapPick"): { on, t:title, d:show dates, p:pictures "big" / "small" / "none", l:[{ id, n:a few words }] } */
-var mpk = { on:false, t:"", d:true, p:"big", l:[] };
-try{ var mpk0 = JSON.parse(localStorage.getItem("mapPick") || "null"); if (mpk0 && Array.isArray(mpk0.l)) mpk = { on:false, t:mpStr(mpk0.t, 60), d:mpk0.d !== false, p:["small", "none"].indexOf(mpk0.p) >= 0 ? mpk0.p : "big", l:mpk0.l.filter(function(x){ return x && typeof x.id === "string"; }).map(function(x){ return { id:x.id, n:mpStr(x.n, 120) }; }) }; }catch(e){}
-function mpkKeep(){ try{ localStorage.setItem("mapPick", JSON.stringify({ t:mpk.t, d:mpk.d, p:mpk.p, l:mpk.l })); }catch(e){} }
+   Kept in this browser only (localStorage "mapPick"): { on, t:title, d:show dates, p:pictures "big" / "small" / "none", w:white background, l:[{ id, n:a few words }] } */
+var mpk = { on:false, t:"", d:true, p:"big", w:false, l:[] };
+try{ var mpk0 = JSON.parse(localStorage.getItem("mapPick") || "null"); if (mpk0 && Array.isArray(mpk0.l)) mpk = { on:false, t:mpStr(mpk0.t, 60), d:mpk0.d !== false, p:["small", "none"].indexOf(mpk0.p) >= 0 ? mpk0.p : "big", w:mpk0.w === true, l:mpk0.l.filter(function(x){ return x && typeof x.id === "string"; }).map(function(x){ return { id:x.id, n:mpStr(x.n, 120) }; }) }; }catch(e){}
+function mpkKeep(){ try{ localStorage.setItem("mapPick", JSON.stringify({ t:mpk.t, d:mpk.d, p:mpk.p, w:mpk.w, l:mpk.l })); }catch(e){} }
 function mpkCan(){ return meOwner || !window.claude; }
 function mpkOn(){ return mpk.on && mpkCan(); }
 function mpkList(){ return mpk.l.filter(function(x){ return mpById(x.id); }); }   // a story deleted since is skipped
@@ -10075,10 +10077,14 @@ function mpkOpen(){
     ti.value = mpk.t; ti.maxLength = 60; ti.placeholder = "제목 (비워도 돼요)"; ti.style.width = "100%"; ti.setAttribute("aria-label", "제목"); ti.addEventListener("input", function(){ mpk.t = ti.value; mpkKeep(); });
     cb.type = "checkbox"; cb.checked = mpk.d; cb.addEventListener("change", function(){ mpk.d = cb.checked; mpkKeep(); }); add(sw, cb, el("i"), document.createTextNode("공개일 넣기"));
     so.type = cl.type = ok.type = "button"; ok.id = "mpkOk";
-    var pw = el("div", "mp-faces"), pr = el("div", "mpk-ops"); pw.append(el("span", "hint", "스토리 사진"));
-    [["big", "크게"], ["small", "작게"], ["none", "없이"]].forEach(function(o){ var b = el("button", "mp-chip", o[1]); b.type = "button"; b.dataset.p = o[0]; b.setAttribute("aria-pressed", String(mpk.p === o[0]));
-      b.addEventListener("click", function(){ mpk.p = o[0]; mpkKeep(); pw.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed", String(x === b)); }); draw(); }); pw.append(b); });
-    pr.append(pw);
+    var pr = el("div", "mpk-ops"); pr.style.flexWrap = "wrap";
+    var pick = function(name, key, opts){   // a label and a few chips, one of them on
+      var r = el("div", "mp-faces"); r.append(el("span", "hint", name));
+      opts.forEach(function(o){ var b = el("button", "mp-chip", o[1]); b.type = "button"; b.dataset[key] = String(o[0]); b.setAttribute("aria-pressed", String(mpk[key] === o[0]));
+        b.addEventListener("click", function(){ mpk[key] = o[0]; mpkKeep(); r.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed", String(x === b)); }); draw(); }); r.append(b); });
+      pr.append(r);
+    };
+    pick("스토리 사진", "p", [["big", "크게"], ["small", "작게"], ["none", "없이"]]); pick("배경", "w", [[false, "연한 색"], [true, "흰색"]]);
     var chg = function(){ mpkKeep(); mpkPaint(); draw(); };
     so.addEventListener("click", function(){ mpk.l = mpkList().sort(function(a, b){ return mpOrder(mpById(a.id), mpById(b.id)); }); chg(); });
     var sure = false; cl.addEventListener("click", function(){ if (!sure){ sure = true; cl.textContent = "한 번 더 누르면 비워져요"; return; } mpk.l = []; mpk.t = ""; mpkKeep(); mpkPaint(); closeModal(); });
@@ -10097,7 +10103,7 @@ function mpkOpen(){
   }, true);
 }
 function mpkShot(btn){
-  var l = mpkList(), host = el("div", "gx-host mp-shoth"), pg = el("div", "mpr"), top = el("div", "mpr-top"), label = btn.textContent, lost = 0; if (!l.length || btn.disabled) return;
+  var l = mpkList(), host = el("div", "gx-host mp-shoth"), pg = el("div", "mpr" + (mpk.w ? " white" : "")), top = el("div", "mpr-top"), label = btn.textContent, lost = 0; if (!l.length || btn.disabled) return;
   btn.disabled = true; btn.textContent = "만드는 중…";
   add(top, el("small", "", "READING ORDER"), mpk.t.trim() ? el("h2", "", mpk.t.trim()) : null); pg.append(top);
   l.forEach(function(x, i){
